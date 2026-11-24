@@ -84,6 +84,13 @@ namespace Drs::XrPlatform
 			DRS_LOG(LogDrsXrPlatform, Log, "OpenXR session state: %s.", OpenXRSessionStateToString(sessionState.state));
 			SessionState = sessionState.state;
 
+			// The system menu moves the session between FOCUSED and VISIBLE only. Any other state (READY, SYNCHRONIZED,
+			// STOPPING, IDLE) means it will start up again through VISIBLE, e.g. when the HMD is put back on.
+			if (SessionState != XR_SESSION_STATE_VISIBLE && SessionState != XR_SESSION_STATE_FOCUSED)
+			{
+				bHasSessionBeenFocused = false;
+			}
+
 			switch (SessionState)
 			{
 			case XR_SESSION_STATE_FOCUSED:
@@ -91,6 +98,7 @@ namespace Drs::XrPlatform
 				{
 					SetHmdWorn(true);
 				}
+				bHasSessionBeenFocused = true;
 				SetSystemMenuOpen(false);
 				break;
 
@@ -218,6 +226,7 @@ namespace Drs::XrPlatform
 	void FXrDeviceExtensions::OnDestroySession(XrSession inSession)
 	{
 		Session = XR_NULL_HANDLE;
+		bHasSessionBeenFocused = false;
 		CurrentDisplayRefreshRate = 0.0f;
 		SupportedDisplayRefreshRates.Reset();
 		GpuUtilisationPath = XR_NULL_PATH;
@@ -226,9 +235,11 @@ namespace Drs::XrPlatform
 	void FXrDeviceExtensions::UpdateDeviceLocations(XrSession inSession, XrTime displayTime, XrSpace trackingSpace)
 	{
 		// Opening the system menu and taking the HMD off pass through the same session states. This is still called each
-		// frame while the system menu is open, but not while the HMD is off, which tells them apart.
+		// frame while the system menu is open, but not while the HMD is off, which tells them apart. A session also passes
+		// through VISIBLE as it starts up (READY, SYNCHRONIZED, VISIBLE, FOCUSED), so VISIBLE only counts once the session
+		// has been FOCUSED.
 		constexpr int32 systemMenuMinFrames = 3;
-		if (SessionState != XR_SESSION_STATE_VISIBLE)
+		if (SessionState != XR_SESSION_STATE_VISIBLE || !bHasSessionBeenFocused)
 		{
 			SystemMenuFrameCount = 0;
 		}
