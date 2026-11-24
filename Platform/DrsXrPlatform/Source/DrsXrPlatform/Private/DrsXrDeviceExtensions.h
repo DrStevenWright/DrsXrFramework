@@ -59,6 +59,9 @@ namespace Drs::XrPlatform
 
 		XrSession Session = XR_NULL_HANDLE;
 		XrSessionState SessionState = XR_SESSION_STATE_UNKNOWN;
+		// Whether the session has reached FOCUSED since it last started. Until then, VISIBLE is the session starting up, not
+		// the system menu.
+		bool bHasSessionBeenFocused = false;
 
 		// HMD worn state (XR_EXT_user_presence). Until the runtime reports user presence, it is inferred from the session state.
 		bool bUserPresenceSupported = false;
