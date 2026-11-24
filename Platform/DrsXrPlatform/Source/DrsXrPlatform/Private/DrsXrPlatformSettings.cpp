@@ -17,10 +17,12 @@ EDrsXrHandTrackingSupport UDrsXrPlatformSettings::ParseHandTrackingSupport()
 		{
 			return EDrsXrHandTrackingSupport::ControllersOnly;
 		}
+
 		if (value == TEXT("HandsOnly"))
 		{
 			return EDrsXrHandTrackingSupport::HandsOnly;
 		}
 	}
+
 	return EDrsXrHandTrackingSupport::ControllersAndHands;
 }

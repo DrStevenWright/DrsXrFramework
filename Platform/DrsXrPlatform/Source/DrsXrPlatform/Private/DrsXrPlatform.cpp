@@ -43,7 +43,8 @@ namespace
 void FDrsXrPlatformModule::StartupModule()
 {
 #if !UE_SERVER
-	// Created before the XR tracking system, so that it (and the extensions it owns) register with OpenXRHMD as extension plugins.
+	// Created before the XR tracking system, so that it (and the extensions it owns) register with OpenXRHMD as
+	// extension plugins.
 	if (!IsRunningDedicatedServer() && !IsRunningCommandlet())
 	{
 		DeviceExtensions = MakeShared<FXrDeviceExtensions>();
@@ -92,10 +93,10 @@ void FDrsXrPlatformModule::OnPostEngineInit()
 		}
 	}
 
-	// Without an XR system (-noHMD, a commandlet or server, OpenXR couldn't create an instance, or shut down above), nothing
-	// can start XR in this run, VR Preview included, since the engine creates the XR system only at startup. So unregister
-	// the OpenXR modular features: without an instance, FOpenXRHMDModule's accessors (GetDeviceSystemName and others) try
-	// to create one on every call.
+	// Without an XR system (-noHMD, a commandlet or server, OpenXR couldn't create an instance, or shut down above),
+	// nothing can start XR in this run, VR Preview included, since the engine creates the XR system only at startup. So
+	// unregister the OpenXR modular features: without an instance, FOpenXRHMDModule's accessors (GetDeviceSystemName
+	// and others) try to create one on every call.
 	if (!(GEngine && GEngine->XRSystem.IsValid()))
 	{
 		UnregisterModularFeatures(IHeadMountedDisplayModule::GetModularFeatureName());

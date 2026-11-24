@@ -33,8 +33,8 @@ public:
 	// --------------------------------------------------------------
 	// Action binding macros - Adapted from UEnhancedInputComponent
 	//---------------------------------------------------------------
-	// TODO: To be consistent with the parent class, these custom binding functions should return a FEnhancedInputActionEventBinding
-	// reference. But what should we return in the cases where the binding failed...?
+	// TODO: To be consistent with the parent class, these custom binding functions should return a
+	// FEnhancedInputActionEventBinding reference. But what should we return in the cases where the binding failed...?
 	
 	#define DEFINE_BIND_NAMED_ACTION(HANDLER_SIG)																																												\
 		template<class UserClass, typename... VarTypes>																																											\

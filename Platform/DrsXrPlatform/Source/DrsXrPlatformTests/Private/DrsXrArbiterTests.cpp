@@ -48,6 +48,7 @@ namespace
 			[&installed](const FDrsXrRuntime& runtime) { return installed.Contains(runtime.Name) ? runtime.Manifest[0].Path : FString(); },
 			[&running](const FDrsXrRuntime& runtime) { return running.Contains(runtime.Name); },
 			manifest);
+
 		return selected ? selected->Name : NAME_None;
 	}
 }
@@ -62,6 +63,7 @@ bool FDrsXrConfigTextTest::RunTest(const FString& parameters)
 	{
 		return false;
 	}
+
 	TestEqual(TEXT("Quoted with escapes and parentheses"), text->GetString(TEXT("Name")), FString(TEXT("A \"quoted\" (name)")));
 	TestEqual(TEXT("Bare token, trimmed"), text->GetString(TEXT("bare")), FString(TEXT("Token")));
 	TestEqual(TEXT("List"), text->GetStrings(TEXT("List")), TArray<FString>{ TEXT("x"), TEXT("y") });
@@ -77,6 +79,7 @@ bool FDrsXrConfigTextTest::RunTest(const FString& parameters)
 	TestFalse(TEXT("Unclosed group"), FConfigText::Parse(TEXT("(Name=\"A\"")).IsSet());
 	TestFalse(TEXT("Unclosed quote"), FConfigText::Parse(TEXT("(Name=\"A)")).IsSet());
 	TestFalse(TEXT("Trailing text"), FConfigText::Parse(TEXT("(Name=A) extra")).IsSet());
+
 	return true;
 }
 
@@ -90,6 +93,7 @@ bool FDrsXrArbiterVendorsTest::RunTest(const FString& parameters)
 	{
 		return false;
 	}
+
 	TestEqual(TEXT("Id"), vendors[0].Id, FName(TEXT("Meta")));
 	TestEqual(TEXT("Keywords"), vendors[0].Keywords.Num(), 3);
 	TestEqual(TEXT("Marker module"), vendors[1].MarkerModule, FName(TEXT("PICOOpenXRHMD")));
@@ -105,6 +109,7 @@ bool FDrsXrArbiterVendorsTest::RunTest(const FString& parameters)
 
 	AddExpectedError(TEXT("which has no Id"), EAutomationExpectedErrorFlags::Contains, 1);
 	TestTrue(TEXT("An entry without an Id is skipped"), Drs::XrArbiter::ParseVendors({ TEXT("(Keywords=(\"X\"))") }).IsEmpty());
+
 	return true;
 }
 
@@ -131,6 +136,7 @@ bool FDrsXrArbiterProbeTest::RunTest(const FString& parameters)
 	TestEqual(TEXT("Oculus runtime with no headset (no system)"), Drs::XrArbiter::MatchVendorFromProbe(vendors, makeProbe(TEXT("Oculus"), TEXT(""))), FName());
 	TestEqual(TEXT("SteamVR with a lighthouse headset"), Drs::XrArbiter::MatchVendorFromProbe(vendors, makeProbe(TEXT("SteamVR/OpenXR"), TEXT("SteamVR/OpenXR : lighthouse"))), FName());
 	TestEqual(TEXT("A failed probe"), Drs::XrArbiter::MatchVendorFromProbe(vendors, TOptional<FXrRuntimeProbe>()), FName());
+
 	return true;
 }
 
@@ -161,6 +167,7 @@ bool FDrsXrArbiterDescriptorTest::RunTest(const FString& parameters)
 	{
 		return false;
 	}
+
 	TestEqual(TEXT("Module name"), modules[0].ModuleName, FName(TEXT("Hmd")));
 	TestEqual(TEXT("Real loading phase"), modules[0].LoadingPhase, ELoadingPhase::PostConfigInit);
 	TestEqual(TEXT("The plugin's vendor"), modules[0].Vendor, FName(TEXT("Meta")));
@@ -170,6 +177,7 @@ bool FDrsXrArbiterDescriptorTest::RunTest(const FString& parameters)
 	AddExpectedError(TEXT("has no vendor"), EAutomationExpectedErrorFlags::Contains, 1);
 	TestTrue(TEXT("A module with no vendor is skipped"), Drs::XrArbiter::ParseArbitratedModules(
 		TEXT(R"json({ "Modules": [ { "Name": "Orphan", "LoadingPhase": "None", "ArbitratedLoadingPhase": "PostConfigInit" } ] })json"), TEXT("TestPlugin")).IsEmpty());
+
 	return true;
 }
 
@@ -182,10 +190,12 @@ bool FDrsXrArbiterRuntimesTest::RunTest(const FString& parameters)
 		TEXT("(Name=\"SteamVR\",Manifest=((Locator=UriHandler,Name=\"steamvr\",Path=\"../../steamxr_win64.json\"),(Locator=SteamLibrary,Path=\"steamapps/common/SteamVR/steamxr_win64.json\")),RunningProcesses=(\"vrmonitor.exe\"))"),
 		TEXT("(Name=\"Oculus\",Vendor=\"Meta\",Manifest=((Locator=EnvironmentVariable,Name=\"OculusBase\",Path=\"Support/oculus-runtime/oculus_openxr_64.json\")),RunningProcesses=(\"oculus-platform-runtime.exe\"))"),
 	});
+
 	if (!TestEqual(TEXT("Runtime count"), runtimes.Num(), 2))
 	{
 		return false;
 	}
+
 	TestEqual(TEXT("SteamVR names no vendor"), runtimes[0].Vendor, FName());
 	TestEqual(TEXT("Locators, in order"), runtimes[0].Manifest.Num(), 2);
 	TestEqual(TEXT("Locator kind"), runtimes[0].Manifest[1].Locator, EDrsXrManifestLocator::SteamLibrary);
@@ -199,11 +209,13 @@ bool FDrsXrArbiterRuntimesTest::RunTest(const FString& parameters)
 	{
 		TestEqual(TEXT("Priority order"), ordered[0].Name, FName(TEXT("Oculus")));
 	}
+
 	TestTrue(TEXT("Runtimes not in the priority are left out"), Drs::XrArbiter::OrderRuntimes(runtimes, { TEXT("SteamVR") }).Num() == 1);
 
 	AddExpectedError(TEXT("Unknown manifest locator"), EAutomationExpectedErrorFlags::Contains, 1);
 	AddExpectedError(TEXT("needs a Name and a valid Manifest"), EAutomationExpectedErrorFlags::Contains, 1);
 	TestTrue(TEXT("A runtime without a valid locator is skipped"), Drs::XrArbiter::ParseRuntimes({ TEXT("(Name=\"X\",Manifest=((Locator=Nowhere,Path=\"x.json\")))") }).IsEmpty());
+
 	return true;
 }
 
@@ -223,6 +235,7 @@ bool FDrsXrArbiterChooseRuntimeTest::RunTest(const FString& parameters)
 	TestEqual(TEXT("With none running (no headset), none"), Choose({ steamVr, oculus, pico }, {}), FName());
 	TestEqual(TEXT("A running runtime that isn't installed doesn't count"), Choose({ oculus }, { steamVr }), FName());
 	TestEqual(TEXT("None installed"), Choose({}, { steamVr }), FName());
+
 	return true;
 }
 
@@ -264,6 +277,7 @@ bool FDrsXrArbiterExportTest::RunTest(const FString& parameters)
 			TestEqual(TEXT("Locator name"), runtimes[0].Manifest[1].Name, runtime.Manifest[1].Name);
 			TestEqual(TEXT("Locator path"), runtimes[0].Manifest[1].Path, runtime.Manifest[1].Path);
 		}
+
 		TestEqual(TEXT("Running processes"), runtimes[0].RunningProcesses, runtime.RunningProcesses);
 	}
 
@@ -276,6 +290,7 @@ bool FDrsXrArbiterExportTest::RunTest(const FString& parameters)
 	{
 		TestTrue(TEXT("No vendor"), steamRuntimes[0].Vendor.IsNone());
 	}
+
 	return true;
 }
 
@@ -284,8 +299,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDrsXrArbiterDefaultConfigTest, "Drs.XrPlatform
 
 bool FDrsXrArbiterDefaultConfigTest::RunTest(const FString& parameters)
 {
-	// The plugin's own defaults, read from its Config/DefaultDrsXrPlatform.ini rather than through GConfig, so that the test
-	// still passes in a project that overrides the tables.
+	// The plugin's own defaults, read from its Config/DefaultDrsXrPlatform.ini rather than through GConfig, so that the
+	// test still passes in a project that overrides the tables.
 	const TSharedPtr<IPlugin> plugin = IPluginManager::Get().FindPlugin(TEXT("DrsXrPlatform"));
 	TArray<FString> lines;
 	if (!TestNotNull(TEXT("The DrsXrPlatform plugin"), plugin.Get())
@@ -293,6 +308,7 @@ bool FDrsXrArbiterDefaultConfigTest::RunTest(const FString& parameters)
 	{
 		return false;
 	}
+
 	auto getEntries = [&lines](const TCHAR* key)
 	{
 		const FString prefix = FString::Printf(TEXT("+%s="), key);
@@ -305,6 +321,7 @@ bool FDrsXrArbiterDefaultConfigTest::RunTest(const FString& parameters)
 				entries.Add(trimmed.RightChop(prefix.Len()));
 			}
 		}
+
 		return entries;
 	};
 
@@ -314,6 +331,7 @@ bool FDrsXrArbiterDefaultConfigTest::RunTest(const FString& parameters)
 	{
 		TestEqual(TEXT("Meta's marker module"), meta->MarkerModule, FName(TEXT("OculusXRHMD")));
 	}
+
 	TestTrue(TEXT("Pico is in the vendor table"), vendors.ContainsByPredicate([](const FDrsXrVendor& vendor) { return vendor.Id == TEXT("Pico"); }));
 
 	TArray<FName> priority;
@@ -321,11 +339,13 @@ bool FDrsXrArbiterDefaultConfigTest::RunTest(const FString& parameters)
 	{
 		priority.Emplace(*entry.TrimStartAndEnd());
 	}
+
 	TArray<FName> runtimeNames;
 	for (const FDrsXrRuntime& runtime : Drs::XrArbiter::OrderRuntimes(Drs::XrArbiter::ParseRuntimes(getEntries(TEXT("Runtimes"))), priority))
 	{
 		runtimeNames.Add(runtime.Name);
 	}
+
 	TestEqual(TEXT("Runtime priority"), runtimeNames, TArray<FName>{ TEXT("SteamVR"), TEXT("Oculus"), TEXT("PicoStreaming"), TEXT("PicoConnect") });
 
 	// MetaXR is arbitrated, so its marker module is loaded only when the arbiter picks Meta (or MetaXR loads as normal);
@@ -334,6 +354,7 @@ bool FDrsXrArbiterDefaultConfigTest::RunTest(const FString& parameters)
 	{
 		TestEqual(TEXT("The running vendor plugin"), Drs::XrArbiter::GetXrPluginType(), FName(TEXT("Meta")));
 	}
+
 	return true;
 }
 

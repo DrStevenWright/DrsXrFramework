@@ -25,6 +25,7 @@ bool UDrsInputContextSubsystem::RemoveReason(const UInputMappingContext* context
 			ActiveInputContexts.Remove(context);
 			return true;
 		}
+
 		return false;
 	}
 
@@ -53,6 +54,7 @@ FString UDrsInputContextSubsystem::GetReasonsString(const UInputMappingContext* 
 		{
 			reasonsString += ", ";
 		}
+
 		reasonsString += reason.ToString();
 	}
 

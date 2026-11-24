@@ -33,6 +33,7 @@ namespace
 		{
 			property->SetPropertyValue_InContainer(action, actionID);
 		}
+
 		return action;
 	}
 }
@@ -79,6 +80,7 @@ bool FDrsInputMotionControllerKeysTest::RunTest(const FString& parameters)
 	}
 
 	TestNotEqual(TEXT("Hands have different keys"), Drs::Input::GetMotionControllerKeysForHand(EDrsHand::Left).Trigger.InputKey, Drs::Input::GetMotionControllerKeysForHand(EDrsHand::Right).Trigger.InputKey);
+
 	return true;
 }
 
@@ -130,6 +132,7 @@ bool FDrsInputButtonInputTest::RunTest(const FString& parameters)
 
 	button.Reset();
 	TestFalse(TEXT("Reset clears the state"), button.IsDown() || button.WasEverPressed());
+
 	return true;
 }
 
@@ -161,6 +164,7 @@ bool FDrsInputVectorInputTest::RunTest(const FString& parameters)
 	stick.Reset();
 	TestEqual(TEXT("Reset clears the vector"), stick.GetVector(), FVector2D::ZeroVector);
 	TestFalse(TEXT("Reset clears idle"), stick.IsIdle());
+
 	return true;
 }
 
@@ -201,6 +205,7 @@ bool FDrsInputContextReasonsTest::RunTest(const FString& parameters)
 	// Null contexts are ignored.
 	reasons->AddReason(nullptr, reasonOne);
 	TestFalse(TEXT("No reasons for a null context"), reasons->HasReason(nullptr, reasonOne));
+
 	return true;
 }
 
@@ -228,9 +233,11 @@ bool FDrsInputActionLookupTest::RunTest(const FString& parameters)
 	definition.RightHandContext = rightContext;
 
 	TestEqual(TEXT("Left action found through the definition"), definition.FindActionByID(TEXT("Left_Thing")), static_cast<const UInputAction*>(leftAction));
+
 	// The right-hand fallback matches by ID, and the asset name differs from the ID.
 	TestEqual(TEXT("Right-only action found by ID through the definition"), definition.FindActionByID(TEXT("Right_Thing")), static_cast<const UInputAction*>(rightAction));
 	TestNull(TEXT("Unknown ID not found through the definition"), definition.FindActionByID(TEXT("Nope")));
+
 	return true;
 }
 

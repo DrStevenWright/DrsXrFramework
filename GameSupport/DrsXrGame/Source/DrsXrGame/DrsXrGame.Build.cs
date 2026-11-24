@@ -8,8 +8,17 @@ public class DrsXrGame : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
-		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "DrsBase" });
+		PublicDependencyModuleNames.AddRange(
+		[
+			"Core",
+			"CoreUObject",
+			"DrsBase",
+			"Engine",
+		]);
 
-		PrivateDependencyModuleNames.AddRange(new string[] { "HeadMountedDisplay" });
+		PrivateDependencyModuleNames.AddRange(
+		[
+			"HeadMountedDisplay",
+		]);
 	}
 }

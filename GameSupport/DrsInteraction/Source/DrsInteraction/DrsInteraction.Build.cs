@@ -8,8 +8,10 @@ public class DrsInteraction : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
-		PublicDependencyModuleNames.AddRange(new string[] { "Core" });
+		PublicDependencyModuleNames.AddRange(
+		[
+			"Core",
+		]);
 
-		PrivateDependencyModuleNames.AddRange(new string[] {  });
 	}
 }

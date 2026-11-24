@@ -12,10 +12,12 @@ TOptional<EDrsHand> Drs::ToHand(EControllerHand controllerHand)
 	{
 		return EDrsHand::Left;
 	}
+
 	if (controllerHand == EControllerHand::Right)
 	{
 		return EDrsHand::Right;
 	}
+
 	return TOptional<EDrsHand>();
 }
 
@@ -45,10 +47,12 @@ EControllerHand Drs::ToControllerHand(EDrsHandMask mask)
 	{
 		return EControllerHand::Left;
 	}
+
 	if (mask == EDrsHandMask::Right)
 	{
 		return EControllerHand::Right;
 	}
+
 	return EControllerHand::AnyHand;
 }
 

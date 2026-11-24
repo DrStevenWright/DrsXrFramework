@@ -67,6 +67,7 @@ const UInputAction* UDrsInputMappingContext::FindActionByID(FName actionID) cons
 	if (!bDrsInputActionsCached)
 	{
 		bDrsInputActionsCached = true;
+
 		for (const FEnhancedActionKeyMapping& mapping : DefaultKeyMappings.Mappings)
 		{
 			if (const UDrsInputAction* inputAction = Cast<UDrsInputAction>(mapping.Action))

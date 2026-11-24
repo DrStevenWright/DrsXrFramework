@@ -89,7 +89,8 @@ namespace Drs::XrPlatform
 		mutable TArray<FQuat> JointRotations;
 		mutable TArray<float> JointRadii;
 
-		// Hand interaction profile (XR_EXT_hand_interaction). Null when no bindings were suggested. Destroyed with the instance.
+		// Hand interaction profile (XR_EXT_hand_interaction). Null when no bindings were suggested. Destroyed with the
+		// instance.
 		XrActionSet HandInteractionActionSet = XR_NULL_HANDLE;
 
 		// Hand aim (XR_FB_hand_tracking_aim). The trackers exist only while it is usable. Index 0 is left, 1 is right.
@@ -102,7 +103,8 @@ namespace Drs::XrPlatform
 		PFN_xrDestroyHandTrackerEXT DestroyHandTracker = nullptr;
 		PFN_xrLocateHandJointsEXT LocateHandJoints = nullptr;
 
-		// Simultaneous hands and controllers (XR_META_simultaneous_hands_and_controllers). The resume function is in the .cpp.
+		// Simultaneous hands and controllers (XR_META_simultaneous_hands_and_controllers). The resume function is in
+		// the .cpp.
 		bool bIsSimultaneousHandsAndControllersEnabled = false;
 		bool bSimultaneousHandsAndControllersSupported = false;
 		TOptional<bool> MixedControllerModesEnabled; // Unset until decided for the session (also after a failed attempt, which is retried).

@@ -33,8 +33,9 @@ namespace Drs::XrArbiter
 
 namespace
 {
-	// The settings live in the plugin's own config file (Config = DrsXrPlatform): the plugin's DefaultDrsXrPlatform.ini, then
-	// the project's, which wins. A plugin's Config/Game.ini would instead be applied over the project's DefaultGame.ini.
+	// The settings live in the plugin's own config file (Config = DrsXrPlatform): the plugin's
+	// DefaultDrsXrPlatform.ini, then the project's, which wins. A plugin's Config/Game.ini would instead be applied
+	// over the project's DefaultGame.ini.
 	const TCHAR* SettingsConfigName = TEXT("DrsXrPlatform");
 	const TCHAR* ProjectSettingsSection = TEXT("/Script/DrsXrArbiter.DrsXrArbiterSettings");
 	const TCHAR* XrArbiterProjectOverrideProperty = TEXT("XrArbiterProjectOverride");
@@ -64,6 +65,7 @@ namespace
 		{
 			token.LeftInline(separatorIndex);
 		}
+
 		return ELoadingPhase::FromString(*token);
 	}
 
@@ -75,6 +77,7 @@ namespace
 		{
 			return NAME_None;
 		}
+
 		const FName vendorId(*trimmed);
 		DRS_CLOG(Drs::XrArbiter::FindVendor(vendorId) == nullptr, LogDrsXrArbiter, Warning, "%s names the vendor '%s', which is not in the vendor table.", sourceName, *trimmed);
 		return vendorId;
@@ -97,9 +100,11 @@ namespace
 			{
 				DRS_LOG(LogDrsXrArbiter, Log, "XR plugin from %s: '%s'.", sourceName, *vendorId.ToString());
 				outPluginType = vendorId;
+
 				return true;
 			}
 		}
+
 		return false;
 	}
 
@@ -111,8 +116,10 @@ namespace
 			// None may be given, to load no vendor modules.
 			outPluginType = ParseVendorName(argument, TEXT("-XrPlugin="));
 			DRS_LOG(LogDrsXrArbiter, Log, "XR plugin from the command line: '%s'.", *outPluginType.ToString());
+
 			return true;
 		}
+
 		return false;
 	}
 
@@ -137,7 +144,9 @@ namespace
 		{
 			return false;
 		}
+
 		outPluginType = vendorId;
+
 		return true;
 	}
 
@@ -172,8 +181,10 @@ namespace
 		{
 			return false;
 		}
+
 		DRS_LOG(LogDrsXrArbiter, Log, "Choosing the XR plugin '%s' from the OpenXR runtime '%s'.", *vendorId.ToString(), *Drs::XrArbiter::GetXrRuntimeType().ToString());
 		outPluginType = vendorId;
+
 		return true;
 	}
 
@@ -194,10 +205,13 @@ namespace
 		{
 			DRS_CLOG(probe.IsSet() && !probe->SystemName.IsEmpty(), LogDrsXrArbiter, Log, "The runtime probe's system '%s' matches no vendor.", *probe->SystemName);
 			DRS_CLOG(!probe.IsSet() || probe->SystemName.IsEmpty(), LogDrsXrArbiter, Log, "The runtime probe found no headset, so no vendor plugin is chosen.");
+
 			return false;
 		}
+
 		DRS_LOG(LogDrsXrArbiter, Log, "Choosing the XR plugin '%s' from the runtime probe.", *vendorId.ToString());
 		outPluginType = vendorId;
+
 		return true;
 	}
 
@@ -208,6 +222,7 @@ namespace
 		{
 			return pluginType;
 		}
+
 		return NAME_None;
 	}
 
@@ -226,6 +241,7 @@ namespace
 		{
 			return pluginType;
 		}
+
 		return NAME_None;
 	}
 
@@ -239,6 +255,7 @@ namespace
 		{
 			return pluginType;
 		}
+
 		return NAME_None;
 	}
 
@@ -256,10 +273,12 @@ namespace
 			Drs::XrRuntime::SelectRuntime();
 
 			BuildConfigurations();
+
 			if (Configurations.IsEmpty())
 			{
 				// Nothing to arbitrate: every vendor plugin loads as normal.
 				DRS_LOG(LogDrsXrArbiter, Log, "No vendor plugin is integrated with the arbiter; vendor plugins load as normal.");
+
 				return;
 			}
 
@@ -279,6 +298,7 @@ namespace
 		{
 			Configurations.Empty();
 			ArbitratedPluginTypes.Empty();
+
 			for (const TSharedRef<IPlugin>& plugin : IPluginManager::Get().GetEnabledPlugins())
 			{
 				if (plugin->GetDescriptor().Modules.ContainsByPredicate([](const FModuleDescriptor& module) { return module.LoadingPhase == ELoadingPhase::None; }))
@@ -305,6 +325,7 @@ namespace
 				Configurations.FindOrAdd(module.Vendor).Add(module);
 				ArbitratedPluginTypes.Add(module.Vendor);
 			}
+
 			DRS_CLOG(!modules.IsEmpty(), LogDrsXrArbiter, Log, "Arbitrating %d module(s) of %s %s.", modules.Num(), *plugin.GetName(), *plugin.GetDescriptor().VersionName);
 		}
 
@@ -318,6 +339,7 @@ namespace
 			// The vendor is decided at PostConfigInit (commandlets at once), and no arbitrated module loads earlier, so no
 			// phase is ever missed.
 			ChoosePluginType(loadingPhase);
+
 			if (IsArbitrationDecided())
 			{
 				LoadModules(loadingPhase);
@@ -335,6 +357,7 @@ namespace
 			{
 				DRS_LOG(LogDrsXrArbiter, Log, "Selecting every vendor XR plugin for the commandlet.");
 				bLoadAllPluginTypes = true;
+
 				return;
 			}
 
@@ -369,6 +392,7 @@ namespace
 					}
 				}
 			}
+
 			if (modulesToLoad.IsEmpty())
 			{
 				return;
@@ -411,6 +435,7 @@ namespace Drs::XrArbiter
 				return vendor.Id;
 			}
 		}
+
 		return NAME_None;
 	}
 
@@ -479,6 +504,7 @@ namespace Drs::XrArbiter
 			{
 				pluginType = ParseVendorName(pluginTypeName, *pluginName);
 			}
+
 			if (pluginType.IsNone())
 			{
 				DRS_LOG(LogDrsXrArbiter, Error, "Arbitrated module %s::%s has no vendor. Set %s on the module or its plugin.", *pluginName, *moduleName, ArbitratedXrPluginKey);
@@ -488,6 +514,7 @@ namespace Drs::XrArbiter
 			DRS_LOG(LogDrsXrArbiter, Verbose, "Arbitrating %s::%s (%s, %s).", *pluginName, *moduleName, ToString(loadingPhase), *pluginType.ToString());
 			modules.Add({ FName(*moduleName), loadingPhase, pluginType });
 		}
+
 		return modules;
 	}
 
@@ -519,6 +546,7 @@ namespace Drs::XrArbiter
 		{
 			outOverrideType = EDrsXrPluginOverrideType::ProjectSettings;
 		}
+
 		return pluginType;
 	}
 
@@ -529,7 +557,8 @@ namespace Drs::XrArbiter
 #if PLATFORM_ANDROID
 		GetPluginTypeFromAndroidDevice(pluginType);
 #else
-		// The caller passes the name, because the HMD module used during arbitration may be unavailable later (e.g. in PIE).
+		// The caller passes the name, because the HMD module used during arbitration may be unavailable later (e.g. in
+		// PIE).
 		GetPluginTypeFromIdentities({ deviceName }, pluginType);
 #endif
 		return pluginType;
@@ -545,8 +574,10 @@ namespace Drs::XrArbiter
 			{
 				GConfig->GetArray(ProjectSettingsSection, VendorsProperty, entries, GetSettingsFilename());
 			}
+
 			return ParseVendors(entries);
 		}();
+
 		return vendors;
 	}
 	
@@ -571,6 +602,7 @@ namespace Drs::XrArbiter
 		{
 			priority.Emplace(*entry.TrimStartAndEnd().TrimQuotes());
 		}
+
 		return OrderRuntimes(ParseRuntimes(runtimeEntries), priority);
 	}
 

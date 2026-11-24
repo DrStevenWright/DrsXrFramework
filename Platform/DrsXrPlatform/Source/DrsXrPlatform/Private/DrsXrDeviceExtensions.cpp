@@ -98,6 +98,7 @@ namespace Drs::XrPlatform
 				{
 					SetHmdWorn(true);
 				}
+
 				bHasSessionBeenFocused = true;
 				SetSystemMenuOpen(false);
 				break;
@@ -108,6 +109,7 @@ namespace Drs::XrPlatform
 				{
 					SetHmdWorn(false);
 				}
+
 				break;
 
 			default:
@@ -152,6 +154,7 @@ namespace Drs::XrPlatform
 		// An enabled extension doesn't mean the device supports it, so check the system properties too.
 		bUserPresenceSupported = false;
 		bUserPresenceReported = false;
+
 		if (IOpenXRHMDModule::Get().IsExtensionEnabled(XR_EXT_USER_PRESENCE_EXTENSION_NAME))
 		{
 			XrSystemUserPresencePropertiesEXT userPresenceProperties = { XR_TYPE_SYSTEM_USER_PRESENCE_PROPERTIES_EXT };
@@ -161,7 +164,9 @@ namespace Drs::XrPlatform
 				bUserPresenceSupported = (userPresenceProperties.supportsUserPresence == XR_TRUE);
 			}
 		}
+
 		DRS_LOG(LogDrsXrPlatform, Log, "OpenXR user presence (XR_EXT_user_presence) supported: %s.", *LexToString(bUserPresenceSupported));
+
 		return inNext;
 	}
 
@@ -180,6 +185,7 @@ namespace Drs::XrPlatform
 				const bool hasRates = XR_ENSURE(EnumerateDisplayRefreshRates(Session, count, &count, SupportedDisplayRefreshRates.GetData()));
 				SupportedDisplayRefreshRates.SetNum(hasRates ? count : 0);
 			}
+
 			XR_ENSURE(GetDisplayRefreshRate(Session, &CurrentDisplayRefreshRate));
 
 			DRS_LOG(LogDrsXrPlatform, Log, "OpenXR display refresh rate: %.1f Hz (supported: %s).", CurrentDisplayRefreshRate,
@@ -192,6 +198,7 @@ namespace Drs::XrPlatform
 	void FXrDeviceExtensions::InitialisePerformanceMetrics()
 	{
 		GpuUtilisationPath = XR_NULL_PATH;
+
 		if (!bPerformanceMetricsSupported)
 		{
 			return;
@@ -220,6 +227,7 @@ namespace Drs::XrPlatform
 		{
 			GpuUtilisationPath = gpuUtilisationPath;
 		}
+
 		DRS_LOG(LogDrsXrPlatform, Log, "OpenXR GPU utilisation (XR_META_performance_metrics) reported: %s.", *LexToString(GpuUtilisationPath != XR_NULL_PATH));
 	}
 
@@ -239,6 +247,7 @@ namespace Drs::XrPlatform
 		// through VISIBLE as it starts up (READY, SYNCHRONIZED, VISIBLE, FOCUSED), so VISIBLE only counts once the session
 		// has been FOCUSED.
 		constexpr int32 systemMenuMinFrames = 3;
+
 		if (SessionState != XR_SESSION_STATE_VISIBLE || !bHasSessionBeenFocused)
 		{
 			SystemMenuFrameCount = 0;
@@ -268,11 +277,13 @@ namespace Drs::XrPlatform
 			DRS_LOG(LogDrsXrPlatform, Warning, "Cannot set the display refresh rate to %.1f Hz: no OpenXR session.", frequency);
 			return false;
 		}
+
 		if (!bDisplayRefreshRateSupported)
 		{
 			DRS_LOG(LogDrsXrPlatform, Warning, "Cannot set the display refresh rate to %.1f Hz: XR_FB_display_refresh_rate not supported.", frequency);
 			return false;
 		}
+
 		if (SupportedDisplayRefreshRates.IsEmpty())
 		{
 			DRS_LOG(LogDrsXrPlatform, Warning, "Cannot set the display refresh rate to %.1f Hz: no supported rates reported.", frequency);
@@ -298,6 +309,7 @@ namespace Drs::XrPlatform
 			DRS_LOG(LogDrsXrPlatform, Warning, "OpenXR refused the display refresh rate %.1f Hz: %s.", closestRate, OpenXRResultToString(result));
 			return false;
 		}
+
 		return true;
 	}
 
@@ -309,6 +321,7 @@ namespace Drs::XrPlatform
 	{
 		check(IsInGameThread());
 		outPercent = 0.0f;
+
 		if (Session == XR_NULL_HANDLE || GpuUtilisationPath == XR_NULL_PATH)
 		{
 			return false;
@@ -319,7 +332,9 @@ namespace Drs::XrPlatform
 		{
 			return false;
 		}
+
 		outPercent = counter.floatValue;
+
 		return true;
 	}
 }

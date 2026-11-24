@@ -88,6 +88,7 @@ namespace Drs::Graphics
 			{
 				DrawFullScreenQuad(rhiCmdList, THoldoutBlendState::GetRHI(), FLinearColor(0.0f, 0.0f, 0.0f, holdoutOpacity));
 			}
+
 			if (!FMath::IsNearlyZero(fadeColour.A))
 			{
 				DrawFullScreenQuad(rhiCmdList, TFadeBlendState::GetRHI(), fadeColour);
@@ -115,6 +116,7 @@ namespace Drs::Graphics
 	{
 		const bool wasOpaque = IsOpaque();
 		FadeOpacity = opacity;
+
 		if (IsOpaque() != wasOpaque)
 		{
 			UDrsViewFadeLibrary::OnViewFadeOpaqueChanged.Broadcast(!wasOpaque);

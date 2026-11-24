@@ -11,7 +11,7 @@
 
 /**
  * Visual for a tracked hand, tinted per hand through the material's "Color" vector parameter.
- * By default it shows a palm-sized box (the engine's SkeletalCube, scaled) with M_DrsHandPlaceholder; set another
+ * By default, it shows a palm-sized box (the engine's SkeletalCube, scaled) with M_DrsHandPlaceholder; set another
  * skeletal mesh and material for real hands. The material needs a "Color" parameter for the tint.
  * Attach it to a UMotionControllerComponent. It hides itself while its parent controller is not tracked.
  * Local-only: holds no replicated state.

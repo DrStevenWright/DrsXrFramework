@@ -8,8 +8,17 @@ public class DrsXrPlatformEditor : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
-		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "DeveloperSettings", "DrsXrArbiter" });
+		PublicDependencyModuleNames.AddRange(
+		[
+			"Core",
+			"CoreUObject",
+			"DeveloperSettings",
+			"DrsXrArbiter",
+		]);
 
-		PrivateDependencyModuleNames.AddRange(new string[] { "Engine" });
+		PrivateDependencyModuleNames.AddRange(
+		[
+			"Engine",
+		]);
 	}
 }

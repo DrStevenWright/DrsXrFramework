@@ -58,6 +58,7 @@ protected:
 	virtual ETriggerState UpdateState_Implementation(const UEnhancedPlayerInput* playerInput, FInputActionValue modifiedValue, float deltaTime) override
 	{
 		bIsModifierKeyDown = false;
+
 		// Ask the player input directly. Its outer is not guaranteed to be a player controller.
 		if (const TArray<FKey>* keys = playerInput ? ModifierKeys.Find(ModifierKey) : nullptr)
 		{

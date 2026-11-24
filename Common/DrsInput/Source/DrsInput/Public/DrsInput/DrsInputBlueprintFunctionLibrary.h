@@ -112,8 +112,8 @@ public:
 	// Custom input keys
 	//--------------------------------------------------------------------------------------------------------
 
-	// Sets input value on a custom input key. (Pressed/released states are determined automatically based on supplied value.)
-	// (The input can optionally be scoped to a specific hand.)
+	// Sets input value on a custom input key. (Pressed/released states are determined automatically based on supplied
+	// value.) (The input can optionally be scoped to a specific hand.)
 	UFUNCTION(BlueprintCallable, Category = "DRS|Input")
 	static void SetCustomInputKey(APlayerController* controller, FName customKeyID, float value = 1.0f, EDrsCustomInputKeyScope scope = EDrsCustomInputKeyScope::Global);
 

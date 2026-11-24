@@ -124,16 +124,19 @@ protected:
 			context.AddError(INVTEXT("Deflection trigger: No allowed directions specified."));
 			result = EDataValidationResult::Invalid;
 		}
+
 		if (!bCheckInitialDeflectionDirection && !bCheckCurrentDeflectionDirection)
 		{
 			context.AddError(INVTEXT("Deflection trigger: Either initial or current deflection direction checks must be enabled."));
 			result = EDataValidationResult::Invalid;
 		}
+
 		if (FMath::Abs(AllowedAngleShift) >= AllowedAngle)
 		{
 			context.AddError(INVTEXT("Deflection trigger: AllowedAngleShift must not exceed the range defined by AllowedAngle."));
 			result = EDataValidationResult::Invalid;
 		}
+
 		if (AllowedAngle + FMath::Abs(AllowedAngleShift) > 90.0f)
 		{
 			context.AddError(INVTEXT("Deflection trigger: AllowedAngle plus the size of AllowedAngleShift must not exceed 90 degrees, or the range is cut off at the neighbouring direction."));
@@ -168,6 +171,7 @@ private:
 		{
 			CurrentDeflectionDirection.Reset();
 			InitialDeflectionDirection.Reset();
+
 			return;
 		}
 

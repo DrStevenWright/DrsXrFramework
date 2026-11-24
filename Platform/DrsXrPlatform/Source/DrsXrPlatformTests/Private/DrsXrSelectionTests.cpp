@@ -51,6 +51,7 @@ bool FDrsXrSelectionConsistencyTest::RunTest(const FString& parameters)
 
 	TestFalse(TEXT("Forced Pico on Meta hardware"), MakeSelection(Pico, ESource::Forced, Meta, TEXT("Oculus")).IsValid());
 	TestTrue(TEXT("Forced Pico on Pico hardware"), MakeSelection(Pico, ESource::Forced, Pico, TEXT("PicoConnect")).IsValid());
+
 	return true;
 }
 

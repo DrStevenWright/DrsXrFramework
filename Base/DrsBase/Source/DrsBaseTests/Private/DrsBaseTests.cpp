@@ -27,6 +27,7 @@ bool FDrsBaseVersionTest::RunTest(const FString& parameters)
 		Drs::FrameworkVersionMajor, Drs::FrameworkVersionMinor, Drs::FrameworkVersionPatch);
 	TestEqual(TEXT("Version string"), Drs::GetFrameworkVersionString(), expected);
 	DRS_LOG_GLOBAL(Display, "DrsFramework version %s", *Drs::GetFrameworkVersionString());
+
 	return true;
 }
 
@@ -36,6 +37,7 @@ bool FDrsBaseDebugNameTest::RunTest(const FString& parameters)
 {
 	TestEqual(TEXT("Null object"), Drs::GetDebugName(nullptr), FString(TEXT("None")));
 	TestTrue(TEXT("Class prefix"), Drs::GetDebugName(UObject::StaticClass()).StartsWith(TEXT("Class:")));
+
 	return true;
 }
 
@@ -67,6 +69,7 @@ bool FDrsBaseVotableStateTest::RunTest(const FString& parameters)
 	TVotableState<int32> intState;
 	intState.CastVote(7);
 	TestEqual(TEXT("Integer votes string"), intState.GetVotesString(), FString(TEXT("7")));
+
 	return true;
 }
 
@@ -84,6 +87,7 @@ bool FDrsBaseLogTest::RunTest(const FString& parameters)
 
 	// DRS_CLOG logs only when the condition is true: twice out of four.
 	AddExpectedMessage(TEXT("^DrsLogTest clog [0-9]$"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Exact, 2, true);
+
 	for (int32 index = 0; index < 4; ++index)
 	{
 		DRS_CLOG(index % 2 == 0, LogDrsBase, Warning, "DrsLogTest clog %d", index);
@@ -99,6 +103,7 @@ bool FDrsBaseLogTest::RunTest(const FString& parameters)
 
 	// DRS_LOG_ONCE fires on the first of three passes only.
 	AddExpectedMessage(TEXT("^DrsLogTest log once [0-9]$"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Exact, 1, true);
+
 	for (int32 index = 0; index < 3; ++index)
 	{
 		DRS_LOG_ONCE(LogDrsBase, Warning, "DrsLogTest log once %d", index);
@@ -106,6 +111,7 @@ bool FDrsBaseLogTest::RunTest(const FString& parameters)
 
 	// DRS_CLOG_ONCE ignores passes with a false condition and fires the first time it is true (index 2) only.
 	AddExpectedMessage(TEXT("DrsLogTest clog once 2"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Exact, 1, false);
+
 	for (int32 index = 0; index < 5; ++index)
 	{
 		DRS_CLOG_ONCE(index >= 2, LogDrsBase, Warning, "DrsLogTest clog once %d", index);
@@ -168,6 +174,7 @@ bool FDrsBaseHandTest::RunTest(const FString& parameters)
 	TestEqual(TEXT("Right mask to engine"), Drs::ToControllerHand(EDrsHandMask::Right), EControllerHand::Right);
 	TestEqual(TEXT("Both to engine"), Drs::ToControllerHand(EDrsHandMask::Both), EControllerHand::AnyHand);
 	TestEqual(TEXT("None to engine"), Drs::ToControllerHand(EDrsHandMask::None), EControllerHand::AnyHand);
+
 	return true;
 }
 
@@ -197,6 +204,7 @@ bool FDrsBaseHandLibraryTest::RunTest(const FString& parameters)
 	TestEqual(TEXT("Engine right hand"), hand, EDrsHand::Right);
 	TestFalse(TEXT("Engine AnyHand to hand"), UDrsHandLibrary::ControllerHandToHand(EControllerHand::AnyHand, hand));
 	TestEqual(TEXT("Failed engine conversion assigns the default hand"), hand, EDrsHand::Left);
+
 	return true;
 }
 

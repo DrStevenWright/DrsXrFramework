@@ -9,15 +9,34 @@ public class DrsXrPlatform : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
-		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "DeveloperSettings", "Engine", "HeadMountedDisplay", "InputCore", "DrsBase", "DrsXrArbiter" });
+		PublicDependencyModuleNames.AddRange(
+		[
+			"Core",
+			"CoreUObject",
+			"DeveloperSettings",
+			"DrsBase",
+			"DrsXrArbiter",
+			"Engine",
+			"HeadMountedDisplay",
+			"InputCore",
+		]);
 
-		PrivateDependencyModuleNames.AddRange(new string[] { "OpenXRHMD", "OpenXRHandTracking", "Projects", "XRBase" });
+		PrivateDependencyModuleNames.AddRange(
+		[
+			"OpenXRHandTracking",
+			"OpenXRHMD",
+			"Projects",
+			"XRBase",
+		]);
 
 		AddEngineThirdPartyPrivateStaticDependencies(Target, "OpenXR");
 
 		if (Target.Type == TargetType.Editor)
 		{
-			PrivateDependencyModuleNames.AddRange(new string[] { "UnrealEd" });
+			PrivateDependencyModuleNames.AddRange(
+			[
+				"UnrealEd",
+			]);
 		}
 
 		// DRS's Android manifest entries, for any vendor (today the Meta Quest hand-tracking and FrameSync entries).

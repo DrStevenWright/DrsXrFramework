@@ -10,5 +10,6 @@ FString Drs::GetDebugName(const UObject* object)
 	{
 		return TEXT("None");
 	}
+
 	return FString::Printf(TEXT("%s:%s"), *GetNameSafe(object->GetClass()), *object->GetName());
 }

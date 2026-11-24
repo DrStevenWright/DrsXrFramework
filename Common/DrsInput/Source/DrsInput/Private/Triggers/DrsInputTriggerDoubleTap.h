@@ -43,6 +43,7 @@ protected:
 					return ETriggerState::Triggered;
 				}
 			}
+
 			LastTappedTime = ElapsedTime;
 		}
 	

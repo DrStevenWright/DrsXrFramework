@@ -28,12 +28,15 @@ UDrsHandMeshComponent::UDrsHandMeshComponent()
 	PrimaryComponentTick.bStartWithTickEnabled = true;
 
 	static ConstructorHelpers::FObjectFinder<USkeletalMesh> cubeMesh(TEXT("/Engine/EngineMeshes/SkeletalCube.SkeletalCube"));
+
 	// Engine materials such as BasicShapeMaterial aren't flagged for skeletal meshes, so the plugin has its own.
 	static ConstructorHelpers::FObjectFinder<UMaterialInterface> placeholderMaterial(TEXT("/DrsXrGame/M_DrsHandPlaceholder.M_DrsHandPlaceholder"));
+
 	if (cubeMesh.Succeeded())
 	{
 		SetSkeletalMeshAsset(cubeMesh.Object);
 	}
+
 	if (placeholderMaterial.Succeeded())
 	{
 		SetMaterial(0, placeholderMaterial.Object);
@@ -50,6 +53,7 @@ UDrsHandMeshComponent::UDrsHandMeshComponent()
 void UDrsHandMeshComponent::SetHand(EDrsHand hand)
 {
 	Hand = hand;
+
 	if (HasBegunPlay())
 	{
 		ApplyColour();

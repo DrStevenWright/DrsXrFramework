@@ -8,14 +8,27 @@ public class DrsGraphicsUtils : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
-		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine" });
+		PublicDependencyModuleNames.AddRange(
+		[
+			"Core",
+			"CoreUObject",
+			"Engine",
+		]);
 
 		// The view fade draws with a scene view extension (RenderCore, RHI) and converts Blueprint delegates (DrsBase).
-		PrivateDependencyModuleNames.AddRange(new string[] { "RenderCore", "RHI", "DrsBase" });
+		PrivateDependencyModuleNames.AddRange(
+		[
+			"DrsBase",
+			"RenderCore",
+			"RHI",
+		]);
 
 		if (Target.Type == TargetType.Editor)
 		{
-			PrivateDependencyModuleNames.AddRange(new string[] { "UnrealEd" });
+			PrivateDependencyModuleNames.AddRange(
+			[
+				"UnrealEd",
+			]);
 		}
 	}
 }

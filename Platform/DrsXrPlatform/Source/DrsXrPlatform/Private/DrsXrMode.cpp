@@ -48,6 +48,7 @@ namespace Drs::XrPlatform
 	bool IsXrMode()
 	{
 		const int8 state = XrModeState.load();
+
 		// Outside a session the editor is not in XR, and commandlets never are. A game asks too early if it asks before
 		// PostEngineInit: use IsXrDisabledByCommandLine there.
 		ensureMsgf(state >= 0 || GIsEditor || IsRunningCommandlet() || IsRunningDedicatedServer(), TEXT("IsXrMode was called before the session started."));

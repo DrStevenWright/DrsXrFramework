@@ -22,6 +22,7 @@ namespace Drs::XrPlatform
 			{
 				return false;
 			}
+
 			return (!Drs::Contains(hands, EDrsHand::Left) || predicate(EDrsHand::Left)) && (!Drs::Contains(hands, EDrsHand::Right) || predicate(EDrsHand::Right));
 		}
 	}
@@ -57,6 +58,7 @@ namespace Drs::XrPlatform
 
 		EDrsXrControllerMode leftMode;
 		EDrsXrControllerMode rightMode;
+
 		if (Source.AreMixedControllerModesEnabled())
 		{
 			// Each hand takes its own candidate mode, or keeps its current one.
@@ -80,6 +82,7 @@ namespace Drs::XrPlatform
 			{
 				mode = EDrsXrControllerMode::TrackedHand;
 			}
+
 			leftMode = mode;
 			rightMode = mode;
 		}
@@ -90,10 +93,13 @@ namespace Drs::XrPlatform
 			{
 				return false;
 			}
+
 			DRS_LOG(LogDrsXrPlatform, Log, "%s controller mode: %s (interaction profile: '%s').", handName, *ToString(mode), *state.ProfilePath);
 			state.Mode = mode;
+
 			return true;
 		};
+
 		const bool hasLeftModeChanged = setMode(LeftState, leftMode, TEXT("Left"));
 		const bool hasRightModeChanged = setMode(RightState, rightMode, TEXT("Right"));
 
@@ -102,6 +108,7 @@ namespace Drs::XrPlatform
 
 		const bool hasChanged = hasLeftModeChanged || hasRightModeChanged || bPhysicalControllerProfileChanged;
 		bPhysicalControllerProfileChanged = false;
+
 		return hasChanged;
 	}
 

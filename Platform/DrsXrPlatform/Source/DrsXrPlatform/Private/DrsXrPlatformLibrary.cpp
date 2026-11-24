@@ -133,6 +133,7 @@ bool UDrsXrPlatformLibrary::IsDeviceProfileActive(const FString& profileName)
 			return true;
 		}
 	}
+
 	return false;
 }
 
@@ -153,8 +154,8 @@ bool UDrsXrPlatformLibrary::IsHmdTracking()
 
 bool UDrsXrPlatformLibrary::IsHmdWorn()
 {
-	// Not GetHMDWornState(), which (at the time of writing) only reports whether a session is running. FXrDeviceExtensions uses
-	// XR_EXT_user_presence where supported, and otherwise infers it from the OpenXR session state.
+	// Not GetHMDWornState(), which (at the time of writing) only reports whether a session is running. FXrDeviceExtensions
+	// uses XR_EXT_user_presence where supported, and otherwise infers it from the OpenXR session state.
 	return QueryDeviceExtensions([](FXrDeviceExtensions& device) { return device.IsHmdWorn(); }, false);
 }
 
@@ -199,6 +200,7 @@ void UDrsXrPlatformLibrary::SetupHmd()
 	{
 		IHeadMountedDisplay* hmd = GEngine->XRSystem->GetHMDDevice();
 		IStereoRendering* stereoRendering = GEngine->XRSystem->GetStereoRenderingDevice().Get();
+
 		if (hmd == nullptr)
 		{
 			DRS_LOG(LogDrsXrPlatform, Log, "No HMD found.");
@@ -218,6 +220,7 @@ void UDrsXrPlatformLibrary::SetupHmd()
 				DRS_LOG(LogDrsXrPlatform, Log, "Enabling the HMD.");
 				hmd->EnableHMD();
 			}
+
 			if (!stereoRendering->IsStereoEnabled())
 			{
 				DRS_LOG(LogDrsXrPlatform, Log, "Enabling stereo rendering.");
@@ -241,9 +244,11 @@ bool UDrsXrPlatformLibrary::SetFloorTrackingOrigin()
 	{
 		return false;
 	}
+
 	GEngine->XRSystem->SetTrackingOrigin(EHMDTrackingOrigin::LocalFloor);
 	bTrackingOriginRequested = true;
 	DRS_LOG(LogDrsXrPlatform, Log, "Requested the LocalFloor tracking origin; the active origin is %d.", static_cast<int32>(GEngine->XRSystem->GetTrackingOrigin()));
+
 	return true;
 }
 
@@ -285,6 +290,7 @@ bool UDrsXrPlatformLibrary::GetAimPose(EDrsHand hand, FTransform& outWorldTransf
 	{
 		return QueryControllerExtensions([hand, &outWorldTransform](FXrControllerExtensions& controllers) { return controllers.GetTrackedHandAimPose(hand, outWorldTransform); }, false);
 	}
+
 	return GetMotionControllerPose(OpenXrMotionControllerName, GetAimSource(hand), outWorldTransform);
 }
 
@@ -332,11 +338,14 @@ bool UDrsXrPlatformLibrary::GetMotionControllerPose(FName deviceName, FName sour
 			{
 				return false;
 			}
+
 			const FTransform trackingToWorld = trackingSystem->GetTrackingToWorldTransform();
 			outWorldTransform = FTransform(trackingToWorld.TransformRotation(FQuat(rotation)), trackingToWorld.TransformPosition(position));
+
 			return true;
 		}
 	}
+
 	return false;
 }
 
@@ -353,6 +362,7 @@ FName UDrsXrPlatformLibrary::GetMotionControllerSource(EDrsHand hand, bool isHan
 			static const FName rightSource(TEXT("HandTrackingRightWrist"));
 			return (hand == EDrsHand::Left) ? leftSource : rightSource;
 		}
+
 		static const FName leftSource(TEXT("LeftWrist"));
 		static const FName rightSource(TEXT("RightWrist"));
 		return (hand == EDrsHand::Left) ? leftSource : rightSource;
@@ -389,7 +399,8 @@ bool UDrsXrPlatformLibrary::IsHandTrackingActive(EDrsHandMask hands)
 
 bool UDrsXrPlatformLibrary::HasTrackedHandAimPose()
 {
-	// Whether the runtime gives XR_FB_hand_tracking_aim. Without it, GetAimPose gives the OpenXR aim pose for tracked hands.
+	// Whether the runtime gives XR_FB_hand_tracking_aim. Without it, GetAimPose gives the OpenXR aim pose for tracked
+	// hands.
 	return QueryControllerExtensions([](FXrControllerExtensions& controllers) { return controllers.HasTrackedHandAimPose(); }, false);
 }
 
@@ -405,6 +416,7 @@ bool UDrsXrPlatformLibrary::GetHandTrackingData(EDrsHand hand, TArray<FVector>& 
 			return handTracker->IsHandTrackingStateValid() && handTracker->GetAllKeypointStates(Drs::ToControllerHand(hand), outPositions, outRotations, outRadii, isTracked);
 		}
 	}
+
 	return false;
 }
 
@@ -469,5 +481,6 @@ ESpectatorScreenMode UDrsXrPlatformLibrary::GetSpectatorScreenMode()
 			return controller->GetSpectatorScreenMode();
 		}
 	}
+
 	return ESpectatorScreenMode::Disabled;
 }

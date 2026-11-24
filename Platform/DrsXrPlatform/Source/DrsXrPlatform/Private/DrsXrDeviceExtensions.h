@@ -59,11 +59,13 @@ namespace Drs::XrPlatform
 
 		XrSession Session = XR_NULL_HANDLE;
 		XrSessionState SessionState = XR_SESSION_STATE_UNKNOWN;
-		// Whether the session has reached FOCUSED since it last started. Until then, VISIBLE is the session starting up, not
-		// the system menu.
+
+		// Whether the session has reached FOCUSED since it last started. Until then, VISIBLE is the session starting
+		// up, not the system menu.
 		bool bHasSessionBeenFocused = false;
 
-		// HMD worn state (XR_EXT_user_presence). Until the runtime reports user presence, it is inferred from the session state.
+		// HMD worn state (XR_EXT_user_presence). Until the runtime reports user presence, it is inferred from the
+		// session state.
 		bool bUserPresenceSupported = false;
 		bool bUserPresenceReported = false;
 
@@ -75,7 +77,8 @@ namespace Drs::XrPlatform
 		PFN_xrGetDisplayRefreshRateFB GetDisplayRefreshRate = nullptr;
 		PFN_xrRequestDisplayRefreshRateFB RequestDisplayRefreshRate = nullptr;
 
-		// GPU utilisation (XR_META_performance_metrics). Only standalone Quest reports it; Link and SteamVR give frame times only.
+		// GPU utilisation (XR_META_performance_metrics). Only standalone Quest reports it; Link and SteamVR give frame
+		// times only.
 		XrInstance Instance = XR_NULL_HANDLE;
 		bool bPerformanceMetricsSupported = false;
 		XrPath GpuUtilisationPath = XR_NULL_PATH; // Null when the session doesn't report GPU utilisation.

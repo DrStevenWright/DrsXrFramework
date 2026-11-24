@@ -23,7 +23,7 @@ public class DrsInput : ModuleRules
 		{
 			PrivateDependencyModuleNames.AddRange(
 			[
-				"UnrealEd"
+				"UnrealEd",
 			]);
 		}
 	}

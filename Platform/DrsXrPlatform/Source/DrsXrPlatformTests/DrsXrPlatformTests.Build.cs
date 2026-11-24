@@ -8,6 +8,13 @@ public class DrsXrPlatformTests : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
-		PrivateDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "DrsXrArbiter", "DrsXrPlatform", "Projects" });
+		PrivateDependencyModuleNames.AddRange(
+		[
+			"Core",
+			"CoreUObject",
+			"DrsXrArbiter",
+			"DrsXrPlatform",
+			"Projects",
+		]);
 	}
 }
