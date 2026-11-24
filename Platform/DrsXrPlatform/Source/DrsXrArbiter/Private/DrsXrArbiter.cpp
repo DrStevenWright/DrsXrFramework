@@ -7,7 +7,6 @@
 #include "DrsXrRuntimeProbe.h"
 #include "DrsXrRuntimeSelection.h"
 #include "Engine/Engine.h"
-#include "HeadMountedDisplayFunctionLibrary.h"
 #include "Interfaces/IPluginManager.h"
 #include "Misc/CommandLine.h"
 #include "Misc/ConfigCacheIni.h"
@@ -214,7 +213,7 @@ namespace
 
 	FName ChoosePluginTypeForTetheredDevice()
 	{
-		if (Drs::XrArbiter::IsNonVrMode())
+		if (FParse::Param(FCommandLine::Get(), TEXT("noHMD")))
 		{
 			return NAME_None;
 		}
@@ -550,7 +549,7 @@ namespace Drs::XrArbiter
 		}();
 		return vendors;
 	}
-
+	
 	const FDrsXrVendor* FindVendor(FName vendorId)
 	{
 		return GetVendors().FindByPredicate([vendorId](const FDrsXrVendor& vendor) { return vendor.Id == vendorId; });
@@ -591,32 +590,4 @@ namespace Drs::XrArbiter
 		return SelectedRuntimeVendor;
 	}
 
-	bool IsNonVrMode()
-	{
-		static TOptional<bool> isNonVrMode;
-
-		// In the editor the answer changes as VR Preview starts and stops, so it is never cached there.
-		if (!isNonVrMode.IsSet() || GIsEditor)
-		{
-			if (FParse::Param(FCommandLine::Get(), TEXT("noHMD")))
-			{
-				isNonVrMode = true;
-			}
-#if WITH_EDITOR
-			else if (GIsEditor)
-			{
-				if (GEditor)
-				{
-					isNonVrMode = !GEditor->IsVRPreviewActive();
-				}
-			}
-#endif
-			else if (GEngine)
-			{
-				isNonVrMode = !UHeadMountedDisplayFunctionLibrary::IsHeadMountedDisplayConnected();
-			}
-		}
-
-		return isNonVrMode.Get(false);
-	}
 }

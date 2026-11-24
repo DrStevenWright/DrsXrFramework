@@ -159,9 +159,4 @@ namespace Drs::XrArbiter
 	/** The vendor the selected runtime implies, or None for a multi-vendor runtime such as SteamVR. */
 	DRSXRARBITER_API FName GetXrRuntimeVendor();
 
-	/**
-	 * Whether the app runs without VR: -noHMD on the command line, the editor without VR Preview, or no HMD connected.
-	 * Assumes VR until it knows otherwise.
-	 */
-	DRSXRARBITER_API bool IsNonVrMode();
 }

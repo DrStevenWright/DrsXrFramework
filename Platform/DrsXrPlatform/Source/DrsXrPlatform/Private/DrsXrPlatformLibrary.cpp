@@ -9,6 +9,7 @@
 #include "DrsXrArbiter/DrsXrSelection.h"
 #include "DrsXrControllerExtensions.h"
 #include "DrsXrDeviceExtensions.h"
+#include "DrsXrPlatform/DrsXrMode.h"
 #include "DrsXrPlatform/DrsXrPlatform.h"
 #include "Engine/Engine.h"
 #include "Features/IModularFeatures.h"
@@ -84,9 +85,9 @@ FName UDrsXrPlatformLibrary::GetXrSystemName()
 	return IsXrSystemActive() ? GEngine->XRSystem->GetSystemName() : NAME_None;
 }
 
-bool UDrsXrPlatformLibrary::IsNonVrMode()
+bool UDrsXrPlatformLibrary::IsXrMode()
 {
-	return Drs::XrArbiter::IsNonVrMode();
+	return Drs::XrPlatform::IsXrMode();
 }
 
 FName UDrsXrPlatformLibrary::GetXrPluginType()
@@ -413,7 +414,7 @@ bool UDrsXrPlatformLibrary::GetHandTrackingData(EDrsHand hand, TArray<FVector>& 
 
 void UDrsXrPlatformLibrary::SetFoveationLevel(EDrsXrFoveationLevel foveationLevel, bool isDynamic)
 {
-	if (IsNonVrMode() || UE_SERVER)
+	if (!IsXrMode() || UE_SERVER)
 	{
 		return;
 	}

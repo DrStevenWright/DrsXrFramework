@@ -5,6 +5,7 @@
 #if DRS_PASSTHROUGH_SUPPORTED
 #include "DrsBase/DrsLog.h"
 #include "DrsXrMixedReality/DrsXrPassthroughSubsystem.h"
+#include "DrsXrPlatform/DrsXrMode.h"
 #include "DrsXrPlatform/DrsXrPlatformLibrary.h"
 #include "Engine/Engine.h"
 #include "Features/IModularFeatures.h"
@@ -27,7 +28,8 @@ namespace Drs::XrMixedReality
 
 	FXrPassthroughBackend::FXrPassthroughBackend()
 	{
-		if (!UDrsXrPlatformLibrary::IsNonVrMode())
+		// At PostConfigInit, before any session: only -noHMD is known.
+		if (!Drs::XrPlatform::IsXrDisabledByCommandLine())
 		{
 			RegisterOpenXRExtensionModularFeature();
 		}

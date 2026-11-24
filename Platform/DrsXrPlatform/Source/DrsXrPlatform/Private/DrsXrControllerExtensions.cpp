@@ -5,6 +5,7 @@
 #include "DrsBase/DrsLog.h"
 #include "DrsXrArbiter/DrsXrArbiter.h"
 #include "DrsXrPlatform/DrsXrDelegates.h"
+#include "DrsXrPlatform/DrsXrMode.h"
 #include "DrsXrPlatform/DrsXrPlatform.h"
 #include "DrsXrPlatform/DrsXrPlatformLibrary.h"
 #include "DrsXrPlatform/DrsXrPlatformSettings.h"
@@ -59,7 +60,8 @@ namespace Drs::XrPlatform
 {
 	FXrControllerExtensions::FXrControllerExtensions()
 	{
-		if (!Drs::XrArbiter::IsNonVrMode())
+		// At PostConfigInit, before any session: only -noHMD is known.
+		if (!Drs::XrPlatform::IsXrDisabledByCommandLine())
 		{
 			RegisterOpenXRExtensionModularFeature();
 		}
