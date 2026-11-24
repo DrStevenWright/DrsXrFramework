@@ -46,9 +46,12 @@ public:
 	UFUNCTION(BlueprintPure, Category = "DRS|XR Platform")
 	static FName GetXrSystemName();
 
-	/** Whether the app runs without VR (-noHMD, the editor without VR Preview, or no HMD connected). */
-	UFUNCTION(BlueprintPure, Category = "DRS|XR Platform")
-	static bool IsNonVrMode();
+	/**
+	 * Whether the session runs in XR: a headset is connected and the user intends to use it (a VR Preview in the editor; a
+	 * game started with a headset and without -noHMD). Fixed for the session and set before any BeginPlay.
+	 */
+	UFUNCTION(BlueprintPure, Category = "DRS|XR Platform", meta = (BlueprintThreadSafe))
+	static bool IsXrMode();
 
 	/** The vendor XR plugin in use, such as Meta or Pico, or None for plain OpenXR. Compare it with a vendor's ID. */
 	UFUNCTION(BlueprintPure, Category = "DRS|XR Platform")

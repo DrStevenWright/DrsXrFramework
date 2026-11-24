@@ -2,14 +2,19 @@
 
 #include "DrsXrPlatform/DrsXrPlatform.h"
 
-#include "DrsXrArbiter/DrsXrArbiter.h"
+#include "DrsBase/DrsLog.h"
 #include "DrsXrDeviceExtensions.h"
 #include "DrsXrPlatform/DrsXrDelegates.h"
+#include "DrsXrPlatform/DrsXrMode.h"
+#include "Engine/Engine.h"
 #include "Features/IModularFeatures.h"
 #include "IHeadMountedDisplayModule.h"
 #include "IOpenXRExtensionPlugin.h"
 #include "Misc/CoreDelegates.h"
 #include "Modules/ModuleManager.h"
+#if WITH_EDITOR
+#include "Editor.h"
+#endif
 
 using Drs::XrPlatform::FXrDelegates;
 using Drs::XrPlatform::FXrDeviceExtensions;
@@ -46,23 +51,69 @@ void FDrsXrPlatformModule::StartupModule()
 #endif
 
 	FCoreDelegates::GetOnPostEngineInit().AddRaw(this, &FDrsXrPlatformModule::OnPostEngineInit);
+
+#if WITH_EDITOR
+	// Each PIE session's XR mode, decided as it begins (its request already says whether it is a VR Preview) and before
+	// its game instances start.
+	if (GIsEditor)
+	{
+		FEditorDelegates::BeginPIE.AddRaw(this, &FDrsXrPlatformModule::OnBeginPie);
+		FEditorDelegates::EndPIE.AddRaw(this, &FDrsXrPlatformModule::OnEndPie);
+	}
+#endif
 }
 
 void FDrsXrPlatformModule::ShutdownModule()
 {
 	FCoreDelegates::GetOnPostEngineInit().RemoveAll(this);
+#if WITH_EDITOR
+	FEditorDelegates::BeginPIE.RemoveAll(this);
+	FEditorDelegates::EndPIE.RemoveAll(this);
+#endif
 	DeviceExtensions.Reset();
 }
 
 void FDrsXrPlatformModule::OnPostEngineInit()
 {
-	// Without VR, unregister the OpenXR modular features, or some accessors try to initialise OpenXR on every call.
-	if (Drs::XrArbiter::IsNonVrMode())
+	// A game has one session, decided here, before the first map loads (OnStartGameInstance would be too late, as it fires
+	// after that map's BeginPlay). The editor decides each PIE session's mode as it begins, and keeps its XR system, so
+	// that a headset connected later can still be used for VR Preview.
+	if (!GIsEditor && !IsRunningCommandlet())
+	{
+		Drs::XrPlatform::Private::SetXrModeForSession();
+
+		// A game that starts outside XR mode stays outside it, so shut its XR system down, as -noHMD would have: otherwise
+		// OpenXR polls for a headset every frame, and could take one over that connects later. PostEngineInit is broadcast
+		// before the PostEngineInit modules load, so OpenXRInput hasn't yet taken a pointer to the XR system.
+		if (GEngine && GEngine->XRSystem.IsValid() && !Drs::XrPlatform::IsXrMode())
+		{
+			DRS_LOG(LogDrsXrPlatform, Log, "Not in XR mode: shutting down the XR system for this run.");
+			GEngine->ShutdownHMD();
+		}
+	}
+
+	// Without an XR system (-noHMD, a commandlet or server, OpenXR couldn't create an instance, or shut down above), nothing
+	// can start XR in this run, VR Preview included, since the engine creates the XR system only at startup. So unregister
+	// the OpenXR modular features: without an instance, FOpenXRHMDModule's accessors (GetDeviceSystemName and others) try
+	// to create one on every call.
+	if (!(GEngine && GEngine->XRSystem.IsValid()))
 	{
 		UnregisterModularFeatures(IHeadMountedDisplayModule::GetModularFeatureName());
 		UnregisterModularFeatures(IOpenXRExtensionPlugin::GetModularFeatureName());
 	}
 }
+
+#if WITH_EDITOR
+void FDrsXrPlatformModule::OnBeginPie(bool isSimulating)
+{
+	Drs::XrPlatform::Private::SetXrModeForSession();
+}
+
+void FDrsXrPlatformModule::OnEndPie(bool isSimulating)
+{
+	Drs::XrPlatform::Private::ResetXrMode();
+}
+#endif
 
 FDrsXrPlatformModule* FDrsXrPlatformModule::Get()
 {
