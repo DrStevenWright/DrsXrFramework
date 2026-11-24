@@ -33,6 +33,7 @@ namespace Drs::XrRuntime
 			{
 				return result;
 			}
+
 			for (DWORD index = 0;; ++index)
 			{
 				WCHAR name[MAX_PATH * 2];
@@ -41,9 +42,11 @@ namespace Drs::XrRuntime
 				{
 					break;
 				}
+
 				result.Emplace(name);
 			}
 			::RegCloseKey(key);
+
 			return result;
 		}
 
@@ -64,6 +67,7 @@ namespace Drs::XrRuntime
 				result.Add(FString(entry.szExeFile).ToLower());
 			}
 			::CloseHandle(snapshot);
+
 			return result;
 		}
 
@@ -73,10 +77,12 @@ namespace Drs::XrRuntime
 			FString command;
 			const FString userKey = FString::Printf(TEXT("SOFTWARE\\Classes\\%s\\shell\\open\\command"), *protocol);
 			const FString machineKey = FString::Printf(TEXT("%s\\shell\\open\\command"), *protocol);
+
 			if (!FWindowsPlatformMisc::QueryRegKey(HKEY_CURRENT_USER, *userKey, TEXT(""), command))
 			{
 				FWindowsPlatformMisc::QueryRegKey(HKEY_CLASSES_ROOT, *machineKey, TEXT(""), command);
 			}
+
 			return command;
 		}
 
@@ -88,6 +94,7 @@ namespace Drs::XrRuntime
 			{
 				FWindowsPlatformMisc::QueryRegKey(HKEY_LOCAL_MACHINE, TEXT("SOFTWARE\\WOW6432Node\\Valve\\Steam"), TEXT("InstallPath"), folder);
 			}
+
 			return folder.Replace(TEXT("\\"), TEXT("/"));
 		}
 
@@ -100,6 +107,7 @@ namespace Drs::XrRuntime
 			{
 				return result;
 			}
+
 			result.Add(steamFolder);
 
 			// Each library has a line such as:		"path"		"D:\\SteamLibrary"
@@ -117,6 +125,7 @@ namespace Drs::XrRuntime
 					}
 				}
 			}
+
 			return result;
 		}
 #endif
@@ -140,6 +149,7 @@ namespace Drs::XrRuntime
 					return path;
 				}
 			}
+
 			return FString();
 		}
 
@@ -158,8 +168,8 @@ namespace Drs::XrRuntime
 
 			case EDrsXrManifestLocator::UriHandler:
 			{
-				// e.g. "C:\Program Files (x86)\Steam\steamapps\common\SteamVR\bin\win64\vrurlhandler.exe" "%1". The handler
-				// can be missing, so a Steam runtime should also have a SteamLibrary locator.
+				// e.g. "C:\Program Files (x86)\Steam\steamapps\common\SteamVR\bin\win64\vrurlhandler.exe" "%1". The
+				// handler can be missing, so a Steam runtime should also have a SteamLibrary locator.
 				const FString handler = GetQuotedPath(GetUriProtocolCommand(locator.Name));
 				return handler.IsEmpty() ? FString() : ExistingFile(FPaths::Combine(FPaths::GetPath(handler), locator.Path));
 			}
@@ -173,6 +183,7 @@ namespace Drs::XrRuntime
 						return manifest;
 					}
 				}
+
 				return FString();
 
 			case EDrsXrManifestLocator::ProgramFiles:
@@ -189,6 +200,7 @@ namespace Drs::XrRuntime
 						return registered;
 					}
 				}
+
 				return FString();
 
 			default:
@@ -210,6 +222,7 @@ namespace Drs::XrRuntime
 				return manifest;
 			}
 		}
+
 		return FString();
 	}
 
@@ -236,8 +249,8 @@ namespace Drs::XrRuntime
 			return;
 		}
 
-		// Without an HMD there is no runtime to choose. The vendor plugin override is not consulted: runtime and plugin are
-		// chosen independently, and FXrSelection::IsValid reports a mismatch.
+		// Without an HMD there is no runtime to choose. The vendor plugin override is not consulted: runtime and plugin
+		// are chosen independently, and FXrSelection::IsValid reports a mismatch.
 		if (FParse::Param(FCommandLine::Get(), TEXT("noHMD")))
 		{
 			DRS_LOG(LogDrsXrRuntime, Log, "-noHMD given; selecting no OpenXR runtime.");

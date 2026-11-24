@@ -103,6 +103,7 @@ void UDrsInputBlueprintFunctionLibrary::ResetCustomInputKeys(APlayerController* 
 		{
 			controller->InputKey(FInputKeyEventArgs::CreateSimulated(FKey(key), IE_Released, 0.0f));
 		}
+
 		activeKeys.Reset();
 	}
 }

@@ -47,6 +47,7 @@ void UDrsXrPassthroughSubsystem::Deinitialize()
 	{
 		UDrsViewFadeLibrary::SetViewHoldoutOpacity(0.0f);
 	}
+
 	Requests.Reset();
 	UpdatePassthroughState();
 
@@ -159,6 +160,7 @@ void UDrsXrPassthroughSubsystem::OnWorldCleanup(UWorld* world, bool hasSessionEn
 		{
 			UDrsViewFadeLibrary::SetViewHoldoutOpacity(0.0f);
 		}
+
 		ReleasePassthrough(requestId);
 	}
 }

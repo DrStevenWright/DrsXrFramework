@@ -84,6 +84,7 @@ struct DRSINPUT_API FDrsInputContextDefinitionTwoHands
 		{
 			return action;
 		}
+
 		return RightHandContext ? RightHandContext->FindActionByName(actionName) : nullptr;
 	}
 
@@ -93,6 +94,7 @@ struct DRSINPUT_API FDrsInputContextDefinitionTwoHands
 		{
 			return action;
 		}
+
 		return RightHandContext ? RightHandContext->FindActionByID(actionID) : nullptr;
 	}
 	

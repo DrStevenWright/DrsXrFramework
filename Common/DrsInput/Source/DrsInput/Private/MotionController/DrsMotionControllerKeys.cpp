@@ -8,8 +8,8 @@ namespace Drs::Input
 	{
 		const FName MenuCategory("DrsMotionController");
 
-		// NOTE: These key names are serialised into input mapping context assets (and matched against input action IDs), so
-		// don't change them lightly.
+		// NOTE: These key names are serialised into input mapping context assets (and matched against input action
+		// IDs), so don't change them lightly.
 		FMotionInputKey MakeKey(EDrsHand hand, const char* keyName, const char* displayName)
 		{
 			const bool isLeft = (hand == EDrsHand::Left);

@@ -75,6 +75,7 @@ void UDrsViewFadeLibrary::SetViewFadeOpacity(const UObject* worldContext, float 
 {
 	GetFadeTransition().StopViewFade();
 	GetFadeRenderer()->SetOpacity(opacity);
+
 	if (fadeAudio)
 	{
 		SetAudioVolume(worldContext, 1.0f - opacity);

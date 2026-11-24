@@ -13,5 +13,6 @@ TArray<FString> UDrsXrArbiterSettings::GetXrPluginOptions()
 	{
 		options.Add(vendor.Id.ToString());
 	}
+
 	return options;
 }

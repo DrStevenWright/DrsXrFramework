@@ -8,8 +8,21 @@ public class DrsCore : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
-		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "DrsBase" });
+		PublicDependencyModuleNames.AddRange(
+		[
+			"Core",
+			"CoreUObject",
+			"DrsBase",
+			"Engine",
+		]);
 
-		PrivateDependencyModuleNames.AddRange(new string[] { "HeadMountedDisplay", "EnhancedInput", "DrsInput", "DrsXrPlatform", "DrsXrGame" });
+		PrivateDependencyModuleNames.AddRange(
+		[
+			"DrsInput",
+			"DrsXrGame",
+			"DrsXrPlatform",
+			"EnhancedInput",
+			"HeadMountedDisplay",
+		]);
 	}
 }

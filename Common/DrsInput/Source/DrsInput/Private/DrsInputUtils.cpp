@@ -29,6 +29,7 @@ UEnhancedInputLocalPlayerSubsystem* Drs::Input::GetEnhancedInputSubsystem(const 
 	{
 		return ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(controller->GetLocalPlayer());
 	}
+
 	return nullptr;
 }
 
@@ -56,6 +57,7 @@ void Drs::Input::AddInputContext(const UObject* worldContext, const FDrsInputCon
 	{
 		AddInputContext(worldContext, contextDefinition.LeftHandContext, contextDefinition.Priority, reason);
 	}
+
 	if (Drs::Contains(hands, EDrsHand::Right))
 	{
 		AddInputContext(worldContext, contextDefinition.RightHandContext, contextDefinition.Priority, reason);
@@ -75,6 +77,7 @@ void Drs::Input::RemoveInputContext(const UObject* worldContext, const FDrsInput
 	{
 		RemoveInputContext(worldContext, contextDefinition.LeftHandContext, reason);
 	}
+
 	if (Drs::Contains(hands, EDrsHand::Right))
 	{
 		RemoveInputContext(worldContext, contextDefinition.RightHandContext, reason);
@@ -153,6 +156,7 @@ void Drs::Input::RemoveInputContextFromSubsystem(UEnhancedInputLocalPlayerSubsys
 	{
 		// This can happen legitimately during shutdown.
 		DRS_LOG(LogDrsInput, Verbose, "RemoveInputContextFromSubsystem error: Could not remove input context '%s' - Invalid EnhancedInputLocalPlayerSubsystem.", *context->GetName());
+
 		return;
 	}
 
@@ -191,6 +195,7 @@ bool Drs::Input::HasMappingForAction(const UInputMappingContext* context, const 
 			}
 		}
 	}
+
 	return false;
 }
 

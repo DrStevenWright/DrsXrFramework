@@ -17,15 +17,19 @@ namespace Drs::XrArbiter
 			bool ParseValue(FConfigText& outValue)
 			{
 				SkipSpace();
+
 				if (Peek() == TEXT('('))
 				{
 					return ParseGroup(outValue);
 				}
+
 				if (Peek() == TEXT('"'))
 				{
 					return ParseQuoted(outValue.Text);
 				}
+
 				outValue.Text = ParseBare();
+
 				return true;
 			}
 
@@ -54,6 +58,7 @@ namespace Drs::XrArbiter
 				{
 					++Index;
 				}
+
 				return Text.Mid(start, Index - start).TrimStartAndEnd();
 			}
 
@@ -67,6 +72,7 @@ namespace Drs::XrArbiter
 					{
 						return true;
 					}
+
 					if (character == TEXT('\\') && Index < Text.Len())
 					{
 						outText.AppendChar(Text[Index++]);
@@ -76,6 +82,7 @@ namespace Drs::XrArbiter
 						outText.AppendChar(character);
 					}
 				}
+
 				return false; // No closing quote.
 			}
 
@@ -84,6 +91,7 @@ namespace Drs::XrArbiter
 				outValue.bIsGroup = true;
 				++Index; // The opening parenthesis.
 				SkipSpace();
+
 				if (Peek() == TEXT(')'))
 				{
 					++Index;
@@ -99,13 +107,16 @@ namespace Drs::XrArbiter
 					{
 						const FString name = ParseBare();
 						SkipSpace();
+
 						if (Peek() == TEXT('='))
 						{
 							++Index;
+
 							if (!ParseValue(item))
 							{
 								return false;
 							}
+
 							outValue.Fields.Emplace(name, MoveTemp(item));
 						}
 						else
@@ -113,26 +124,31 @@ namespace Drs::XrArbiter
 							Index = itemStart;
 						}
 					}
+
 					if (Index == itemStart)
 					{
 						if (!ParseValue(item))
 						{
 							return false;
 						}
+
 						outValue.Items.Add(MoveTemp(item));
 					}
 
 					SkipSpace();
 					const TCHAR separator = Peek();
 					++Index;
+
 					if (separator == TEXT(')'))
 					{
 						return true;
 					}
+
 					if (separator != TEXT(','))
 					{
 						return false;
 					}
+
 					SkipSpace();
 				}
 			}
@@ -151,6 +167,7 @@ namespace Drs::XrArbiter
 			DRS_LOG(LogDrsXrArbiter, Warning, "Can't parse the config value '%s'.", *text);
 			return {};
 		}
+
 		return value;
 	}
 
@@ -163,6 +180,7 @@ namespace Drs::XrArbiter
 				return &field.Value;
 			}
 		}
+
 		return nullptr;
 	}
 
@@ -188,6 +206,7 @@ namespace Drs::XrArbiter
 				result.Add(item.Text);
 			}
 		}
+
 		return result;
 	}
 
@@ -198,6 +217,7 @@ namespace Drs::XrArbiter
 		{
 			result.Emplace(*text);
 		}
+
 		return result;
 	}
 
@@ -208,15 +228,18 @@ namespace Drs::XrArbiter
 		{
 			return {};
 		}
+
 		if (!field->bIsGroup)
 		{
 			return { *field };
 		}
+
 		// A list of structs exports as ((...),(...)); a list with one struct may come back as that struct's fields.
 		if (field->Items.IsEmpty() && !field->Fields.IsEmpty())
 		{
 			return { *field };
 		}
+
 		return field->Items;
 	}
 }

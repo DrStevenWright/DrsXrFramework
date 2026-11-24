@@ -8,16 +8,32 @@ public class DrsXrArbiter : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
-		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "DeveloperSettings", "Projects" });
+		PublicDependencyModuleNames.AddRange(
+		[
+			"Core",
+			"CoreUObject",
+			"DeveloperSettings",
+			"Projects",
+		]);
 
-		PrivateDependencyModuleNames.AddRange(new string[] { "DrsBase", "Engine", "HeadMountedDisplay", "Json", "XRBase" });
+		PrivateDependencyModuleNames.AddRange(
+		[
+			"DrsBase",
+			"Engine",
+			"HeadMountedDisplay",
+			"Json",
+			"XRBase",
+		]);
 
 		// The OpenXR headers needed for the runtime probe.
 		AddEngineThirdPartyPrivateStaticDependencies(Target, "OpenXR");
 
 		if (Target.Type == TargetType.Editor)
 		{
-			PrivateDependencyModuleNames.AddRange(new string[] { "UnrealEd" });
+			PrivateDependencyModuleNames.AddRange(
+			[
+				"UnrealEd",
+			]);
 		}
 	}
 }

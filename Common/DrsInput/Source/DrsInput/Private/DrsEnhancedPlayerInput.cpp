@@ -31,6 +31,7 @@ void UDrsEnhancedPlayerInput::ReleaseDanglingInputs(const UInputMappingContext* 
 					DRS_LOG(LogDrsInput, Log, "Releasing input action '%s' dangling from context '%s'.", *mapping.Action->GetName(), *contextBeingRemoved->GetName());
 					danglingActions.Add(instance);
 				}
+
 				break;
 
 			default:
@@ -53,6 +54,7 @@ void UDrsEnhancedPlayerInput::ReleaseOverriddenInputs(const UInputMappingContext
 	}
 	
 	TArray<FKey> overriddenKeys;
+
 	for (const auto& mapping : contextBeingAdded->GetMappings())
 	{
 		if (const bool* keydown = KeyDownPrevious.Find(mapping.Key))
@@ -71,11 +73,13 @@ void UDrsEnhancedPlayerInput::ReleaseOverriddenInputs(const UInputMappingContext
 	}
 	
 	TArray<const FInputActionInstance*> overriddenActions;
+
 	for (const auto& pair : GetAppliedInputContextData())
 	{
 		if (pair.Value.Priority < priority && pair.Key != contextBeingAdded)
 		{
 			const UInputMappingContext* overriddenContext = pair.Key;
+
 			for (const FKey& overriddenKey : overriddenKeys)
 			{
 				// Several actions in the context can be mapped to the same key, and each one is overridden.
@@ -100,6 +104,7 @@ void UDrsEnhancedPlayerInput::ReleaseOverriddenInputs(const UInputMappingContext
 								DRS_LOG(LogDrsInput, Log, "Releasing input action '%s' in context '%s', overridden by key '%s' in context '%s'", *overriddenMapping.Action->GetName(), *overriddenContext->GetName(), *overriddenKey.ToString(), *contextBeingAdded->GetName());
 								overriddenActions.Add(instance);
 							}
+
 							break;
 
 						default:

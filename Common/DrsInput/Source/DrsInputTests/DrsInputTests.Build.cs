@@ -12,11 +12,11 @@ public class DrsInputTests : ModuleRules
 		[
 			"Core",
 			"CoreUObject",
+			"DrsBase",
+			"DrsInput",
 			"Engine",
 			"EnhancedInput",
 			"InputCore",
-			"DrsBase",
-			"DrsInput",
 		]);
 	}
 }

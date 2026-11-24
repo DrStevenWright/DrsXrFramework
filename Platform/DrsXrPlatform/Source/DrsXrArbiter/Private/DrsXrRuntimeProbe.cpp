@@ -113,13 +113,15 @@ namespace Drs::XrArbiter
 				probe.RuntimeName = UTF8_TO_TCHAR(instanceProperties.runtimeName);
 			}
 
-			// xrGetSystem fails with no headset connected (XR_ERROR_FORM_FACTOR_UNAVAILABLE); the runtime name still counts.
+			// xrGetSystem fails with no headset connected (XR_ERROR_FORM_FACTOR_UNAVAILABLE); the runtime name still
+			// counts.
 			XrSystemGetInfo systemInfo{ XR_TYPE_SYSTEM_GET_INFO };
 			systemInfo.formFactor = XR_FORM_FACTOR_HEAD_MOUNTED_DISPLAY;
 			XrSystemId systemId = XR_NULL_SYSTEM_ID;
 			const PFN_xrGetSystem getSystem = GetFunction<PFN_xrGetSystem>(getProc, instance, "xrGetSystem");
 			const PFN_xrGetSystemProperties getSystemProperties = GetFunction<PFN_xrGetSystemProperties>(getProc, instance, "xrGetSystemProperties");
 			XrSystemProperties systemProperties{ XR_TYPE_SYSTEM_PROPERTIES };
+
 			if (getSystem != nullptr && getSystemProperties != nullptr && XR_SUCCEEDED(getSystem(instance, &systemInfo, &systemId))
 				&& XR_SUCCEEDED(getSystemProperties(instance, systemId, &systemProperties)))
 			{

@@ -54,6 +54,7 @@ namespace Drs
 		{
 			const bool wasVoted = IsVoted();
 			Votes.Add(voteId);
+
 			return !wasVoted;
 		}
 
@@ -64,7 +65,9 @@ namespace Drs
 			{
 				return false;
 			}
+
 			Votes.Remove(voteId);
+
 			return !IsVoted();
 		}
 
@@ -89,6 +92,7 @@ namespace Drs
 			{
 				return TEXT("..."); // Not "None", which reads like a default FName.
 			}
+
 			return FString::JoinBy(Votes, TEXT(", "), [](const VoteIdType& voteId) { return VoteIdToString(voteId); });
 		}
 

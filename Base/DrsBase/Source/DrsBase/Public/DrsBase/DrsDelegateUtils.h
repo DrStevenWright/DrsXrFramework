@@ -23,6 +23,7 @@ namespace Drs
 		{
 			return NativeDelegateType();
 		}
+
 		return NativeDelegateType::CreateUFunction(const_cast<UObject*>(dynamicDelegate.GetUObject()), dynamicDelegate.GetFunctionName());
 	}
 }

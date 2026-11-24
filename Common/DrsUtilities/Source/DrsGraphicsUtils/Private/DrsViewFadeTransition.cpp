@@ -38,6 +38,7 @@ namespace Drs::Graphics
 		FadeFinished.Broadcast(colour);
 
 		bIsFading = false;
+
 		if (shouldClearColour)
 		{
 			Renderer->SetOpacity(0.0f);
@@ -59,6 +60,7 @@ namespace Drs::Graphics
 		outColour.G = GCurve.Eval(CurrentFadeTime, currentColour.G);
 		outColour.B = BCurve.Eval(CurrentFadeTime, currentColour.B);
 		outColour.A = ACurve.Eval(CurrentFadeTime, Renderer->GetOpacity());
+
 		return true;
 	}
 
@@ -77,6 +79,7 @@ namespace Drs::Graphics
 			curve->GetTimeRange(minCurveTime, maxCurveTime);
 			maxTime = FMath::Max(maxTime, maxCurveTime);
 		}
+
 		FadeDuration = maxTime;
 	}
 

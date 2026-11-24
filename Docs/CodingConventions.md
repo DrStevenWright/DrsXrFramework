@@ -100,6 +100,18 @@ Exceptions:
 - **Macro parameters** follow Epic's PascalCase style (`DRS_LOG(CategoryName, Verbosity, Format, ...)`).
 - **C# build files** (`.Build.cs`, `.Target.cs`) follow Epic's templates, e.g. the `ReadOnlyTargetRules Target` constructor argument.
 
+## Layout and comments
+
+- **Leave a blank line before a comment line that follows code.** Don't start a comment immediately after a statement. A comment straight after an opening brace or a `case`/`default:` label is fine.
+- **Break comments at about 120 columns** as the IDE shows them (a tab counts as four). Go a few characters over only when that saves a line. This doesn't apply to a comment that shares a line with code.
+- **Leave a blank line between a closing `}` and the next line of code,** whatever that line is. The exceptions are lines that continue the brace's own statement (`else`, `catch`, `while` of a `do`, `)`, `;`, a trailing `,`), a macro that finishes the declaration (`ENUM_CLASS_FLAGS(EMyEnum)` directly after the enum), another closing brace, a preprocessor line, and `case`/`default`/access labels.
+- **Spacing before `if`, `for`, `while`, `return` and similar statements is otherwise the writer's choice.** Use blank lines to separate steps and keep code readable. Don't force a rule on how closely related two lines are.
+
+## Build files and plugin descriptors
+
+- **`.uplugin`:** list the entries of `Plugins` in alphabetical order by `Name`.
+- **`.Build.cs`:** list the names in each `...DependencyModuleNames` call in alphabetical order, one per line (with a trailing comma), even when there is only one. Use a collection expression, `AddRange([ ... ])`, and not `new string[] { ... }`. Leave out a call that would add nothing.
+
 ## Source layout
 
 Each module's `Source/<Module>/` has a `Public/` and a `Private/` folder.

@@ -32,6 +32,7 @@ namespace
 				return entry.Value;
 			}
 		}
+
 		return {};
 	}
 
@@ -73,6 +74,7 @@ namespace Drs::XrArbiter
 				DRS_LOG(LogDrsXrArbiter, Warning, "Skipping the vendor entry '%s', which has no Id.", *entry);
 			}
 		}
+
 		return vendors;
 	}
 
@@ -91,6 +93,7 @@ namespace Drs::XrArbiter
 				}
 			}
 		}
+
 		return NAME_None;
 	}
 
@@ -101,11 +104,13 @@ namespace Drs::XrArbiter
 		{
 			return NAME_None;
 		}
+
 		TArray<FString> identities = { probe->SystemName };
 		if (!probe->RuntimeName.IsEmpty())
 		{
 			identities.Add(probe->RuntimeName);
 		}
+
 		return MatchVendor(vendors, identities);
 	}
 
@@ -131,6 +136,7 @@ namespace Drs::XrArbiter
 					runtime.Manifest.Add(MoveTemp(locator));
 				}
 			}
+
 			runtime.RunningProcesses = text->GetStrings(TEXT("RunningProcesses"));
 			if (runtime.IsValid())
 			{
@@ -141,6 +147,7 @@ namespace Drs::XrArbiter
 				DRS_LOG(LogDrsXrArbiter, Warning, "Skipping the runtime entry '%s', which needs a Name and a valid Manifest.", *entry);
 			}
 		}
+
 		return runtimes;
 	}
 
@@ -159,6 +166,7 @@ namespace Drs::XrArbiter
 				ordered.Add(*runtime);
 			}
 		}
+
 		return ordered;
 	}
 
@@ -175,6 +183,7 @@ namespace Drs::XrArbiter
 				return &runtime;
 			}
 		}
+
 		return nullptr;
 	}
 }

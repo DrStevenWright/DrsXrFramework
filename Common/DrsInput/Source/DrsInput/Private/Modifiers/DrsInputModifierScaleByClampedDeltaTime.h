@@ -30,6 +30,7 @@ protected:
 		{
 			return currentValue.Get<FVector>() * FMath::Min(deltaTime, MaxDelta);
 		}
+
 		return currentValue;
 	}
 };

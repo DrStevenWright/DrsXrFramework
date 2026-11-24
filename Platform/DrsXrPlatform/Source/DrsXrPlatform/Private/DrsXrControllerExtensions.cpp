@@ -22,8 +22,8 @@
 
 namespace
 {
-	// XR_META_simultaneous_hands_and_controllers, which the engine's OpenXR header doesn't declare. These follow the OpenXR
-	// registry, under Drs names so they can't clash with MetaXR's copy when both are in a build.
+	// XR_META_simultaneous_hands_and_controllers, which the engine's OpenXR header doesn't declare. These follow the
+	// OpenXR registry, under Drs names so they can't clash with MetaXR's copy when both are in a build.
 	const ANSICHAR* SimultaneousHandsAndControllersExtensionName = "XR_META_simultaneous_hands_and_controllers";
 
 	/** XrSystemSimultaneousHandsAndControllersPropertiesMETA. */
@@ -83,6 +83,7 @@ namespace Drs::XrPlatform
 			// Until the runtime reports controller profiles, fall back to the HMD device name.
 			ControllerType.DeviceName = UDrsXrPlatformLibrary::GetHmdDeviceName();
 		}
+
 		return ControllerType;
 	}
 
@@ -92,6 +93,7 @@ namespace Drs::XrPlatform
 		{
 			HandTrackingAvailable = DetermineHandTrackingAvailability();
 		}
+
 		return HandTrackingAvailable.Get(false);
 	}
 
@@ -132,6 +134,7 @@ namespace Drs::XrPlatform
 		outExtensions.Add(XR_EXT_HAND_INTERACTION_EXTENSION_NAME);
 		outExtensions.Add(XR_FB_HAND_TRACKING_AIM_EXTENSION_NAME);
 		outExtensions.Add(SimultaneousHandsAndControllersExtensionName);
+
 		return true;
 	}
 
@@ -163,6 +166,7 @@ namespace Drs::XrPlatform
 			DRS_LOG(LogDrsXrPlatform, Log, "OpenXR hand interaction profile (XR_EXT_hand_interaction) not supported.");
 			return;
 		}
+
 		if (UDrsXrPlatformSettings::ParseHandTrackingSupport() == EDrsXrHandTrackingSupport::ControllersOnly)
 		{
 			return;
@@ -206,6 +210,7 @@ namespace Drs::XrPlatform
 			{ pinchAction, ToPath(instance, "/user/hand/left/input/pinch_ext/value") },
 			{ pinchAction, ToPath(instance, "/user/hand/right/input/pinch_ext/value") },
 		};
+
 		XrInteractionProfileSuggestedBinding suggestedBindings = { XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING };
 		suggestedBindings.interactionProfile = ToPath(instance, "/interaction_profiles/ext/hand_interaction_ext");
 		suggestedBindings.countSuggestedBindings = UE_ARRAY_COUNT(bindings);
@@ -229,12 +234,14 @@ namespace Drs::XrPlatform
 		{
 			handTrackingProperties.next = &simultaneousProperties;
 		}
+
 		XrSystemProperties systemProperties = { XR_TYPE_SYSTEM_PROPERTIES, &handTrackingProperties };
 		const bool hasProperties = XR_ENSURE(xrGetSystemProperties(inInstance, inSystem, &systemProperties));
 
 		bIsHandTrackingSupported = hasProperties && handTrackingProperties.supportsHandTracking == XR_TRUE;
 		bSimultaneousHandsAndControllersSupported = hasProperties && bIsSimultaneousHandsAndControllersEnabled
 			&& simultaneousProperties.supportsSimultaneousHandsAndControllers == XR_TRUE;
+
 		return inNext;
 	}
 
@@ -350,6 +357,7 @@ namespace Drs::XrPlatform
 		{
 			DRS_LOG(LogDrsXrPlatform, Log, "Mixed controller modes not supported (XR_META_simultaneous_hands_and_controllers).");
 			MixedControllerModesEnabled = false;
+
 			return;
 		}
 
@@ -374,8 +382,8 @@ namespace Drs::XrPlatform
 
 	bool FXrControllerExtensions::HasTrackedHandAimPose() const
 	{
-		// The generic OpenXR aim pose is unusable for tracked hands (at the time of writing), so only the runtime's hand aim
-		// (XR_FB_hand_tracking_aim) counts.
+		// The generic OpenXR aim pose is unusable for tracked hands (at the time of writing), so only the runtime's
+		// hand aim (XR_FB_hand_tracking_aim) counts.
 		return IsHandTrackingAvailable() && HandTrackers[0] != XR_NULL_HANDLE;
 	}
 
@@ -387,7 +395,9 @@ namespace Drs::XrPlatform
 		{
 			return false;
 		}
+
 		outWorldTransform = ToFTransform(AimPoses[handIndex], trackingSystem->GetWorldToMetersScale()) * trackingSystem->GetTrackingToWorldTransform();
+
 		return true;
 	}
 
@@ -431,6 +441,7 @@ namespace Drs::XrPlatform
 		{
 			return {}; // Not known until the OpenXR session exists; ask again on the next call.
 		}
+
 		if (!isSupported.GetValue())
 		{
 			DRS_LOG(LogDrsXrPlatform, Log, "Hand tracking not available: the OpenXR runtime or device does not support it.");
@@ -438,6 +449,7 @@ namespace Drs::XrPlatform
 		}
 
 		DRS_LOG(LogDrsXrPlatform, Log, "Hand tracking available.");
+
 		return true;
 	}
 
@@ -457,6 +469,7 @@ namespace Drs::XrPlatform
 				return handTracker->IsHandTrackingStateValid();
 			}
 		}
+
 		return false;
 	}
 
@@ -474,6 +487,7 @@ namespace Drs::XrPlatform
 				}
 			}
 		}
+
 		return CachedHandTracker;
 	}
 
@@ -491,6 +505,7 @@ namespace Drs::XrPlatform
 				}
 			}
 		}
+
 		return CachedMotionController;
 	}
 
@@ -503,6 +518,7 @@ namespace Drs::XrPlatform
 				DestroyHandTracker(HandTrackers[handIndex]);
 				HandTrackers[handIndex] = XR_NULL_HANDLE;
 			}
+
 			bIsAimValid[handIndex] = false;
 		}
 	}

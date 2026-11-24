@@ -34,6 +34,7 @@ namespace Drs::XrArbiter
 		{
 			selection.PluginSource = EXrPluginSource::Loaded;
 		}
+
 		return selection;
 	}
 
@@ -63,6 +64,7 @@ namespace Drs::XrArbiter
 		DRS_CLOG(!isConsistent, LogDrsXrArbiter, Warning,
 			"The XR plugin '%s' doesn't fit the hardware or runtime: device '%s' needs '%s', and the runtime '%s' implies '%s'.",
 			*Plugin.ToString(), *DeviceName.ToString(), *ExpectedPlugin.ToString(), *Runtime.ToString(), *RuntimeVendor.ToString());
+
 		return isConsistent;
 	}
 }

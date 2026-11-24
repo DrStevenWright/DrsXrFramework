@@ -8,9 +8,18 @@ public class DrsXrMixedReality : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
-		PublicDependencyModuleNames.AddRange(["Core", "CoreUObject", "Engine", "DrsBase"]);
+		PublicDependencyModuleNames.AddRange(
+		[
+			"Core",
+			"CoreUObject",
+			"DrsBase",
+			"Engine",
+		]);
 
-		PrivateDependencyModuleNames.AddRange(["DrsGraphicsUtils"]);
+		PrivateDependencyModuleNames.AddRange(
+		[
+			"DrsGraphicsUtils",
+		]);
 
 		// Passthrough is only supported on standalone (Android) headsets.
 		var IsPassthroughSupported = Target.Platform == UnrealTargetPlatform.Android && Target.Type != TargetType.Server;
@@ -18,7 +27,14 @@ public class DrsXrMixedReality : ModuleRules
 
 		if (IsPassthroughSupported)
 		{
-			PrivateDependencyModuleNames.AddRange(["HeadMountedDisplay", "OpenXRHMD", "RenderCore", "RHI", "DrsXrPlatform"]);
+			PrivateDependencyModuleNames.AddRange(
+			[
+				"DrsXrPlatform",
+				"HeadMountedDisplay",
+				"OpenXRHMD",
+				"RenderCore",
+				"RHI",
+			]);
 			AddEngineThirdPartyPrivateStaticDependencies(Target, "OpenXR");
 		}
 	}

@@ -9,6 +9,13 @@ public class DrsBaseBlueprint : ModuleRules
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
 		// InputCore is public because the library's header exposes EControllerHand.
-		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "DrsBase" });
+		PublicDependencyModuleNames.AddRange(
+		[
+			"Core",
+			"CoreUObject",
+			"DrsBase",
+			"Engine",
+			"InputCore",
+		]);
 	}
 }

@@ -46,15 +46,15 @@
 	],
 	"Plugins": [
 		{
+			"Name": "AndroidDeviceProfileSelector",
+			"Enabled": true
+		},
+		{
 			"Name": "DrsBase",
 			"Enabled": true
 		},
 		{
 			"Name": "DrsUtilities",
-			"Enabled": true
-		},
-		{
-			"Name": "XRBase",
 			"Enabled": true
 		},
 		{
@@ -66,7 +66,7 @@
 			"Enabled": true
 		},
 		{
-			"Name": "AndroidDeviceProfileSelector",
+			"Name": "XRBase",
 			"Enabled": true
 		}
 	]

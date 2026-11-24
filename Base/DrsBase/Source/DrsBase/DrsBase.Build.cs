@@ -8,9 +8,11 @@ public class DrsBase : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
-		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject" });
-
-		PrivateDependencyModuleNames.AddRange(new string[] {  });
+		PublicDependencyModuleNames.AddRange(
+		[
+			"Core",
+			"CoreUObject",
+		]);
 
 		// Only for the EControllerHand values in DrsHand.cpp. Nothing from InputCore is linked, so DrsBase keeps its early-load
 		// independence.

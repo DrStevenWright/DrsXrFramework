@@ -58,10 +58,12 @@ namespace Drs
 		{
 			return EDrsHand::Left;
 		}
+
 		if (mask == EDrsHandMask::Right)
 		{
 			return EDrsHand::Right;
 		}
+
 		return TOptional<EDrsHand>();
 	}
 

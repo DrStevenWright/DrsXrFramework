@@ -66,11 +66,13 @@ namespace Drs::XrMixedReality
 			DRS_LOG(LogDrsXrMixedReality, Warning, "Passthrough not supported: the XR system is not OpenXR.");
 			return false;
 		}
+
 		if (!openXrHmd->GetSupportedEnvironmentBlendModes().Contains(XR_ENVIRONMENT_BLEND_MODE_ALPHA_BLEND))
 		{
 			DRS_LOG(LogDrsXrMixedReality, Log, "Passthrough not supported: the OpenXR runtime has no XR_ENVIRONMENT_BLEND_MODE_ALPHA_BLEND.");
 			return false;
 		}
+
 		if (!IOpenXRHMDModule::Get().IsExtensionEnabled(XR_EXT_COMPOSITION_LAYER_INVERTED_ALPHA_EXTENSION_NAME))
 		{
 			DRS_LOG(LogDrsXrMixedReality, Log, "Passthrough not supported: the OpenXR runtime has no XR_EXT_composition_layer_inverted_alpha.");
@@ -84,6 +86,7 @@ namespace Drs::XrMixedReality
 			DRS_LOG(LogDrsXrMixedReality, Warning, "Passthrough not supported: enable xr.OpenXRInvertAlpha (OpenXR project settings).");
 			return false;
 		}
+
 		if (!IsMobilePropagateAlphaEnabled(GMaxRHIShaderPlatform))
 		{
 			DRS_LOG(LogDrsXrMixedReality, Warning, "Passthrough not supported: enable r.Mobile.PropagateAlpha (Rendering project settings).");
