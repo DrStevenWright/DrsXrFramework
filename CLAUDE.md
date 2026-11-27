@@ -48,7 +48,7 @@ powershell -ExecutionPolicy Bypass -File Plugins/DrsFramework/Tools/CheckXrRunti
 
 ## Tests
 
-Tests use `IMPLEMENT_SIMPLE_AUTOMATION_TEST` with `EditorContext | ProductFilter`, inside `#if WITH_DEV_AUTOMATION_TESTS`, and are named `Drs.<Plugin>.<Area>`. Automation Specs (`BEGIN_DEFINE_SPEC`, same flags and naming) are also fine, for many small cases with shared setup; `DrsXrPlatformTests` has one. They live in a `DeveloperTool` module whose name ends in `Tests`, inside the plugin they test; `Base/DrsBase/Source/DrsBaseTests` is the example to follow.
+Follow [`Docs/Testing.md`](Docs/Testing.md) for what to test, simple tests versus specs, and keeping tests fast. In short: test decisions and contracts, not wiring, and put hard-to-test logic behind a seam. Tests use `IMPLEMENT_SIMPLE_AUTOMATION_TEST`, or an Automation Spec (`BEGIN_DEFINE_SPEC`) for many independent scenarios, with `EditorContext | ProductFilter`, inside `#if WITH_DEV_AUTOMATION_TESTS`, named `Drs.<Plugin>.<Area>`. They live in a `DeveloperTool` module whose name ends in `Tests`, inside the plugin they test; `Base/DrsBase/Source/DrsBaseTests` is the example to follow. Tests that need a world, PIE or a device are opt-in.
 
 ## Layers
 

@@ -14,6 +14,7 @@ public class DrsBaseTests : ModuleRules
 			"CoreUObject",
 			"DrsBase",
 			"DrsBaseBlueprint",
+			"Projects", // IPluginManager, for the version test.
 		]);
 
 		// For the EControllerHand values used by the hand tests.
