@@ -79,15 +79,16 @@ This also applies in host projects, which follow the framework's version. Start 
 ## Pull requests
 
 - **Title:** same format as a commit subject. With squash merges, the title becomes the commit subject on `main`, so it's the name that matters most.
-- **Description:** it becomes the body of the commit on `main`, so write it for someone reading the history later. Include:
-  - what changed and why;
+- **Description:** it becomes the body of the commit on `main`, so keep it short and easy to scan. Include:
+  - **Overview first:** a short bullet list of what was added, fixed or optimised, one line each. Leave out comment changes. Leave out `.md` changes too, unless the PR is docs-only, and then give only the general flavour of what changed;
+  - **Details last:** after the list, add implementation detail only where it is the point of the PR (a refactor, say), or where a reviewer would otherwise be surprised;
   - **Host project updates:** what projects using the framework must change (renamed classes, config paths, macro signatures). Leave the section out if there is nothing to change;
   - **Testing:** what you built and ran (build, `Tools/CheckLayers.ps1`, `Automation RunTests Drs`, PIE, device), and what you didn't test.
 - Open framework PRs against DrsFramework `main`, and host PRs against the host's `main`.
 
 ## Merging
 
-- **Squash merge only.** Both repos are set up on GitHub to allow only squash merges, using the PR title and description as the commit message, and to delete the head branch after merging.
+- **Squash merge only.** Both repos are set up on GitHub to allow only squash merges, using the PR title and description as the commit message, and to delete the head branch after merging. Squash is the default for all my repos. The one exception is merging an upstream release line into a fork (the MetaXR `main` → `drs` upgrade), which needs a merge commit to keep the ancestry; see the host project's CLAUDE.md.
 - One PR becomes one commit on `main`. Branch commits disappear when the branch is deleted.
 
 ## Framework changes from a host project
