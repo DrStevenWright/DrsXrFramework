@@ -102,7 +102,9 @@ Exceptions:
 
 ## Layout and comments
 
-- **Leave a blank line before a comment line that follows code.** Don't start a comment immediately after a statement. A comment straight after an opening brace or a `case`/`default:` label is fine.
+- **Leave a blank line before a comment line that follows code.** Don't start a comment immediately after a statement. This applies everywhere, including the comments on enum values and on class and struct members (each one follows the previous declaration after a blank line). A comment straight after an opening brace, an access specifier or a `case`/`default:` label is fine, so the first enum value or member needs no blank line.
+- **Leave two blank lines between types in a header** that declares more than one (classes, structs, enums, delegates). A type's own comment and `UCLASS`/`USTRUCT`/`UENUM` macro stay attached to it, so the two blank lines come before them.
+- **Keep each type's methods together in a `.cpp`.** Don't interleave the methods of different types. Define all of one type's methods, then the next type's, in the order the types appear in the header. Put all file-local helpers in a single anonymous namespace at the top of the file, after the includes. Don't scatter several anonymous namespaces through the file.
 - **Break comments at about 120 columns** as the IDE shows them (a tab counts as four). Go a few characters over only when that saves a line. This doesn't apply to a comment that shares a line with code.
 - **Leave a blank line between a closing `}` and the next line of code,** whatever that line is. The exceptions are lines that continue the brace's own statement (`else`, `catch`, `while` of a `do`, `)`, `;`, a trailing `,`), a macro that finishes the declaration (`ENUM_CLASS_FLAGS(EMyEnum)` directly after the enum), another closing brace, a preprocessor line, and `case`/`default`/access labels.
 - **Spacing before `if`, `for`, `while`, `return` and similar statements is otherwise the writer's choice.** Use blank lines to separate steps and keep code readable. Don't force a rule on how closely related two lines are.
