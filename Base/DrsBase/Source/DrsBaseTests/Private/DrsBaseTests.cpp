@@ -1,15 +1,19 @@
 // Copyright (c) 2026 Steven Wright. Licensed under the MIT License.
 
 #include "DrsBase/DrsBase.h"
+#include "DrsBase/DrsConsoleVar.h"
 #include "DrsBase/DrsHand.h"
 #include "DrsBase/DrsLog.h"
 #include "DrsBase/DrsObjectUtils.h"
 #include "DrsBase/DrsVersion.h"
 #include "DrsBase/DrsVotableState.h"
 #include "DrsBaseBlueprint/DrsHandLibrary.h"
+#include "DrsBaseBlueprint/DrsVotable.h"
 #include "DrsBaseTestTypes.h"
 #include "InputCoreTypes.h"
+#include "Interfaces/IPluginManager.h"
 #include "Misc/AutomationTest.h"
+#include "Misc/Paths.h"
 #include "Modules/ModuleManager.h"
 
 using Drs::TVotableState;
@@ -23,10 +27,28 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDrsBaseVersionTest, "Drs.Base.Version", EAutom
 
 bool FDrsBaseVersionTest::RunTest(const FString& parameters)
 {
-	const FString expected = FString::Printf(TEXT("%d.%d.%d"),
-		Drs::FrameworkVersionMajor, Drs::FrameworkVersionMinor, Drs::FrameworkVersionPatch);
-	TestEqual(TEXT("Version string"), Drs::GetFrameworkVersionString(), expected);
-	DRS_LOG_GLOBAL(Display, "DrsFramework version %s", *Drs::GetFrameworkVersionString());
+	// DrsVersion.h must match VersionName in every framework .uplugin. The framework's plugins are the ones under
+	// its root folder, which holds DrsBase at <Root>/Base/DrsBase.
+	const TSharedPtr<IPlugin> basePlugin = IPluginManager::Get().FindPlugin(TEXT("DrsBase"));
+	if (!TestTrue(TEXT("DrsBase plugin found"), basePlugin.IsValid()))
+	{
+		return false;
+	}
+
+	const FString frameworkDir = FPaths::GetPath(FPaths::GetPath(basePlugin->GetBaseDir()));
+	const FString version = Drs::GetFrameworkVersionString();
+	int32 pluginCount = 0;
+	for (const TSharedRef<IPlugin>& plugin : IPluginManager::Get().GetDiscoveredPlugins())
+	{
+		if (FPaths::IsUnderDirectory(plugin->GetBaseDir(), frameworkDir))
+		{
+			++pluginCount;
+			TestEqual(*FString::Printf(TEXT("%s VersionName"), *plugin->GetName()), plugin->GetDescriptor().VersionName, version);
+		}
+	}
+
+	TestTrue(TEXT("Framework plugins found besides DrsBase"), pluginCount > 1);
+	DRS_LOG_GLOBAL(Display, "DrsFramework version %s, checked in %d plugins", *version, pluginCount);
 
 	return true;
 }
@@ -204,6 +226,78 @@ bool FDrsBaseHandLibraryTest::RunTest(const FString& parameters)
 	TestEqual(TEXT("Engine right hand"), hand, EDrsHand::Right);
 	TestFalse(TEXT("Engine AnyHand to hand"), UDrsHandLibrary::ControllerHandToHand(EControllerHand::AnyHand, hand));
 	TestEqual(TEXT("Failed engine conversion assigns the default hand"), hand, EDrsHand::Left);
+
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDrsBaseVotableTest, "Drs.Base.Votable", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FDrsBaseVotableTest::RunTest(const FString& parameters)
+{
+	AddExpectedError(TEXT("the owner is not valid"), EAutomationExpectedErrorFlags::Contains, 1);
+	AddExpectedError(TEXT("Ignoring a vote with no name"), EAutomationExpectedErrorFlags::Contains, 1);
+	TestNull(TEXT("No votable without an owner"), UDrsVotable::SpawnVotable(nullptr, TEXT("Orphan")));
+
+	UDrsVotable* votable = UDrsVotable::SpawnVotable(GetTransientPackage(), TEXT("TestVotable"));
+	if (!TestNotNull(TEXT("Votable spawned"), votable))
+	{
+		return false;
+	}
+
+	TestFalse(TEXT("Not voted initially"), votable->IsVoted());
+	TestTrue(TEXT("First vote changes the state"), votable->CastVote(TEXT("A")));
+	TestFalse(TEXT("A vote with no name is ignored"), votable->CastVote(NAME_None));
+	TestFalse(TEXT("Second vote doesn't change the state"), votable->SetVoteCast(TEXT("B"), true));
+	TestTrue(TEXT("Vote A cast"), votable->WasVoteCast(TEXT("A")));
+	TestFalse(TEXT("Withdrawing one of two votes doesn't change the state"), votable->WithdrawVote(TEXT("A")));
+	TestTrue(TEXT("Still voted"), votable->IsVoted());
+	TestTrue(TEXT("Withdrawing the last vote changes the state"), votable->SetVoteCast(TEXT("B"), false));
+	TestFalse(TEXT("Not voted at the end"), votable->IsVoted());
+
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDrsBaseConsoleVarTest, "Drs.Base.ConsoleVar", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FDrsBaseConsoleVarTest::RunTest(const FString& parameters)
+{
+	Drs::TConsoleVar<int32> intVar(TEXT("Drs.Base.Tests.IntVar"), 2, TEXT("Test variable."));
+	TestEqual(TEXT("Default value"), intVar.Get(), 2);
+	TestEqual(TEXT("Name"), intVar.GetName(), FString(TEXT("Drs.Base.Tests.IntVar")));
+
+	int32 broadcastValue = 0;
+	intVar.OnChanged().AddLambda([&broadcastValue](const int32& value) { broadcastValue = value; });
+	intVar.Set(5);
+	TestEqual(TEXT("Set from code"), intVar.Get(), 5);
+	TestEqual(TEXT("Change broadcast"), broadcastValue, 5);
+
+	IConsoleManager::Get().FindConsoleVariable(TEXT("Drs.Base.Tests.IntVar"))->Set(TEXT("8"), ECVF_SetByConsole);
+	TestEqual(TEXT("Set from the console"), intVar.Get(), 8);
+	TestEqual(TEXT("Console change broadcast"), broadcastValue, 8);
+
+	Drs::TConsoleVar<bool> boolVar(TEXT("Drs.Base.Tests.BoolVar"), false, TEXT("Test variable."));
+	boolVar.Set(true);
+	TestTrue(TEXT("Bool set"), boolVar.Get());
+
+	Drs::FHandConsoleVar handVar(TEXT("Drs.Base.Tests.HandVar"), EDrsHandMask::None, TEXT("Test variable."));
+	TestEqual(TEXT("Hands default"), handVar.Get(), EDrsHandMask::None);
+	EDrsHandMask broadcastHands = EDrsHandMask::None;
+	handVar.OnChanged().AddLambda([&broadcastHands](EDrsHandMask hands) { broadcastHands = hands; });
+	handVar.Set(EDrsHand::Left, true);
+	TestEqual(TEXT("Left set"), handVar.Get(), EDrsHandMask::Left);
+	TestTrue(TEXT("Left only"), handVar.IsSetOnly(EDrsHand::Left));
+	handVar.Toggle(EDrsHand::Right);
+	TestEqual(TEXT("Both after toggling right"), handVar.Get(), EDrsHandMask::Both);
+	TestEqual(TEXT("Hands change broadcast"), broadcastHands, EDrsHandMask::Both);
+	TestFalse(TEXT("Not left only"), handVar.IsSetOnly(EDrsHand::Left));
+	handVar.Set(EDrsHand::Left, false);
+	TestEqual(TEXT("Right after clearing left"), handVar.Get(), EDrsHandMask::Right);
+
+	IConsoleManager::Get().FindConsoleVariable(TEXT("Drs.Base.Tests.HandVar"))->Set(TEXT("both"), ECVF_SetByConsole);
+	TestEqual(TEXT("Typed values ignore case"), handVar.Get(), EDrsHandMask::Both);
+	IConsoleManager::Get().FindConsoleVariable(TEXT("Drs.Base.Tests.HandVar"))->Set(TEXT("sideways"), ECVF_SetByConsole);
+	TestEqual(TEXT("An unrecognised value counts as Off"), handVar.Get(), EDrsHandMask::None);
+	TestEqual(TEXT("Value strings"), FString(Drs::FHandConsoleVar::ToValueString(EDrsHandMask::Right)), FString(TEXT("Right")));
 
 	return true;
 }
