@@ -11,13 +11,13 @@ namespace Drs::XrArbiter
 	/** How the running vendor XR plugin came to be the one in use. */
 	enum class EXrPluginSource : uint8
 	{
-		/** No vendor plugin is running. */
+		/** No vendor plugin is active. */
 		None,
-		/** The arbiter chose it from the hardware. */
+		/** The arbiter chose the plugin based on the hardware. */
 		Arbitrated,
-		/** An override (editor setting, command line or project setting) forced it. */
+		/** An override (editor setting, command line or project setting) forced the plugin to be selected. */
 		Forced,
-		/** It is not integrated with the arbiter and loaded as normal, so nothing matched it to the hardware. */
+		/** The plugin is not integrated with the arbiter and so loaded as normal. */
 		Loaded,
 	};
 
@@ -32,9 +32,9 @@ namespace Drs::XrArbiter
 
 		/**
 		 * False when the running vendor plugin doesn't fit the connected hardware or the selected runtime. A plugin the
-		 * arbiter chose from the hardware always fits, and so does running without a vendor plugin (plain OpenXR). A forced
-		 * or normally loaded plugin is checked against the hardware the vendor table expects, when it recognises it, and
-		 * against the vendor the selected runtime implies.
+		 * arbiter chose from the hardware always fits, and so does running without a vendor plugin (plain OpenXR).
+		 * A forced or normally loaded plugin is checked against the hardware the vendor table expects, and against the
+		 * vendor the selected runtime implies.
 		 */
 		bool IsValid() const;
 
@@ -43,17 +43,17 @@ namespace Drs::XrArbiter
 
 		/** The HMD's device name, or None before the HMD is up. */
 		FName DeviceName;
-		/** The selected runtime (GetXrRuntimeType). */
+		/** The selected XR runtime. */
 		FName Runtime;
 		/** The vendor that the selected runtime implies, or None for a multi-vendor runtime such as SteamVR. */
 		FName RuntimeVendor;
-		/** The running vendor plugin (GetXrPluginType). */
+		/** The active vendor plugin. */
 		FName Plugin;
-		/** How Plugin came to be running. */
+		/** How the vendor plugin came to be active. */
 		EXrPluginSource PluginSource = EXrPluginSource::None;
-		/** The vendor that the connected hardware needs, by the vendor table (None if not recognised). */
+		/** The vendor that the connected hardware needs (None if not recognised). */
 		FName ExpectedPlugin;
-		/** How the plugin type was forced, if it was. */
+		/** How the vendor plugin selection was forced, if it was. */
 		EDrsXrPluginOverrideType PluginOverrideType = EDrsXrPluginOverrideType::None;
 	};
 }

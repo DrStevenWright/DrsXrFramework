@@ -12,11 +12,12 @@
 DRSXRMIXEDREALITY_API DECLARE_LOG_CATEGORY_EXTERN(LogDrsXrMixedReality, Log, All);
 
 /**
- * Turns passthrough on and off, on every vendor.
+ * Turns platform-agnostic passthrough on and off.
  *
- * While passthrough is active, the real world shows wherever the scene's alpha is see-through: the background of a level
- * without a sky, or windows with an AlphaHoldout material. Content decides where and when; this subsystem only switches
- * it. Passthrough is suspended while a view fade is fully opaque (e.g. during a level transition).
+ * While passthrough is active, the real world shows wherever the scene's alpha is see-through, e.g. the background of a
+ * level without a sky, or windows with an AlphaHoldout material. Content decides where and when - this subsystem only
+ * switches it on/off. Passthrough is suspended while a view fade is fully opaque (e.g. during a level transition).
+ *
  * Local-only: holds no replicated state.
  */
 UCLASS()
@@ -35,8 +36,8 @@ public:
 	bool IsPassthroughSupported() const;
 
 	/**
-	 * Requests passthrough. The request is scoped to the world context's world and released when that world is torn down
-	 * (a null world context makes it persistent). A world context with no world is ignored, with a warning.
+	 * Requests passthrough. The request is scoped to a world context and released when that world is torn down
+	 * (a null world context makes it persistent).
 	 * @param requestId Unique ID of this request; release it with the same ID.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "DRS|XR Platform|Passthrough", meta = (WorldContext = "worldContext"))
@@ -58,7 +59,7 @@ public:
 	void UnsuspendPassthrough(FName reason);
 
 	/**
-	 * Blends passthrough in gradually (e.g. as the headset leaves a safe area). Without passthrough this fades to black.
+	 * Blends passthrough in/out gradually (e.g. as the headset leaves a safe area). Without passthrough this fades to black.
 	 * @param amount 0 = no passthrough, 1 = passthrough only.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "DRS|XR Platform|Passthrough", meta = (WorldContext = "worldContext"))

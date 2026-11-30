@@ -1,20 +1,15 @@
 // Copyright (c) 2026 Steven Wright. Licensed under the MIT License.
 
-#include "DrsXrControllerExtensions.h"
+#include "DrsXrHandExtensions.h"
 
 #include "DrsBase/DrsLog.h"
 #include "DrsXrArbiter/DrsXrArbiter.h"
-#include "DrsXrPlatform/DrsXrDelegates.h"
 #include "DrsXrPlatform/DrsXrMode.h"
 #include "DrsXrPlatform/DrsXrPlatform.h"
-#include "DrsXrPlatform/DrsXrPlatformLibrary.h"
 #include "DrsXrPlatform/DrsXrPlatformSettings.h"
 #include "Engine/Engine.h"
 #include "Features/IModularFeatures.h"
-#include "HeadMountedDisplayFunctionLibrary.h"
 #include "IHandTracker.h"
-#include "IMotionController.h"
-#include "InputCoreTypes.h"
 #include "Interfaces/IPluginManager.h"
 #include "IOpenXRHMDModule.h"
 #include "IXRTrackingSystem.h"
@@ -44,7 +39,7 @@ namespace
 	/** PFN_xrResumeSimultaneousHandsAndControllersTrackingMETA. */
 	using FResumeSimultaneousHandsAndControllersFunction = XrResult(XRAPI_PTR*)(XrSession session, const FXrSimultaneousHandsAndControllersResumeInfo* resumeInfo);
 
-	// Here rather than in FXrControllerExtensions, whose header can't name the type. There is only one instance.
+	// Here rather than in FXrHandExtensions, whose header can't name the type. There is only one instance.
 	FResumeSimultaneousHandsAndControllersFunction ResumeSimultaneousHandsAndControllers = nullptr;
 
 	/** The path for a string, through the new instance (FOpenXRPath needs the engine's instance, which may not be set yet). */
@@ -58,16 +53,16 @@ namespace
 
 namespace Drs::XrPlatform
 {
-	FXrControllerExtensions::FXrControllerExtensions()
+	FXrHandExtensions::FXrHandExtensions()
 	{
-		// At PostConfigInit, before any session: only -noHMD is known.
+		// At PostConfigInit, only -noHMD is known.
 		if (!Drs::XrPlatform::IsXrDisabledByCommandLine())
 		{
 			RegisterOpenXRExtensionModularFeature();
 		}
 	}
 
-	FXrControllerExtensions::~FXrControllerExtensions()
+	FXrHandExtensions::~FXrHandExtensions()
 	{
 		IModularFeatures::Get().UnregisterModularFeature(GetModularFeatureName(), this);
 	}
@@ -76,18 +71,7 @@ namespace Drs::XrPlatform
 	// State
 	//------------------------------------------------------------------
 
-	const FDrsXrControllerType& FXrControllerExtensions::GetControllerType()
-	{
-		if (!ControllerType.IsValid())
-		{
-			// Until the runtime reports controller profiles, fall back to the HMD device name.
-			ControllerType.DeviceName = UDrsXrPlatformLibrary::GetHmdDeviceName();
-		}
-
-		return ControllerType;
-	}
-
-	bool FXrControllerExtensions::IsHandTrackingAvailable() const
+	bool FXrHandExtensions::IsHandTrackingAvailable() const
 	{
 		if (!HandTrackingAvailable.IsSet())
 		{
@@ -97,39 +81,11 @@ namespace Drs::XrPlatform
 		return HandTrackingAvailable.Get(false);
 	}
 
-	void FXrControllerExtensions::SetControllerStates(const FDrsXrControllerState& left, const FDrsXrControllerState& right)
-	{
-		FDrsXrControllerType controllerType = ControllerType;
-		controllerType.DeviceName = UDrsXrPlatformLibrary::GetHmdDeviceName();
-		controllerType.Left = left;
-		controllerType.Right = right;
-
-		if (controllerType != ControllerType)
-		{
-			ControllerType = controllerType;
-			DRS_LOG(LogDrsXrPlatform, Log, "Controller type: %s.", *ControllerType.ToString());
-			FXrDelegates::OnControllerTypeChanged.Broadcast(ControllerType);
-		}
-	}
-
 	//------------------------------------------------------------------
-	// Tick and OpenXR callbacks
+	// OpenXR callbacks
 	//------------------------------------------------------------------
 
-	void FXrControllerExtensions::Tick(float deltaTime)
-	{
-		if (Session == XR_NULL_HANDLE)
-		{
-			return; // Wait for the session.
-		}
-
-		if (ControllerMonitor.Update(deltaTime))
-		{
-			SetControllerStates(ControllerMonitor.GetState(EDrsHand::Left), ControllerMonitor.GetState(EDrsHand::Right));
-		}
-	}
-
-	bool FXrControllerExtensions::GetOptionalExtensions(TArray<const ANSICHAR*>& outExtensions)
+	bool FXrHandExtensions::GetOptionalExtensions(TArray<const ANSICHAR*>& outExtensions)
 	{
 		outExtensions.Add(XR_EXT_HAND_INTERACTION_EXTENSION_NAME);
 		outExtensions.Add(XR_FB_HAND_TRACKING_AIM_EXTENSION_NAME);
@@ -138,26 +94,29 @@ namespace Drs::XrPlatform
 		return true;
 	}
 
-	void FXrControllerExtensions::PostCreateInstance(XrInstance inInstance)
+	void FXrHandExtensions::PostCreateInstance(XrInstance inInstance)
 	{
 		const IOpenXRHMDModule& openXr = IOpenXRHMDModule::Get();
 
 		// The aim state comes with the hand joints (XR_EXT_hand_tracking, which the engine's OpenXRHandTracking requests).
-		bIsAimEnabled = openXr.IsExtensionEnabled(XR_FB_HAND_TRACKING_AIM_EXTENSION_NAME) && openXr.IsExtensionEnabled(XR_EXT_HAND_TRACKING_EXTENSION_NAME)
+		bIsAimEnabled =
+			openXr.IsExtensionEnabled(XR_FB_HAND_TRACKING_AIM_EXTENSION_NAME)
+			&& openXr.IsExtensionEnabled(XR_EXT_HAND_TRACKING_EXTENSION_NAME)
 			&& XR_ENSURE(xrGetInstanceProcAddr(inInstance, "xrCreateHandTrackerEXT", reinterpret_cast<PFN_xrVoidFunction*>(&CreateHandTracker)))
 			&& XR_ENSURE(xrGetInstanceProcAddr(inInstance, "xrDestroyHandTrackerEXT", reinterpret_cast<PFN_xrVoidFunction*>(&DestroyHandTracker)))
 			&& XR_ENSURE(xrGetInstanceProcAddr(inInstance, "xrLocateHandJointsEXT", reinterpret_cast<PFN_xrVoidFunction*>(&LocateHandJoints)));
 
+		DRS_LOG(LogDrsXrPlatform, Log, "OpenXR hand aim extension (XR_FB_hand_tracking_aim) enabled: %s.", *LexToString(bIsAimEnabled));
+		
 		bIsSimultaneousHandsAndControllersEnabled = openXr.IsExtensionEnabled(ANSI_TO_TCHAR(SimultaneousHandsAndControllersExtensionName))
 			&& XR_ENSURE(xrGetInstanceProcAddr(inInstance, "xrResumeSimultaneousHandsAndControllersTrackingMETA", reinterpret_cast<PFN_xrVoidFunction*>(&ResumeSimultaneousHandsAndControllers)));
 
-		DRS_LOG(LogDrsXrPlatform, Log, "OpenXR hand aim (XR_FB_hand_tracking_aim) enabled: %s. Simultaneous hands and controllers enabled: %s.",
-			*LexToString(bIsAimEnabled), *LexToString(bIsSimultaneousHandsAndControllersEnabled));
+		DRS_LOG(LogDrsXrPlatform, Log, "Simultaneous hands and controllers extension (XR_META_simultaneous_hands_and_controllers) enabled: %s.", *LexToString(bIsSimultaneousHandsAndControllersEnabled));
 
 		SuggestHandInteractionBindings(inInstance);
 	}
 
-	void FXrControllerExtensions::SuggestHandInteractionBindings(XrInstance instance)
+	void FXrHandExtensions::SuggestHandInteractionBindings(XrInstance instance)
 	{
 		HandInteractionActionSet = XR_NULL_HANDLE; // Any earlier set went with the earlier instance.
 
@@ -172,9 +131,11 @@ namespace Drs::XrPlatform
 			return;
 		}
 
-		// A later xrSuggestInteractionProfileBindings call for the same profile replaces this one. MetaXR suggests its own
-		// bindings for this profile, for microgestures, but only when XR_META_hand_tracking_microgestures is enabled. So
-		// leave the profile to a running vendor plugin only then; otherwise nobody would suggest it (SteamVR with a Quest).
+		// A later xrSuggestInteractionProfileBindings call for the same profile replaces this one. For example, MetaXR
+		// suggests its own bindings for this profile, for microgestures, but only when XR_META_hand_tracking_microgestures
+		// is enabled. So, in that case, leave the profile to the running vendor plugin.
+		// TO DO: Consider not suggesting tracked-hand profile bindings in favour of custom tracked-hand input keys based
+		// on a custom gesture recognition system.
 		const FName vendorPlugin = Drs::XrArbiter::GetXrPluginType();
 		if (!vendorPlugin.IsNone() && IOpenXRHMDModule::Get().IsExtensionEnabled(TEXT("XR_META_hand_tracking_microgestures")))
 		{
@@ -225,10 +186,11 @@ namespace Drs::XrPlatform
 		DRS_LOG(LogDrsXrPlatform, Log, "Suggested hand interaction bindings (XR_EXT_hand_interaction).");
 	}
 
-	const void* FXrControllerExtensions::OnCreateSession(XrInstance inInstance, XrSystemId inSystem, const void* inNext)
+	const void* FXrHandExtensions::OnCreateSession(XrInstance inInstance, XrSystemId inSystem, const void* inNext)
 	{
 		// An enabled extension doesn't mean the device supports it, so check the system properties too.
 		XrSystemHandTrackingPropertiesEXT handTrackingProperties = { XR_TYPE_SYSTEM_HAND_TRACKING_PROPERTIES_EXT };
+		
 		FXrSystemSimultaneousHandsAndControllersProperties simultaneousProperties;
 		if (bIsSimultaneousHandsAndControllersEnabled)
 		{
@@ -237,15 +199,13 @@ namespace Drs::XrPlatform
 
 		XrSystemProperties systemProperties = { XR_TYPE_SYSTEM_PROPERTIES, &handTrackingProperties };
 		const bool hasProperties = XR_ENSURE(xrGetSystemProperties(inInstance, inSystem, &systemProperties));
-
 		bIsHandTrackingSupported = hasProperties && handTrackingProperties.supportsHandTracking == XR_TRUE;
-		bSimultaneousHandsAndControllersSupported = hasProperties && bIsSimultaneousHandsAndControllersEnabled
-			&& simultaneousProperties.supportsSimultaneousHandsAndControllers == XR_TRUE;
+		bSimultaneousHandsAndControllersSupported = hasProperties && bIsSimultaneousHandsAndControllersEnabled && simultaneousProperties.supportsSimultaneousHandsAndControllers == XR_TRUE;
 
 		return inNext;
 	}
 
-	void FXrControllerExtensions::PostCreateSession(XrSession inSession)
+	void FXrHandExtensions::PostCreateSession(XrSession inSession)
 	{
 		Session = inSession;
 
@@ -257,30 +217,30 @@ namespace Drs::XrPlatform
 				XrHandTrackerCreateInfoEXT createInfo = { XR_TYPE_HAND_TRACKER_CREATE_INFO_EXT };
 				createInfo.hand = hands[handIndex];
 				createInfo.handJointSet = XR_HAND_JOINT_SET_DEFAULT_EXT;
-				if (!XR_ENSURE(CreateHandTracker(Session, &createInfo, &HandTrackers[handIndex])))
+				if (!XR_ENSURE(CreateHandTracker(Session, &createInfo, &HandAimTrackers[handIndex])))
 				{
-					DestroyHandTrackers();
+					DestroyHandAimTrackers();
 					break;
 				}
 			}
 		}
 	}
 
-	void FXrControllerExtensions::OnDestroySession(XrSession inSession)
+	void FXrHandExtensions::OnDestroySession(XrSession inSession)
 	{
-		DestroyHandTrackers();
+		DestroyHandAimTrackers();
 		Session = XR_NULL_HANDLE;
-		ControllerMonitor.Reset(); // The profiles are reported again once the next session attaches its action sets.
 		MixedControllerModesEnabled.Reset();
 		HandTrackingAvailable.Reset(); // The next session may be on another device (e.g. VR Preview in the editor).
+		OnSessionDestroyed.Broadcast();
 	}
 
-	void FXrControllerExtensions::OnEvent(XrSession inSession, const XrEventDataBaseHeader* inHeader)
+	void FXrHandExtensions::OnEvent(XrSession inSession, const XrEventDataBaseHeader* inHeader)
 	{
 		if (inHeader->type == XR_TYPE_EVENT_DATA_SESSION_STATE_CHANGED)
 		{
-			// SYNCHRONIZED: synced with the runtime but not visible. (Not READY: extension plugins get events before the
-			// engine handles them, so the session has not begun yet.) FOCUSED retries, if it failed when synchronized.
+			// SYNCHRONIZED is the first point where the mixed modes OpenXR function can succeed.
+			// FOCUSED gives a second chance if that fails.
 			const XrSessionState state = reinterpret_cast<const XrEventDataSessionStateChanged&>(*inHeader).state;
 			if (state == XR_SESSION_STATE_SYNCHRONIZED || state == XR_SESSION_STATE_FOCUSED)
 			{
@@ -289,18 +249,14 @@ namespace Drs::XrPlatform
 		}
 		else if (inHeader->type == XR_TYPE_EVENT_DATA_INTERACTION_PROFILE_CHANGED)
 		{
-			// Only sent for profiles the app suggested bindings for. The monitor decides the modes on the next tick.
-			FString leftProfile;
-			FString rightProfile;
-			UHeadMountedDisplayFunctionLibrary::GetCurrentInteractionProfile(EControllerHand::Left, leftProfile);
-			UHeadMountedDisplayFunctionLibrary::GetCurrentInteractionProfile(EControllerHand::Right, rightProfile);
-			ControllerMonitor.SetProfiles(leftProfile, rightProfile);
+			// Only sent for profiles the app suggested bindings for.
+			OnInteractionProfilesChanged.Broadcast();
 		}
 	}
 
-	void FXrControllerExtensions::UpdateDeviceLocations(XrSession inSession, XrTime displayTime, XrSpace trackingSpace)
+	void FXrHandExtensions::UpdateDeviceLocations(XrSession inSession, XrTime displayTime, XrSpace trackingSpace)
 	{
-		if (HandTrackers[0] == XR_NULL_HANDLE)
+		if (HandAimTrackers[0] == XR_NULL_HANDLE)
 		{
 			return;
 		}
@@ -317,7 +273,7 @@ namespace Drs::XrPlatform
 			locateInfo.baseSpace = trackingSpace;
 			locateInfo.time = displayTime;
 
-			const bool isLocated = XR_SUCCEEDED(LocateHandJoints(HandTrackers[handIndex], &locateInfo, &jointLocations));
+			const bool isLocated = XR_SUCCEEDED(LocateHandJoints(HandAimTrackers[handIndex], &locateInfo, &jointLocations));
 			bIsAimValid[handIndex] = isLocated && jointLocations.isActive && (aimState.status & XR_HAND_TRACKING_AIM_VALID_BIT_FB);
 			if (bIsAimValid[handIndex])
 			{
@@ -326,7 +282,7 @@ namespace Drs::XrPlatform
 		}
 	}
 
-	void FXrControllerExtensions::AttachActionSets(TSet<XrActionSet>& outActionSets)
+	void FXrHandExtensions::AttachActionSets(TSet<XrActionSet>& outActionSets)
 	{
 		if (HandInteractionActionSet != XR_NULL_HANDLE)
 		{
@@ -334,7 +290,7 @@ namespace Drs::XrPlatform
 		}
 	}
 
-	void FXrControllerExtensions::GetActiveActionSetsForSync(TArray<XrActiveActionSet>& outActiveSets)
+	void FXrHandExtensions::GetActiveActionSetsForSync(TArray<XrActiveActionSet>& outActiveSets)
 	{
 		if (HandInteractionActionSet != XR_NULL_HANDLE)
 		{
@@ -346,7 +302,7 @@ namespace Drs::XrPlatform
 	// Mixed controller modes
 	//------------------------------------------------------------------
 
-	void FXrControllerExtensions::EnableMixedControllerModes()
+	void FXrHandExtensions::EnableMixedControllerModes()
 	{
 		if (MixedControllerModesEnabled.IsSet())
 		{
@@ -355,7 +311,7 @@ namespace Drs::XrPlatform
 
 		if (!(IsHandTrackingAvailable() && bSimultaneousHandsAndControllersSupported && Session != XR_NULL_HANDLE))
 		{
-			DRS_LOG(LogDrsXrPlatform, Log, "Mixed controller modes not supported (XR_META_simultaneous_hands_and_controllers).");
+			DRS_LOG(LogDrsXrPlatform, Log, "Mixed controller modes not supported.");
 			MixedControllerModesEnabled = false;
 
 			return;
@@ -371,23 +327,23 @@ namespace Drs::XrPlatform
 		}
 		else
 		{
-			// Left unset, so it is retried when the session is focused. Meanwhile both hands share one mode.
+			// Left unset, so it is retried when the session is focused. Meanwhile, both hands share one mode.
 			DRS_LOG(LogDrsXrPlatform, Warning, "Failed to enable mixed controller modes.");
 		}
 	}
 
 	//------------------------------------------------------------------
-	// Hand tracking and controllers
+	// Hand tracking
 	//------------------------------------------------------------------
 
-	bool FXrControllerExtensions::HasTrackedHandAimPose() const
+	bool FXrHandExtensions::HasTrackedHandAimPose() const
 	{
 		// The generic OpenXR aim pose is unusable for tracked hands (at the time of writing), so only the runtime's
 		// hand aim (XR_FB_hand_tracking_aim) counts.
-		return IsHandTrackingAvailable() && HandTrackers[0] != XR_NULL_HANDLE;
+		return IsHandTrackingAvailable() && HandAimTrackers[0] != XR_NULL_HANDLE;
 	}
 
-	bool FXrControllerExtensions::GetTrackedHandAimPose(EDrsHand hand, FTransform& outWorldTransform) const
+	bool FXrHandExtensions::GetTrackedHandAimPose(EDrsHand hand, FTransform& outWorldTransform) const
 	{
 		const int32 handIndex = (hand == EDrsHand::Left) ? 0 : 1;
 		const IXRTrackingSystem* trackingSystem = GEngine ? GEngine->XRSystem.Get() : nullptr;
@@ -401,27 +357,7 @@ namespace Drs::XrPlatform
 		return true;
 	}
 
-	bool FXrControllerExtensions::IsTrackedHandJointTracked(EDrsHand hand) const
-	{
-		const IHandTracker* handTracker = GetHandTracker();
-		if (handTracker == nullptr || !handTracker->IsHandTrackingStateValid())
-		{
-			return false;
-		}
-
-		// Not GetKeypointState(): it returns whether the hand has ever been tracked (the engine keeps returning the last
-		// pose), whereas the out parameter here says whether it is tracked this frame (XrHandJointLocationsEXT::isActive).
-		bool isTracked = false;
-		return handTracker->GetAllKeypointStates(Drs::ToControllerHand(hand), JointPositions, JointRotations, JointRadii, isTracked) && isTracked;
-	}
-
-	bool FXrControllerExtensions::IsPhysicalControllerGripTracked(EDrsHand hand) const
-	{
-		const IMotionController* motionController = GetMotionController();
-		return motionController && motionController->GetControllerTrackingStatus(0, UDrsXrPlatformLibrary::GetGripSource(hand)) == ETrackingStatus::Tracked;
-	}
-
-	TOptional<bool> FXrControllerExtensions::DetermineHandTrackingAvailability() const
+	TOptional<bool> FXrHandExtensions::DetermineHandTrackingAvailability() const
 	{
 		if (UDrsXrPlatformSettings::ParseHandTrackingSupport() == EDrsXrHandTrackingSupport::ControllersOnly)
 		{
@@ -439,7 +375,7 @@ namespace Drs::XrPlatform
 		const TOptional<bool> isSupported = IsHandTrackingSupportedForDevice();
 		if (!isSupported.IsSet())
 		{
-			return {}; // Not known until the OpenXR session exists; ask again on the next call.
+			return {}; // Not known until the OpenXR session exists. Ask again on the next call.
 		}
 
 		if (!isSupported.GetValue())
@@ -453,18 +389,17 @@ namespace Drs::XrPlatform
 		return true;
 	}
 
-	TOptional<bool> FXrControllerExtensions::IsHandTrackingSupportedForDevice() const
+	TOptional<bool> FXrHandExtensions::IsHandTrackingSupportedForDevice() const
 	{
 		if (Session == XR_NULL_HANDLE)
 		{
 			return {};
 		}
 
-		// The engine's OpenXRHandTracking plugin needs XR_EXT_hand_tracking, and checks the device's support for it
-		// (XrSystemHandTrackingPropertiesEXT::supportsHandTracking) when the session is created.
+		// The engine's OpenXRHandTracking plugin needs XR_EXT_hand_tracking.
 		if (IOpenXRHMDModule::Get().IsExtensionEnabled(XR_EXT_HAND_TRACKING_EXTENSION_NAME))
 		{
-			if (const IHandTracker* handTracker = GetHandTracker())
+			if (const IHandTracker* handTracker = GetEngineHandTracker())
 			{
 				return handTracker->IsHandTrackingStateValid();
 			}
@@ -473,50 +408,32 @@ namespace Drs::XrPlatform
 		return false;
 	}
 
-	const IHandTracker* FXrControllerExtensions::GetHandTracker() const
+	const IHandTracker* FXrHandExtensions::GetEngineHandTracker() const
 	{
-		if (CachedHandTracker == nullptr)
+		if (EngineHandTracker == nullptr)
 		{
 			static const FName openXrHandTrackerName(TEXT("OpenXRHandTracking"));
 			for (const IHandTracker* handTracker : IModularFeatures::Get().GetModularFeatureImplementations<IHandTracker>(IHandTracker::GetModularFeatureName()))
 			{
 				if (handTracker && handTracker->GetHandTrackerDeviceTypeName() == openXrHandTrackerName)
 				{
-					CachedHandTracker = handTracker;
+					EngineHandTracker = handTracker;
 					break;
 				}
 			}
 		}
 
-		return CachedHandTracker;
+		return EngineHandTracker;
 	}
 
-	const IMotionController* FXrControllerExtensions::GetMotionController() const
-	{
-		if (CachedMotionController == nullptr)
-		{
-			static const FName openXrMotionControllerName(TEXT("OpenXR"));
-			for (const IMotionController* motionController : IModularFeatures::Get().GetModularFeatureImplementations<IMotionController>(IMotionController::GetModularFeatureName()))
-			{
-				if (motionController && motionController->GetMotionControllerDeviceTypeName() == openXrMotionControllerName)
-				{
-					CachedMotionController = motionController;
-					break;
-				}
-			}
-		}
-
-		return CachedMotionController;
-	}
-
-	void FXrControllerExtensions::DestroyHandTrackers()
+	void FXrHandExtensions::DestroyHandAimTrackers()
 	{
 		for (int32 handIndex = 0; handIndex < 2; ++handIndex)
 		{
-			if (HandTrackers[handIndex] != XR_NULL_HANDLE)
+			if (HandAimTrackers[handIndex] != XR_NULL_HANDLE)
 			{
-				DestroyHandTracker(HandTrackers[handIndex]);
-				HandTrackers[handIndex] = XR_NULL_HANDLE;
+				DestroyHandTracker(HandAimTrackers[handIndex]);
+				HandAimTrackers[handIndex] = XR_NULL_HANDLE;
 			}
 
 			bIsAimValid[handIndex] = false;

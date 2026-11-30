@@ -70,6 +70,27 @@ DRSXRARBITER_API DECLARE_LOG_CATEGORY_EXTERN(LogDrsXrArbiter, Log, All);
  */
 namespace Drs::XrArbiter
 {
+	/** A module integrated with the arbiter: its name, its real loading phase and its vendor. */
+	struct FXrArbitratedModule
+	{
+		FName ModuleName;
+		ELoadingPhase::Type LoadingPhase = ELoadingPhase::None;
+		FName Vendor;
+	};
+
+	/** What a bare OpenXR instance reports about the runtime (see ProbeXrRuntime in the module). */
+	struct FXrRuntimeProbe
+	{
+		/** The runtime's name, such as "Oculus" or "SteamVR/OpenXR". */
+		FString RuntimeName;
+
+		/** The system's name, such as "Meta Quest 3" or "SteamVR/OpenXR : oculus". Empty when no headset is connected. */
+		FString SystemName;
+
+		/** The system's vendor ID. Not used for matching: Meta's runtime reports a different one over Link. */
+		uint32 VendorId = 0;
+	};
+
 	/** The runtime name recorded on Android, where the device provides the runtime. */
 	DRSXRARBITER_API extern const FName AndroidRuntime;
 
@@ -82,14 +103,6 @@ namespace Drs::XrArbiter
 
 	/** The vendor the arbiter selected, or None if it has not decided (or nothing is integrated with it). */
 	DRSXRARBITER_API FName GetArbitratedXrPluginType();
-
-	/** A module integrated with the arbiter: its name, its real loading phase and its vendor. */
-	struct FXrArbitratedModule
-	{
-		FName ModuleName;
-		ELoadingPhase::Type LoadingPhase = ELoadingPhase::None;
-		FName Vendor;
-	};
 
 	/**
 	 * The arbitrated modules in a plugin descriptor's json (see INTEGRATING A VENDOR PLUGIN). Modules without
@@ -114,24 +127,15 @@ namespace Drs::XrArbiter
 
 	/** The vendor table from config, read once. */
 	DRSXRARBITER_API const TArray<FDrsXrVendor>& GetVendors();
+
 	/** A vendor in the vendor table, or null. */
 	DRSXRARBITER_API const FDrsXrVendor* FindVendor(FName vendorId);
 
 	/** Parses the vendor table from its config entries, skipping invalid ones. */
 	DRSXRARBITER_API TArray<FDrsXrVendor> ParseVendors(const TArray<FString>& entries);
+
 	/** The first vendor with a keyword found in any of the identities (not case-sensitive), or None. */
 	DRSXRARBITER_API FName MatchVendor(const TArray<FDrsXrVendor>& vendors, const TArray<FString>& identities);
-
-	/** What a bare OpenXR instance reports about the runtime (see ProbeXrRuntime in the module). */
-	struct FXrRuntimeProbe
-	{
-		/** The runtime's name, such as "Oculus" or "SteamVR/OpenXR". */
-		FString RuntimeName;
-		/** The system's name, such as "Meta Quest 3" or "SteamVR/OpenXR : oculus". Empty when no headset is connected. */
-		FString SystemName;
-		/** The system's vendor ID. Not used for matching: Meta's runtime reports a different one over Link. */
-		uint32 VendorId = 0;
-	};
 
 	/**
 	 * The first vendor with a keyword in the probe's system name or runtime name, or None. A probe that found no headset
@@ -141,8 +145,10 @@ namespace Drs::XrArbiter
 
 	/** Parses the runtime table from its config entries, skipping invalid ones. */
 	DRSXRARBITER_API TArray<FDrsXrRuntime> ParseRuntimes(const TArray<FString>& entries);
+
 	/** The runtimes named in the priority, in its order. Names with no runtime are logged and skipped. */
 	DRSXRARBITER_API TArray<FDrsXrRuntime> OrderRuntimes(const TArray<FDrsXrRuntime>& runtimes, const TArray<FName>& priority);
+
 	/** The runtimes from config (UDrsXrArbiterSettings), in priority order. */
 	DRSXRARBITER_API TArray<FDrsXrRuntime> GetPrioritisedRuntimes();
 
@@ -156,6 +162,7 @@ namespace Drs::XrArbiter
 
 	/** The selected OpenXR runtime (AndroidRuntime on Android; None on desktop when none is selected). */
 	DRSXRARBITER_API FName GetXrRuntimeType();
+
 	/** The vendor the selected runtime implies, or None for a multi-vendor runtime such as SteamVR. */
 	DRSXRARBITER_API FName GetXrRuntimeVendor();
 

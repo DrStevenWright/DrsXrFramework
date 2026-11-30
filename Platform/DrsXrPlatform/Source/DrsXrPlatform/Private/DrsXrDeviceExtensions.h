@@ -4,17 +4,14 @@
 
 #include "CoreMinimal.h"
 
-#include "DrsXrControllerExtensions.h"
 #include "IOpenXRExtensionPlugin.h"
 #include <openxr/openxr.h>
 
 namespace Drs::XrPlatform
 {
 	/**
-	 * The XR device state, tracked through OpenXR: HMD worn state, system menu, focus, display refresh rate and GPU
-	 * utilisation. An OpenXR extension plugin, so it is created at PostConfigInit, before OpenXR creates its instance. It
-	 * owns FXrControllerExtensions, a second extension plugin for the hands and controllers. UDrsXrPlatformLibrary is the
-	 * way in. Local-only: holds no replicated state.
+	 * The XR device state, tracked through OpenXR (including HMD worn state, system menu, focus, display refresh rate
+	 * and GPU utilisation). Owned by FDrsXrPlatformModule and registered as an OpenXR extension plugin.
 	 */
 	class FXrDeviceExtensions : public IOpenXRExtensionPlugin
 	{
@@ -28,9 +25,6 @@ namespace Drs::XrPlatform
 		float GetDisplayFrequency() const;
 		bool SetDisplayFrequency(float frequency);
 		bool GetGpuUtilisation(float& outPercent) const;
-
-		/** The hands and controllers. */
-		FXrControllerExtensions& GetControllerExtensions() { return ControllerExtensions; }
 
 		// IOpenXRExtensionPlugin
 		virtual FString GetDisplayName() override { return TEXT("DrsXrDeviceExtensions"); }
@@ -49,8 +43,6 @@ namespace Drs::XrPlatform
 		void UpdateFocus();
 
 		void InitialisePerformanceMetrics();
-
-		FXrControllerExtensions ControllerExtensions; // Its own extension plugin.
 
 		bool bHasFocus = false;
 		bool bIsHmdWorn = false;

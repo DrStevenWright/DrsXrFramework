@@ -7,8 +7,9 @@
 #include "DrsBase/DrsLog.h"
 #include "DrsXrArbiter/DrsXrArbiter.h"
 #include "DrsXrArbiter/DrsXrSelection.h"
-#include "DrsXrControllerExtensions.h"
+#include "DrsXrControllerTracker.h"
 #include "DrsXrDeviceExtensions.h"
+#include "DrsXrHandExtensions.h"
 #include "DrsXrPlatform/DrsXrMode.h"
 #include "DrsXrPlatform/DrsXrPlatform.h"
 #include "Engine/Engine.h"
@@ -32,8 +33,9 @@
 #include UE_INLINE_GENERATED_CPP_BY_NAME(DrsXrPlatformLibrary)
 
 using Drs::XrArbiter::FXrSelection;
-using Drs::XrPlatform::FXrControllerExtensions;
+using Drs::XrPlatform::FXrControllerTracker;
 using Drs::XrPlatform::FXrDeviceExtensions;
+using Drs::XrPlatform::FXrHandExtensions;
 
 namespace
 {
@@ -54,12 +56,22 @@ namespace
 		return deviceExtensions ? function(*deviceExtensions) : defaultValue;
 	}
 
-	/** Calls a hands-and-controllers method, or returns the default where there is no device state (servers, commandlets). */
+	/** Calls a hand extensions method, or returns the default where there are no hand extensions (servers, commandlets). */
 	template <typename FunctionType, typename ResultType>
-	ResultType QueryControllerExtensions(FunctionType&& function, ResultType defaultValue)
+	ResultType QueryHandExtensions(FunctionType&& function, ResultType defaultValue)
 	{
-		FXrDeviceExtensions* deviceExtensions = GetDeviceExtensions();
-		return deviceExtensions ? function(deviceExtensions->GetControllerExtensions()) : defaultValue;
+		const FDrsXrPlatformModule* module = FDrsXrPlatformModule::Get();
+		FXrHandExtensions* handExtensions = module ? module->GetHandExtensions() : nullptr;
+		return handExtensions ? function(*handExtensions) : defaultValue;
+	}
+
+	/** Calls a controller tracker method, or returns the default where there is no controller tracker (servers, commandlets). */
+	template <typename FunctionType, typename ResultType>
+	ResultType QueryControllerTracker(FunctionType&& function, ResultType defaultValue)
+	{
+		const FDrsXrPlatformModule* module = FDrsXrPlatformModule::Get();
+		FXrControllerTracker* controllerTracker = module ? module->GetControllerTracker() : nullptr;
+		return controllerTracker ? function(*controllerTracker) : defaultValue;
 	}
 
 	void SetConsoleVariable(const TCHAR* name, int32 value)
@@ -269,12 +281,12 @@ void UDrsXrPlatformLibrary::GetHmdDevicePose(UObject* worldContext, FRotator& ou
 
 FDrsXrControllerType UDrsXrPlatformLibrary::GetControllerType()
 {
-	return QueryControllerExtensions([](FXrControllerExtensions& controllers) { return controllers.GetControllerType(); }, FDrsXrControllerType());
+	return QueryControllerTracker([](FXrControllerTracker& tracker) { return tracker.GetControllerType(); }, FDrsXrControllerType());
 }
 
 bool UDrsXrPlatformLibrary::IsControllerPresent(EDrsHandMask hands)
 {
-	return QueryControllerExtensions([hands](FXrControllerExtensions& controllers) { return controllers.IsControllerPresent(hands); }, false);
+	return QueryControllerTracker([hands](FXrControllerTracker& tracker) { return tracker.IsControllerPresent(hands); }, false);
 }
 
 bool UDrsXrPlatformLibrary::GetGripPose(EDrsHand hand, FTransform& outWorldTransform)
@@ -285,10 +297,10 @@ bool UDrsXrPlatformLibrary::GetGripPose(EDrsHand hand, FTransform& outWorldTrans
 bool UDrsXrPlatformLibrary::GetAimPose(EDrsHand hand, FTransform& outWorldTransform)
 {
 	// The OpenXR aim pose doesn't suit tracked hands, so use the runtime's hand aim (XR_FB_hand_tracking_aim, through
-	// FXrControllerExtensions) where it gives one, and the OpenXR aim pose otherwise.
+	// FXrHandExtensions) where it gives one, and the OpenXR aim pose otherwise.
 	if (IsHandTrackingActive(Drs::ToMask(hand)) && HasTrackedHandAimPose())
 	{
-		return QueryControllerExtensions([hand, &outWorldTransform](FXrControllerExtensions& controllers) { return controllers.GetTrackedHandAimPose(hand, outWorldTransform); }, false);
+		return QueryHandExtensions([hand, &outWorldTransform](FXrHandExtensions& extensions) { return extensions.GetTrackedHandAimPose(hand, outWorldTransform); }, false);
 	}
 
 	return GetMotionControllerPose(OpenXrMotionControllerName, GetAimSource(hand), outWorldTransform);
@@ -380,7 +392,7 @@ ETrackingStatus UDrsXrPlatformLibrary::GetMotionControllerTrackingStatus(const U
 
 bool UDrsXrPlatformLibrary::IsPhysicalControllerActive(EDrsHandMask hands)
 {
-	return QueryControllerExtensions([hands](FXrControllerExtensions& controllers) { return controllers.IsPhysicalControllerActive(hands); }, false);
+	return QueryControllerTracker([hands](FXrControllerTracker& tracker) { return tracker.IsPhysicalControllerActive(hands); }, false);
 }
 
 //------------------------------------------------------------------
@@ -389,19 +401,19 @@ bool UDrsXrPlatformLibrary::IsPhysicalControllerActive(EDrsHandMask hands)
 
 bool UDrsXrPlatformLibrary::IsHandTrackingAvailable()
 {
-	return QueryControllerExtensions([](FXrControllerExtensions& controllers) { return controllers.IsHandTrackingAvailable(); }, false);
+	return QueryHandExtensions([](FXrHandExtensions& extensions) { return extensions.IsHandTrackingAvailable(); }, false);
 }
 
 bool UDrsXrPlatformLibrary::IsHandTrackingActive(EDrsHandMask hands)
 {
-	return QueryControllerExtensions([hands](FXrControllerExtensions& controllers) { return controllers.IsHandTrackingActive(hands); }, false);
+	return QueryControllerTracker([hands](FXrControllerTracker& tracker) { return tracker.IsHandTrackingActive(hands); }, false);
 }
 
 bool UDrsXrPlatformLibrary::HasTrackedHandAimPose()
 {
 	// Whether the runtime gives XR_FB_hand_tracking_aim. Without it, GetAimPose gives the OpenXR aim pose for tracked
 	// hands.
-	return QueryControllerExtensions([](FXrControllerExtensions& controllers) { return controllers.HasTrackedHandAimPose(); }, false);
+	return QueryHandExtensions([](FXrHandExtensions& extensions) { return extensions.HasTrackedHandAimPose(); }, false);
 }
 
 bool UDrsXrPlatformLibrary::GetHandTrackingData(EDrsHand hand, TArray<FVector>& outPositions, TArray<FQuat>& outRotations, TArray<float>& outRadii)
