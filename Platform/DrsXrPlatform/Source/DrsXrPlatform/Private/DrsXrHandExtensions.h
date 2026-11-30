@@ -4,45 +4,47 @@
 
 #include "CoreMinimal.h"
 
-#include "DrsXrPlatform/DrsXrControllerMonitor.h"
+#include "DrsBase/DrsHand.h"
 #include "IOpenXRExtensionPlugin.h"
 #include <openxr/openxr.h>
-#include "Tickable.h"
 
 class IHandTracker;
-class IMotionController;
 
 namespace Drs::XrPlatform
 {
 	/**
-	 * The state of the hands and controllers as tracked through OpenXR including each hand's controller mode.
+	 * Adds support for OpenXR extensions for tracked hands that the engine doesn't already use (only where hand-tracking
+	 * is available and the current runtime enables the extension in question.)
+	 * FXrControllerTracker builds the controller state upon it, through its API and delegates.
 	 * Owned by FDrsXrPlatformModule and registered as an OpenXR extension plugin.
 	 * Supported OpenXR extensions:
 	 * - XR_EXT_hand_interaction: bindings for tracked-hand interaction profile.
 	 * - XR_FB_hand_tracking_aim: the runtime's stabilised aim pose for tracked hands.
 	 * - XR_META_simultaneous_hands_and_controllers: allows one hand to use a controller while the other is tracked.
 	 */
-	class FXrControllerExtensions : public IOpenXRExtensionPlugin, public FTickableGameObject, public IXrControllerSource
+	class FXrHandExtensions : public IOpenXRExtensionPlugin
 	{
 	public:
-		FXrControllerExtensions();
-		virtual ~FXrControllerExtensions() override;
+		FXrHandExtensions();
+		virtual ~FXrHandExtensions() override;
 
-		FDrsXrControllerType GetControllerType() const;
-		bool IsControllerPresent(EDrsHandMask hands) const { return ControllerMonitor.IsControllerPresent(hands); }
-		bool IsPhysicalControllerActive(EDrsHandMask hands) const { return ControllerMonitor.IsPhysicalControllerActive(hands); }
+		bool HasSession() const { return Session != XR_NULL_HANDLE; }
 		bool IsHandTrackingAvailable() const;
-		bool IsHandTrackingActive(EDrsHandMask hands) const { return ControllerMonitor.IsHandTracked(hands); }
+		bool AreMixedControllerModesEnabled() const { return MixedControllerModesEnabled.Get(false); }
 		bool HasTrackedHandAimPose() const;
 		bool GetTrackedHandAimPose(EDrsHand hand, FTransform& outWorldTransform) const;
 
-		// FTickableGameObject
-		virtual void Tick(float deltaTime) override;
-		virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(FXrControllerExtensions, STATGROUP_Tickables); }
-		virtual bool IsAllowedToTick() const override { return !UE_SERVER; }
+		/** The engine's OpenXR hand tracker (from the OpenXRHandTracking plugin), or null without one. */
+		const IHandTracker* GetEngineHandTracker() const;
+
+		/** Broadcast when the runtime reports new interaction profiles, while UHeadMountedDisplayFunctionLibrary has them. */
+		FSimpleMulticastDelegate OnInteractionProfilesChanged;
+
+		/** Broadcast when the OpenXR session is destroyed, after this has reset its own state. */
+		FSimpleMulticastDelegate OnSessionDestroyed;
 
 		// IOpenXRExtensionPlugin
-		virtual FString GetDisplayName() override { return TEXT("DrsXrControllerExtensions"); }
+		virtual FString GetDisplayName() override { return TEXT("DrsXrHandExtensions"); }
 		virtual bool GetOptionalExtensions(TArray<const ANSICHAR*>& outExtensions) override;
 		virtual void PostCreateInstance(XrInstance inInstance) override;
 		virtual const void* OnCreateSession(XrInstance inInstance, XrSystemId inSystem, const void* inNext) override;
@@ -53,36 +55,17 @@ namespace Drs::XrPlatform
 		virtual void AttachActionSets(TSet<XrActionSet>& outActionSets) override;
 		virtual void GetActiveActionSetsForSync(TArray<XrActiveActionSet>& outActiveSets) override;
 
-		// IXrControllerSource
-		virtual bool CanTrackHands() const override { return IsHandTrackingAvailable(); }
-		virtual bool AreMixedControllerModesEnabled() const override { return MixedControllerModesEnabled.Get(false); }
-		virtual bool IsTrackedHandJointTracked(EDrsHand hand) const override;
-		virtual bool IsPhysicalControllerGripTracked(EDrsHand hand) const override;
-
 	private:
-		/** Updates the controller type, and broadcasts FXrDelegates::OnControllerTypeChanged when it changes. */
-		void SetControllerStates(const FDrsXrControllerState& left, const FDrsXrControllerState& right);
-
 		TOptional<bool> DetermineHandTrackingAvailability() const;
 		TOptional<bool> IsHandTrackingSupportedForDevice() const; // Unset until the OpenXR session exists.
 		void SuggestHandInteractionBindings(XrInstance instance);
 		void EnableMixedControllerModes();
-		void DestroyHandTrackers();
-		const IHandTracker* GetHandTracker() const;
-		const IMotionController* GetMotionController() const;
+		void DestroyHandAimTrackers();
 
 		XrSession Session = XR_NULL_HANDLE;
-		FDrsXrControllerType ControllerType;
-		FXrControllerMonitor ControllerMonitor{ *this };
 		mutable TOptional<bool> HandTrackingAvailable; // Unset until known for the current session.
 		bool bIsHandTrackingSupported = false; // From the system properties, for the aim hand trackers.
-
-		// Cached for the per-frame joint queries.
-		mutable const IHandTracker* CachedHandTracker = nullptr;
-		mutable const IMotionController* CachedMotionController = nullptr;
-		mutable TArray<FVector> JointPositions;
-		mutable TArray<FQuat> JointRotations;
-		mutable TArray<float> JointRadii;
+		mutable const IHandTracker* EngineHandTracker = nullptr;
 
 		// Hand interaction profile (XR_EXT_hand_interaction). Null when no bindings were suggested. Destroyed with the
 		// instance.
@@ -90,7 +73,7 @@ namespace Drs::XrPlatform
 
 		// Hand aim (XR_FB_hand_tracking_aim). The trackers exist only while it is usable. Index 0 is left, 1 is right.
 		bool bIsAimEnabled = false;
-		XrHandTrackerEXT HandTrackers[2] = { XR_NULL_HANDLE, XR_NULL_HANDLE };
+		XrHandTrackerEXT HandAimTrackers[2] = { XR_NULL_HANDLE, XR_NULL_HANDLE };
 		bool bIsAimValid[2] = { false, false };
 		XrPosef AimPoses[2] = {};
 		XrHandJointLocationEXT JointLocations[XR_HAND_JOINT_COUNT_EXT] = {}; // Scratch space; only the aim state is kept.

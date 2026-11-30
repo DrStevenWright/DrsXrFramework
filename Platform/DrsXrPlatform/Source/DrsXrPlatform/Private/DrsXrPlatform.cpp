@@ -3,8 +3,9 @@
 #include "DrsXrPlatform/DrsXrPlatform.h"
 
 #include "DrsBase/DrsLog.h"
-#include "DrsXrControllerExtensions.h"
+#include "DrsXrControllerTracker.h"
 #include "DrsXrDeviceExtensions.h"
+#include "DrsXrHandExtensions.h"
 #include "DrsXrPlatform/DrsXrDelegates.h"
 #include "DrsXrPlatform/DrsXrMode.h"
 #include "Engine/Engine.h"
@@ -17,9 +18,10 @@
 #include "Editor.h"
 #endif
 
-using Drs::XrPlatform::FXrControllerExtensions;
-using Drs::XrPlatform::FXrDelegates;
+using Drs::XrPlatform::FXrHandExtensions;
 using Drs::XrPlatform::FXrDeviceExtensions;
+using Drs::XrPlatform::FXrControllerTracker;
+using Drs::XrPlatform::FXrDelegates;
 
 DEFINE_LOG_CATEGORY(LogDrsXrPlatform);
 
@@ -49,8 +51,9 @@ void FDrsXrPlatformModule::StartupModule()
 	// them in the order they register.
 	if (!IsRunningDedicatedServer() && !IsRunningCommandlet())
 	{
-		ControllerExtensions = MakeShared<FXrControllerExtensions>();
+		HandExtensions = MakeShared<FXrHandExtensions>();
 		DeviceExtensions = MakeShared<FXrDeviceExtensions>();
+		ControllerTracker = MakeShared<FXrControllerTracker>(*HandExtensions);
 	}
 #endif
 
@@ -73,8 +76,9 @@ void FDrsXrPlatformModule::ShutdownModule()
 	FEditorDelegates::BeginPIE.RemoveAll(this);
 	FEditorDelegates::EndPIE.RemoveAll(this);
 #endif
+	ControllerTracker.Reset(); // First, since it holds a reference to the hand extensions.
 	DeviceExtensions.Reset();
-	ControllerExtensions.Reset();
+	HandExtensions.Reset();
 }
 
 void FDrsXrPlatformModule::OnPostEngineInit()
