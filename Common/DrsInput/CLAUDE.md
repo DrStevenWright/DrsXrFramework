@@ -16,7 +16,7 @@ DrsInput only works fully when the host project's config uses its classes. These
 - **The module registers the keys at startup,** from `StartupModule` (`Drs::Input::RegisterMotionControllerKeys`). It loads in the `PreDefault` phase so the keys exist before any asset that maps them loads. Don't move it to a later phase.
 - **Key names are serialised into assets.** Every mapping context that maps one of these keys stores its `FName`. Renaming a key breaks those assets, so treat the names like a file format.
 - **An action's `ActionID` must equal its key name.** The input component finds an action by ID, and the key it forwards has the same name. The actions and the global mapping context are in `Content/MotionController/`. Change a key name and its assets together.
-- Platform-specific behaviour (controller capabilities, hand tracking, emulated inputs) doesn't belong here. A higher layer tells `UDrsMotionControllerInputComponent` about the controller through its setters. The exception is touch handling, which the component does itself (ported from CoreXr's motion controller input):
+- Platform-specific behaviour (controller capabilities, hand tracking, emulated inputs) doesn't belong here. A higher layer tells `UDrsMotionControllerInputComponent` about the controller through its setters. The exception is touch handling, which the component does itself:
   - **Sensor modes.** A higher layer sets the touch sensors' modes for each new controller with `SetTriggerSensorMode`, `SetThumbSensorMode` and `SetButtonSensorMode` (the face buttons 1 and 2) (`EDrsMotionControllerSensorMode`), and tells the component about tracked hands with `SetTrackedHand`. DrsXrGame's XR manager does both, taking the modes from the motion controller config.
   - **Detect** trusts a sensor once it reports, **Supported** trusts it from the start, and **Unsupported** ignores it.
   - **Without a trusted sensor:**
@@ -31,7 +31,6 @@ DrsInput only works fully when the host project's config uses its classes. These
 
 ## Conventions
 
-- **Layout:** `Public/DrsInput/` has the module-wide headers, with `MotionController/` for the motion controller area; its `.cpp` files mirror it in `Private/`. See "Source layout" in `Docs/CodingConventions.md`.
+- **Layout:** `Public/DrsInput/` has the module-wide headers, with `MotionController/` for the motion controller area; its `.cpp` files mirror it in `Private/`. See "Files and folders" in `Docs/Conventions/UnrealCpp.md`.
 - **Triggers and modifiers live in `Private/`.** They are found through reflection, so they don't need exports.
 - **Add and remove contexts through the `Drs::Input` helpers (`DrsInputUtils.h`),** not by calling Enhanced Input's local player subsystem directly. The helpers record the reasons each context was added for in the local player's `UDrsInputContextSubsystem` (so they are per player, and independent of any pawn or input component), and release inputs that the change would otherwise leave stuck.
-- **Hands are `EDrsHand` and `EDrsHandMask`** from `DrsBase`, never `EControllerHand`.

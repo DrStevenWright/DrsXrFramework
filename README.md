@@ -7,23 +7,21 @@ Targets: Meta Quest (Link and standalone Android), with Pico as a cross-platform
 
 ## Layers
 
-Each layer may depend only on the layers below it. Dependencies within a plugin are allowed
-unless the layer forbids them. Plugins in GameSupport may depend on each other; in
-Common they may not. Other same-layer dependencies must be listed in
-[`Tools/LayerRules.json`](Tools/LayerRules.json). The module and plugin graphs must be acyclic.
+Each layer may depend only on the layers below it. `Tools/CheckLayers.ps1` enforces the rules in [`Tools/LayerRules.json`](Tools/LayerRules.json).
 
 | Layer | Folder | Plugins |
 |---|---|---|
-| Game | `Game/` | `DrsCore`: game classes (GameMode, GameState, PlayerState, PlayerController, Pawn, GameInstance) and communication between otherwise independent plugins |
-| GameSupport | `GameSupport/` | `DrsXrGame`, `DrsInteraction`, `DrsLocomotion`, `DrsSpawning`; these may depend on each other |
+| Game | `Game/` | `DrsCore`: the game classes, and the place where otherwise independent plugins talk to each other |
+| GameSupport | `GameSupport/` | `DrsXrGame`, `DrsInteraction`, `DrsLocomotion`, `DrsSpawning` |
 | Platform | `Platform/` | `DrsXrPlatform` |
-| Common | `Common/` | Plugins that need only the engine and `DrsBase` and don't depend on each other, such as `DrsUtilities` (`DrsMathUtils`, `DrsGraphicsUtils`) |
-| Base | `Base/` | `DrsBase` (`DrsBase`, `DrsBaseTests`) |
+| Common | `Common/` | `DrsInput`, `DrsUtilities` |
+| Base | `Base/` | `DrsBase` |
 
-## Naming
+The rules for each layer and plugin are in its `CLAUDE.md`, starting with the root [`CLAUDE.md`](CLAUDE.md).
 
-- Plugins, modules, reflected types (`UCLASS`, `USTRUCT`, `UENUM`), repos and projects use the `Drs` prefix: `DrsCore`, `ADrsPawn`, `LogDrsXrPlatform`. Plain C++ types go in a `Drs` namespace instead, without the prefix.
-- `DRS_` is used only for macros, e.g. `DRS_LOG(LogDrsCore, Log, "...")`.
+## Conventions
+
+DrsFramework follows [DevConventions](https://github.com/DrStevenWright/DevConventions), included at `Docs/Conventions/`, with its own additions in [`Docs/`](Docs) and its brand values in [`Branding.json`](Branding.json).
 
 ## Using it in a project
 
@@ -36,12 +34,6 @@ powershell -ExecutionPolicy Bypass -File Plugins/DrsFramework/Tools/Bootstrap.ps
 ```
 
 Host project: [DrsTestProject](https://github.com/DrStevenWright/DrsTestProject) (development and tests).
-
-## Checking the layer rules
-
-```
-powershell -ExecutionPolicy Bypass -File Tools/CheckLayers.ps1
-```
 
 ## Licence
 
