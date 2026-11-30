@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Steven Wright. Licensed under the MIT License.
 
+#include "DrsBase/DrsBadge.h"
 #include "DrsBase/DrsBase.h"
 #include "DrsBase/DrsConsoleVar.h"
 #include "DrsBase/DrsHand.h"
@@ -15,6 +16,7 @@
 #include "Misc/AutomationTest.h"
 #include "Misc/Paths.h"
 #include "Modules/ModuleManager.h"
+#include <type_traits>
 
 using Drs::TVotableState;
 using Drs::BaseTests::EPlainVoter;
@@ -298,6 +300,36 @@ bool FDrsBaseConsoleVarTest::RunTest(const FString& parameters)
 	IConsoleManager::Get().FindConsoleVariable(TEXT("Drs.Base.Tests.HandVar"))->Set(TEXT("sideways"), ECVF_SetByConsole);
 	TestEqual(TEXT("An unrecognised value counts as Off"), handVar.Get(), EDrsHandMask::None);
 	TestEqual(TEXT("Value strings"), FString(Drs::FHandConsoleVar::ToValueString(EDrsHandMask::Right)), FString(TEXT("Right")));
+
+	return true;
+}
+
+namespace Drs::BaseTests
+{
+	class FBadgeOwner;
+
+	bool CallWithBadge(TBadge<FBadgeOwner>)
+	{
+		return true;
+	}
+
+	class FBadgeOwner
+	{
+	public:
+		static bool Call() { return CallWithBadge({}); }
+	};
+
+	// Only the owner can create its badge, and no other class's badge takes its place.
+	static_assert(!std::is_default_constructible_v<TBadge<FBadgeOwner>>, "Only FBadgeOwner can create its badge.");
+	static_assert(!std::is_invocable_v<decltype(&CallWithBadge), TBadge<int>>, "Another class's badge doesn't fit.");
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDrsBaseBadgeTest, "Drs.Base.Badge", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FDrsBaseBadgeTest::RunTest(const FString& parameters)
+{
+	// The static_asserts above check that nothing else can create the badge; this checks that its owner can.
+	TestTrue(TEXT("The owner calls a badge-gated function"), Drs::BaseTests::FBadgeOwner::Call());
 
 	return true;
 }

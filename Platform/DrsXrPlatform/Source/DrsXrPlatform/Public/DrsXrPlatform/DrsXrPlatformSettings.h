@@ -8,19 +8,19 @@
 
 #include "DrsXrPlatformSettings.generated.h"
 
-/** Which inputs the project supports: physical controllers, tracked hands, or both. */
+/** Which input modes the project supports. */
 UENUM()
 enum class EDrsXrHandTrackingSupport : uint8
 {
-	/** Physical controllers only. Hand tracking is off, and Quest packages don't declare it. */
+	/** Physical controllers only. */
 	ControllersOnly,
 	/** Physical controllers and tracked hands. */
 	ControllersAndHands,
-	/** Tracked hands only. Quest packages require hand tracking, so the Store won't offer them to devices without it. */
+	/** Tracked hands only. */
 	HandsOnly,
 };
 
-/** How often hands are tracked. High is more responsive but costs performance. */
+/** How often hands are tracked. */
 UENUM()
 enum class EDrsXrHandTrackingFrequency : uint8
 {
@@ -28,12 +28,9 @@ enum class EDrsXrHandTrackingFrequency : uint8
 	High,
 };
 
-// Config = Engine, not the plugin's own file, because DrsXrPlatform_UPL.xml reads these settings, and UPL can only read
-// the fixed config hierarchies (Engine, Game, ...).
-
 /**
- * Project settings for the XR platform on every device, and for how Android packages declare its features. Packaging
- * settings apply to the next Android package.
+ * Project settings for the XR platform on every device, and for how Android packages declare its features.
+ * Config = Engine because DrsXrPlatform_UPL.xml reads these settings and UPL can only read the fixed config hierarchies.
  */
 UCLASS(Config = Engine, DefaultConfig, DisplayName = "XR Platform")
 class DRSXRPLATFORM_API UDrsXrPlatformSettings : public UDeveloperSettings
@@ -47,10 +44,7 @@ public:
 		CategoryName = TEXT("DRS");
 	}
 
-	/**
-	 * HandTrackingSupport, read from the config rather than this settings object. Safe to call in "Earliest Possible"
-	 * modules (before UObjects can be created).
-	 */
+	/** Parse HandTrackingSupport from the config text rather than this settings object. (Safe to call at "Earliest Possible" phase.) */
 	static EDrsXrHandTrackingSupport ParseHandTrackingSupport();
 
 	/** Whether the project supports tracked hands, physical controllers, or both. */

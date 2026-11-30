@@ -5,9 +5,10 @@
 	condition for the platform it applies to. addFeature and addPermission skip a name that already exists, so each entry
 	this file sets is removed first, in case the engine or a vendor plugin added it.
 
-	Meta Quest (Package for Meta Quest): the hand-tracking permission, feature and frequency, from UDrsXrPlatformSettings,
-	and FrameSync. The hand-tracking version is left to the system's default, so any version meta-data is removed. The engine already adds the hand-tracking permission and feature (not
-	required) and com.oculus.supportedDevices, so the first two are only changed here and the last is left alone.
+	Meta Quest (Package for Meta Quest):
+		- Enables FrameSync
+		- Hand-tracking permission, feature and frequency, from UDrsXrPlatformSettings. (The hand-tracking version is
+		  left to the system's default.)
 -->
 <root xmlns:android="http://schemas.android.com/apk/res/android">
 	<init>

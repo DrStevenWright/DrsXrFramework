@@ -76,15 +76,16 @@ namespace Drs::XrPlatform
 	// State
 	//------------------------------------------------------------------
 
-	const FDrsXrControllerType& FXrControllerExtensions::GetControllerType()
+	FDrsXrControllerType FXrControllerExtensions::GetControllerType() const
 	{
-		if (!ControllerType.IsValid())
+		FDrsXrControllerType controllerType = ControllerType;
+		if (!controllerType.IsValid())
 		{
 			// Until the runtime reports controller profiles, fall back to the HMD device name.
-			ControllerType.DeviceName = UDrsXrPlatformLibrary::GetHmdDeviceName();
+			controllerType.DeviceName = UHeadMountedDisplayFunctionLibrary::GetHMDDeviceName();
 		}
 
-		return ControllerType;
+		return controllerType;
 	}
 
 	bool FXrControllerExtensions::IsHandTrackingAvailable() const
@@ -100,7 +101,7 @@ namespace Drs::XrPlatform
 	void FXrControllerExtensions::SetControllerStates(const FDrsXrControllerState& left, const FDrsXrControllerState& right)
 	{
 		FDrsXrControllerType controllerType = ControllerType;
-		controllerType.DeviceName = UDrsXrPlatformLibrary::GetHmdDeviceName();
+		controllerType.DeviceName = UHeadMountedDisplayFunctionLibrary::GetHMDDeviceName();
 		controllerType.Left = left;
 		controllerType.Right = right;
 

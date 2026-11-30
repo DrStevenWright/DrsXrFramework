@@ -33,7 +33,7 @@ namespace Drs::XrPlatform
 		FXrControllerExtensions();
 		virtual ~FXrControllerExtensions() override;
 
-		const FDrsXrControllerType& GetControllerType();
+		FDrsXrControllerType GetControllerType() const;
 		bool IsControllerPresent(EDrsHandMask hands) const { return ControllerMonitor.IsControllerPresent(hands); }
 		bool IsPhysicalControllerActive(EDrsHandMask hands) const { return ControllerMonitor.IsPhysicalControllerActive(hands); }
 		bool IsHandTrackingAvailable() const;

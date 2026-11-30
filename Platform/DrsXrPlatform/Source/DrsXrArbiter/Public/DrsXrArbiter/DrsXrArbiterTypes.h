@@ -16,7 +16,7 @@ enum class EDrsXrPluginOverrideType : uint8
 	CommandLine,
 };
 
-/** A vendor XR plugin, such as Meta or Pico, and the words that identify its hardware. */
+/** A vendor XR plugin, such as MetaXR or PicoOpenXR, and the keywords that identify its hardware. */
 USTRUCT(BlueprintType)
 struct DRSXRARBITER_API FDrsXrVendor
 {

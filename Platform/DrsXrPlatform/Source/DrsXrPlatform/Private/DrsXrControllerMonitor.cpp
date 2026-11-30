@@ -14,7 +14,7 @@ namespace Drs::XrPlatform
 			return StaticEnum<EDrsXrControllerMode>()->GetNameStringByValue(static_cast<int64>(mode));
 		}
 
-		/** Whether the predicate holds for every hand in the mask. False for None, which names no hand to query. */
+		/** Whether a predicate holds for every hand in the mask. False for None, which names no hand to query. */
 		template <typename PredicateType>
 		bool IsTrueForAllHands(EDrsHandMask hands, PredicateType predicate)
 		{
@@ -29,22 +29,22 @@ namespace Drs::XrPlatform
 
 	void FXrControllerMonitor::SetProfiles(const FString& leftProfile, const FString& rightProfile)
 	{
-		SetProfile(LeftState, TEXT("Left"), leftProfile);
-		SetProfile(RightState, TEXT("Right"), rightProfile);
+		SetProfile(LeftState, LeftProfileMode, TEXT("Left"), leftProfile);
+		SetProfile(RightState, RightProfileMode, TEXT("Right"), rightProfile);
 	}
 
-	void FXrControllerMonitor::SetProfile(FDrsXrControllerState& state, const TCHAR* handName, const FString& profile)
+	void FXrControllerMonitor::SetProfile(FDrsXrControllerState& state, EDrsXrControllerMode& profileMode, const TCHAR* handName, const FString& profile)
 	{
 		if (state.ProfilePath == profile)
 		{
 			return;
 		}
 
-		state.ProfileMode = Drs::XrInteractionProfiles::DetermineControllerMode(profile);
-		DRS_LOG(LogDrsXrPlatform, Log, "%s interaction profile: '%s' -> '%s' (%s).", handName, *state.ProfilePath, *profile, *ToString(state.ProfileMode));
+		profileMode = Drs::XrInteractionProfiles::DetermineControllerMode(profile);
+		DRS_LOG(LogDrsXrPlatform, Log, "%s interaction profile: '%s' -> '%s' (%s).", handName, *state.ProfilePath, *profile, *ToString(profileMode));
 		state.ProfilePath = profile;
 
-		if (state.ProfileMode == EDrsXrControllerMode::PhysicalController && profile != state.PhysicalControllerProfilePath)
+		if (profileMode == EDrsXrControllerMode::PhysicalController && profile != state.PhysicalControllerProfilePath)
 		{
 			state.PhysicalControllerProfilePath = profile;
 			bPhysicalControllerProfileChanged = true;
@@ -53,8 +53,8 @@ namespace Drs::XrPlatform
 
 	bool FXrControllerMonitor::Update(float deltaTime)
 	{
-		const TOptional<EDrsXrControllerMode> leftCandidate = GetCandidateMode(LeftState, EDrsHand::Left);
-		const TOptional<EDrsXrControllerMode> rightCandidate = GetCandidateMode(RightState, EDrsHand::Right);
+		const TOptional<EDrsXrControllerMode> leftCandidate = GetCandidateMode(EDrsHand::Left);
+		const TOptional<EDrsXrControllerMode> rightCandidate = GetCandidateMode(EDrsHand::Right);
 
 		EDrsXrControllerMode leftMode;
 		EDrsXrControllerMode rightMode;
@@ -115,7 +115,7 @@ namespace Drs::XrPlatform
 	void FXrControllerMonitor::UpdatePresence(const FDrsXrControllerState& state, FControllerPresence& presence, EDrsHand hand, const TCHAR* handName, float deltaTime)
 	{
 		// Physical controllers turn active once their grip is tracked, and inactive after a while without their profile.
-		if (state.ProfileMode == EDrsXrControllerMode::PhysicalController)
+		if (GetProfileMode(hand) == EDrsXrControllerMode::PhysicalController)
 		{
 			presence.TimeWithoutPhysicalControllerProfile = 0.0f;
 			if (!presence.bPhysicalControllerActive && Source.IsPhysicalControllerGripTracked(hand))
@@ -147,11 +147,12 @@ namespace Drs::XrPlatform
 		}
 	}
 
-	TOptional<EDrsXrControllerMode> FXrControllerMonitor::GetCandidateMode(const FDrsXrControllerState& state, EDrsHand hand) const
+	TOptional<EDrsXrControllerMode> FXrControllerMonitor::GetCandidateMode(EDrsHand hand) const
 	{
-		if (state.ProfileMode != EDrsXrControllerMode::Unknown)
+		const EDrsXrControllerMode profileMode = GetProfileMode(hand);
+		if (profileMode != EDrsXrControllerMode::Unknown)
 		{
-			return state.ProfileMode;
+			return profileMode;
 		}
 
 		// No profile, so the runtime isn't saying. Tracked joints mean tracked-hand mode.
@@ -167,6 +168,8 @@ namespace Drs::XrPlatform
 	{
 		LeftState = FDrsXrControllerState();
 		RightState = FDrsXrControllerState();
+		LeftProfileMode = EDrsXrControllerMode::Unknown;
+		RightProfileMode = EDrsXrControllerMode::Unknown;
 		LeftPresence = FControllerPresence();
 		RightPresence = FControllerPresence();
 		bPhysicalControllerProfileChanged = false;

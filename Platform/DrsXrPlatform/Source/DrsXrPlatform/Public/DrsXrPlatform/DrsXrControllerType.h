@@ -8,7 +8,7 @@
 
 #include "DrsXrControllerType.generated.h"
 
-/** How a hand is controlled: by a physical motion controller, or as a tracked hand. */
+/** How a hand is controlled (i.e. by a physical motion controller or as a tracked hand). */
 UENUM(BlueprintType)
 enum class EDrsXrControllerMode : uint8
 {
@@ -18,32 +18,31 @@ enum class EDrsXrControllerMode : uint8
 	TrackedHand,
 };
 
-/** The controller state of one hand. Local-only: holds no replicated state. */
+/** The local controller state of one hand. */
 USTRUCT(BlueprintType)
 struct DRSXRPLATFORM_API FDrsXrControllerState
 {
 	GENERATED_BODY()
 
-	/** The hand's current OpenXR interaction profile. Don't use it to identify the headset model. */
+	/** The hand's current OpenXR interaction profile. Do not use this to identify the headset model, because it may
+	 * be emulating the controllers of a different headset. */
 	UPROPERTY(BlueprintReadOnly, Category = "XR")
 	FString ProfilePath;
 
-	/** The last interaction profile of a physical motion controller, if any. Don't use it to identify the headset model. */
+	/** The last interaction profile of a physical motion controller, if any. Do not use this to identify the headset model,
+	 * because it may be emulating the controllers of a different headset. */
 	UPROPERTY(BlueprintReadOnly, Category = "XR")
 	FString PhysicalControllerProfilePath;
-
-	/** The decided controller mode. */
+	
+	/** The reported controller mode (as decided by DrsXrControllerMonitor). */
 	UPROPERTY(BlueprintReadOnly, Category = "XR")
 	EDrsXrControllerMode Mode = EDrsXrControllerMode::PhysicalController;
-
-	/** The mode the current interaction profile indicates, which can differ from the decided mode. */
-	EDrsXrControllerMode ProfileMode = EDrsXrControllerMode::Unknown;
 
 	bool operator==(const FDrsXrControllerState& other) const { return ProfilePath == other.ProfilePath && PhysicalControllerProfilePath == other.PhysicalControllerProfilePath && Mode == other.Mode; }
 	bool operator!=(const FDrsXrControllerState& other) const { return !(*this == other); }
 };
 
-/** The controllers of both hands and their modes, on the local client. Local-only: holds no replicated state. */
+/** The local controller states of both hands. */
 USTRUCT(BlueprintType)
 struct DRSXRPLATFORM_API FDrsXrControllerType
 {
@@ -51,12 +50,12 @@ struct DRSXRPLATFORM_API FDrsXrControllerType
 
 	bool IsValid() const { return !DeviceName.IsNone(); }
 
-	const FDrsXrControllerState& GetHand(EDrsHand hand) const { return (hand == EDrsHand::Left) ? Left : Right; }
-	bool IsTrackedHand(EDrsHand hand) const { return GetHand(hand).Mode == EDrsXrControllerMode::TrackedHand; }
-	bool HasPhysicalControllerProfile(EDrsHand hand) const { return !GetHand(hand).PhysicalControllerProfilePath.IsEmpty(); }
+	const FDrsXrControllerState& GetHand(EDrsHand hand) const	{ return (hand == EDrsHand::Left) ? Left : Right; }
+	bool IsTrackedHand(EDrsHand hand) const						{ return GetHand(hand).Mode == EDrsXrControllerMode::TrackedHand; }
+	bool HasPhysicalControllerProfile(EDrsHand hand) const		{ return !GetHand(hand).PhysicalControllerProfilePath.IsEmpty(); }
 
-	bool operator==(const FDrsXrControllerType& other) const { return DeviceName == other.DeviceName && Left == other.Left && Right == other.Right; }
-	bool operator!=(const FDrsXrControllerType& other) const { return !(*this == other); }
+	bool operator==(const FDrsXrControllerType& other) const	{ return DeviceName == other.DeviceName && Left == other.Left && Right == other.Right; }
+	bool operator!=(const FDrsXrControllerType& other) const	{ return !(*this == other); }
 
 	FString ToString() const;
 
@@ -73,6 +72,6 @@ struct DRSXRPLATFORM_API FDrsXrControllerType
 
 namespace Drs::XrInteractionProfiles
 {
-	/** The controller mode an interaction profile path indicates (Unknown for an empty path). */
+	/** The controller mode an interaction profile path indicates. */
 	DRSXRPLATFORM_API EDrsXrControllerMode DetermineControllerMode(const FString& profile);
 }

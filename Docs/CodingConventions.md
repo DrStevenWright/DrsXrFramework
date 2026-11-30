@@ -119,6 +119,8 @@ Exceptions:
 Each module's `Source/<Module>/` has a `Public/` and a `Private/` folder.
 
 - **Public headers go in `Public/<Module>/`**, named after the module, so every include says where it comes from: `#include "DrsInput/DrsInputSettings.h"`. Headers used only inside the module go in `Private/`.
+- **Define a function where its header expects it:** inline in the header that declares it, or in that header's own `.cpp` (`Foo.h` and `Foo.cpp`). Don't put the bodies of one header's functions in a `.cpp` named after another header. A header that needs no `.cpp` (types and inline functions only) gets none; UHT's generated code then compiles on its own.
+- **Split a large `.cpp` only along clean lines,** into `<Header>_<Subcategory>.cpp` files next to it (`DrsXrArbiter_Runtimes.cpp`). Do it only when the parts are clearly separate both in what they do and in what they use: each part should depend on the header's API, not on another part's file-local helpers or state. Otherwise keep one file.
 - **Split by area, not by kind of type.** When an area reaches about six to eight files, give it a folder (such as `MotionController/` in DrsInput) under both `Public/<Module>/` and `Private/`, with the same name in each, so a header and its `.cpp` sit in the same place. Go at most two levels deep, and keep module-wide files at the top. Don't create `Classes/` or `Structs/` folders.
 - **If a module has several areas that share little, split it into modules** instead of adding folders. The layer checker then covers the dependencies between them.
 - **Include order:** three groups, separated by one blank line each:

@@ -9,7 +9,7 @@
 
 namespace Drs::XrPlatform
 {
-	/** Native events for XR device state changes. Local-only: holds no replicated state. */
+	/** Native events for local XR device state changes. */
 	class DRSXRPLATFORM_API FXrDelegates
 	{
 	public:
