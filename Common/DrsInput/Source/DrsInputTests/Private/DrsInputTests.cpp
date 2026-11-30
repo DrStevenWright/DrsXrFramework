@@ -5,6 +5,7 @@
 #include "DrsInput/DrsInputContextSubsystem.h"
 #include "DrsInput/DrsInputMappingContext.h"
 #include "DrsInput/MotionController/DrsMotionControllerButtonInput.h"
+#include "DrsInput/MotionController/DrsMotionControllerInputComponent.h"
 #include "DrsInput/MotionController/DrsMotionControllerKeys.h"
 #include "DrsInput/MotionController/DrsMotionControllerVectorInput.h"
 #include "Engine/LocalPlayer.h"
@@ -237,6 +238,111 @@ bool FDrsInputActionLookupTest::RunTest(const FString& parameters)
 	// The right-hand fallback matches by ID, and the asset name differs from the ID.
 	TestEqual(TEXT("Right-only action found by ID through the definition"), definition.FindActionByID(TEXT("Right_Thing")), static_cast<const UInputAction*>(rightAction));
 	TestNull(TEXT("Unknown ID not found through the definition"), definition.FindActionByID(TEXT("Nope")));
+
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDrsInputTouchSensorsTest, "Drs.Input.TouchSensors", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FDrsInputTouchSensorsTest::RunTest(const FString& parameters)
+{
+	using EMode = EDrsMotionControllerSensorMode;
+
+	UDrsMotionControllerInputComponent* input = NewObject<UDrsMotionControllerInputComponent>();
+	input->SetHand(EDrsHand::Left);
+	const FMotionControllerHandKeys& keys = Drs::Input::GetMotionControllerKeysForHand(EDrsHand::Left);
+	auto setSensorModes = [input](EMode triggerMode, EMode thumbMode, EMode buttonMode)
+	{
+		input->SetTriggerSensorMode(triggerMode);
+		input->SetThumbSensorMode(thumbMode);
+		input->SetButtonSensorMode(buttonMode);
+	};
+
+	// A new controller: the fingers are taken to rest on the trigger and thumbstick, and no sensor is trusted yet.
+	setSensorModes(EMode::Detect, EMode::Detect, EMode::Detect);
+	TestTrue(TEXT("Trigger assumed touched"), input->IsTriggerTouched());
+	TestTrue(TEXT("Thumb assumed touched"), input->IsThumbTouched());
+	TestFalse(TEXT("No button assumed touched"), input->IsButton1Touched() || input->IsButton2Touched());
+	TestFalse(TEXT("No trigger sensor yet"), input->HasTriggerSensor());
+
+	// Without a sensor, the trigger at rest ends the touch, and moving it starts one.
+	input->HandleInput(keys.TriggerAxis, false, 0.0f);
+	TestFalse(TEXT("Trigger at rest: no touch"), input->IsTriggerTouched());
+	input->HandleInput(keys.TriggerAxis, true, 0.3f);
+	TestTrue(TEXT("Trigger moved: touch"), input->IsTriggerTouched());
+	input->HandleInput(keys.TriggerAxis, false, 0.0f);
+	TestFalse(TEXT("Trigger back at rest: no touch"), input->IsTriggerTouched());
+
+	// A real touch makes the sensor trusted. A lift while the trigger is pressed waits for the release.
+	input->HandleInput(keys.TriggerTouch, true, 1.0f);
+	TestTrue(TEXT("Sensor trusted after a real touch"), input->HasTriggerSensor() && input->IsTriggerTouched());
+	input->HandleInput(keys.TriggerAxis, true, 0.5f);
+	input->HandleInput(keys.TriggerTouch, false, 0.0f);
+	TestTrue(TEXT("Lift while pressed waits"), input->IsTriggerTouched());
+	input->HandleInput(keys.TriggerAxis, false, 0.0f);
+	TestFalse(TEXT("The waiting lift applies on release"), input->IsTriggerTouched());
+
+	// Without a thumb sensor, moving the thumbstick touches it, and touching a button ends that.
+	input->HandleInput(keys.ThumbstickX, true, 0.6f);
+	TestTrue(TEXT("Thumbstick moved: thumb touch"), input->IsThumbTouched());
+	input->HandleInput(keys.ThumbstickX, false, 0.0f);
+	input->HandleInput(keys.Button1Touch, true, 1.0f);
+	TestFalse(TEXT("Button touched: thumb off the thumbstick"), input->IsThumbTouched());
+	input->HandleInput(keys.Thumb, true, 1.0f);
+	TestTrue(TEXT("Thumbstick pressed: thumb touch"), input->IsThumbTouched());
+
+	// A trusted thumb sensor isn't overridden by button touches.
+	input->HandleInput(keys.ThumbTouch, true, 1.0f);
+	input->HandleInput(keys.Button2Touch, true, 1.0f);
+	TestTrue(TEXT("The sensor's touch stands"), input->HasThumbSensor() && input->IsThumbTouched());
+
+	// Without a button sensor, a face button counts as touched while pressed, and pressing it, like touching it, takes
+	// the thumb off the thumbstick.
+	setSensorModes(EMode::Detect, EMode::Detect, EMode::Detect);
+	input->HandleInput(keys.Button1, true, 1.0f);
+	TestTrue(TEXT("Button pressed: button touch"), input->IsButton1Touched() && !input->HasButtonSensor());
+	TestFalse(TEXT("Button pressed: thumb off the thumbstick"), input->IsThumbTouched());
+	input->HandleInput(keys.Button1, false, 0.0f);
+	TestFalse(TEXT("Button released: no button touch"), input->IsButton1Touched());
+
+	// An unsupported button sensor's touches are ignored, so presses still make them up.
+	setSensorModes(EMode::Detect, EMode::Detect, EMode::Unsupported);
+	input->HandleInput(keys.Button2Touch, true, 1.0f);
+	TestFalse(TEXT("Unsupported button sensor ignored"), input->IsButton2Touched() || input->HasButtonSensor());
+	TestTrue(TEXT("An ignored button touch leaves the thumb"), input->IsThumbTouched());
+	input->HandleInput(keys.Button2, true, 1.0f);
+	TestTrue(TEXT("Unsupported button sensor: pressing touches"), input->IsButton2Touched());
+	TestFalse(TEXT("Any button press takes the thumb off the thumbstick"), input->IsThumbTouched());
+	input->HandleInput(keys.Button2, false, 0.0f);
+
+	// A trusted button sensor reports its own touches; presses don't make any up.
+	setSensorModes(EMode::Detect, EMode::Detect, EMode::Supported);
+	input->HandleInput(keys.Button1, true, 1.0f);
+	TestFalse(TEXT("Supported button sensor: pressing alone doesn't touch"), input->IsButton1Touched());
+	input->HandleInput(keys.Button1, false, 0.0f);
+	input->HandleInput(keys.Button1Touch, true, 1.0f);
+	TestTrue(TEXT("Supported button sensor: its touch stands"), input->IsButton1Touched());
+
+	// An unsupported sensor's events are ignored, so its touches stay made up.
+	setSensorModes(EMode::Unsupported, EMode::Detect, EMode::Detect);
+	input->HandleInput(keys.TriggerTouch, false, 0.0f);
+	TestTrue(TEXT("Unsupported trigger sensor ignored"), input->IsTriggerTouched() && !input->HasTriggerSensor());
+
+	// A supported sensor is trusted from the start.
+	setSensorModes(EMode::Supported, EMode::Supported, EMode::Supported);
+	TestTrue(TEXT("Supported sensors trusted"), input->HasTriggerSensor() && input->HasThumbSensor() && input->HasButtonSensor());
+	input->HandleInput(keys.Button1Touch, true, 1.0f);
+
+	// Tracked hands have no sensors: touches end, and none are made up.
+	input->SetTrackedHand(true);
+	TestFalse(TEXT("Tracked hand: no touches"), input->IsTriggerTouched() || input->IsThumbTouched() || input->IsButton1Touched());
+	setSensorModes(EMode::Detect, EMode::Detect, EMode::Detect);
+	input->HandleInput(keys.ThumbstickY, true, 0.8f);
+	input->HandleInput(keys.Button2, true, 1.0f);
+	TestFalse(TEXT("Tracked hand: no made-up touch"), input->IsThumbTouched() || input->IsButton2Touched());
+	input->HandleInput(keys.Button2, false, 0.0f);
+	input->SetTrackedHand(false);
+	TestTrue(TEXT("Back to a controller: fingers assumed on the sensors"), input->IsTriggerTouched() && input->IsThumbTouched());
 
 	return true;
 }

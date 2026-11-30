@@ -16,7 +16,18 @@ DrsInput only works fully when the host project's config uses its classes. These
 - **The module registers the keys at startup,** from `StartupModule` (`Drs::Input::RegisterMotionControllerKeys`). It loads in the `PreDefault` phase so the keys exist before any asset that maps them loads. Don't move it to a later phase.
 - **Key names are serialised into assets.** Every mapping context that maps one of these keys stores its `FName`. Renaming a key breaks those assets, so treat the names like a file format.
 - **An action's `ActionID` must equal its key name.** The input component finds an action by ID, and the key it forwards has the same name. The actions and the global mapping context are in `Content/MotionController/`. Change a key name and its assets together.
-- Platform-specific behaviour (controller capabilities, hand tracking, emulated inputs) doesn't belong here. Derive from `UDrsMotionControllerInputComponent` in a higher layer and override `ShouldForwardKey`.
+- Platform-specific behaviour (controller capabilities, hand tracking, emulated inputs) doesn't belong here. A higher layer tells `UDrsMotionControllerInputComponent` about the controller through its setters. The exception is touch handling, which the component does itself (ported from CoreXr's motion controller input):
+  - **Sensor modes.** A higher layer sets the touch sensors' modes for each new controller with `SetTriggerSensorMode`, `SetThumbSensorMode` and `SetButtonSensorMode` (the face buttons 1 and 2) (`EDrsMotionControllerSensorMode`), and tells the component about tracked hands with `SetTrackedHand`. DrsXrGame's XR manager does both, taking the modes from the motion controller config.
+  - **Detect** trusts a sensor once it reports, **Supported** trusts it from the start, and **Unsupported** ignores it.
+  - **Without a trusted sensor:**
+    - moving the trigger, or moving or pressing the thumbstick, counts as touching it;
+    - the trigger touch ends when the trigger returns to rest;
+    - the thumb touch ends when a face button is touched or pressed, or the menu button is pressed. A press counts whatever the button sensor mode;
+    - a face button counts as touched while it is pressed.
+  - A trigger lift that arrives while the trigger is still pressed waits for the release.
+  - A thumb sensor that still reports a touch while the thumb is on a button, with the thumbstick at rest for a second, is treated as stuck. The component then makes up thumbstick touches until the sensor reports again.
+  - After a new controller, the fingers are taken to rest on the trigger and thumbstick sensors, so that the first real lift registers. No face button is taken to be touched.
+  - The touch keys are only ever forwarded through this touch state. `IsTriggerTouched`, `IsThumbTouched`, `IsButton1Touched` and `IsButton2Touched` report it, and `Drs.Input.TouchSensors` tests it.
 
 ## Conventions
 
