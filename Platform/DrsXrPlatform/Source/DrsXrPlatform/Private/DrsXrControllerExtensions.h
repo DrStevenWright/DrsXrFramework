@@ -15,17 +15,12 @@ class IMotionController;
 namespace Drs::XrPlatform
 {
 	/**
-	 * The state of the hands and controllers, tracked through OpenXR: each hand's controller mode (FXrControllerMonitor),
-	 * hand-tracking availability, and the aim pose of tracked hands. It also uses the OpenXR extensions for tracked hands
-	 * that the engine doesn't, each only where the runtime enables it, whoever provides it:
-	 * - XR_EXT_hand_interaction: bindings for its interaction profile, so that the runtime reports the profile while
-	 *   hands are tracked (it only reports profiles the app suggested bindings for), and the monitor sees tracked-hand
-	 *   mode.
-	 * - XR_FB_hand_tracking_aim: the runtime's stabilised aim pose for tracked hands, read through hand trackers of its
-	 *   own, since the engine's can't carry the aim state.
-	 * - XR_META_simultaneous_hands_and_controllers: one hand on a controller while the other is tracked.
-	 * Owned by FXrDeviceExtensions, and registered as an OpenXR extension plugin of its own. Local-only: holds no
-	 * replicated state.
+	 * The state of the hands and controllers as tracked through OpenXR including each hand's controller mode.
+	 * Owned by FDrsXrPlatformModule and registered as an OpenXR extension plugin.
+	 * Supported OpenXR extensions:
+	 * - XR_EXT_hand_interaction: bindings for tracked-hand interaction profile.
+	 * - XR_FB_hand_tracking_aim: the runtime's stabilised aim pose for tracked hands.
+	 * - XR_META_simultaneous_hands_and_controllers: allows one hand to use a controller while the other is tracked.
 	 */
 	class FXrControllerExtensions : public IOpenXRExtensionPlugin, public FTickableGameObject, public IXrControllerSource
 	{

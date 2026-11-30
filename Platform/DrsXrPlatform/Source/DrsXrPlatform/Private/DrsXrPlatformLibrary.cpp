@@ -54,12 +54,13 @@ namespace
 		return deviceExtensions ? function(*deviceExtensions) : defaultValue;
 	}
 
-	/** Calls a hands-and-controllers method, or returns the default where there is no device state (servers, commandlets). */
+	/** Calls a hands-and-controllers method, or returns the default where there is no controller state (servers, commandlets). */
 	template <typename FunctionType, typename ResultType>
 	ResultType QueryControllerExtensions(FunctionType&& function, ResultType defaultValue)
 	{
-		FXrDeviceExtensions* deviceExtensions = GetDeviceExtensions();
-		return deviceExtensions ? function(deviceExtensions->GetControllerExtensions()) : defaultValue;
+		const FDrsXrPlatformModule* module = FDrsXrPlatformModule::Get();
+		FXrControllerExtensions* controllerExtensions = module ? module->GetControllerExtensions() : nullptr;
+		return controllerExtensions ? function(*controllerExtensions) : defaultValue;
 	}
 
 	void SetConsoleVariable(const TCHAR* name, int32 value)

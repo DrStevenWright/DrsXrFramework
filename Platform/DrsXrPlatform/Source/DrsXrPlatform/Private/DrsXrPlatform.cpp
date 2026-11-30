@@ -3,6 +3,7 @@
 #include "DrsXrPlatform/DrsXrPlatform.h"
 
 #include "DrsBase/DrsLog.h"
+#include "DrsXrControllerExtensions.h"
 #include "DrsXrDeviceExtensions.h"
 #include "DrsXrPlatform/DrsXrDelegates.h"
 #include "DrsXrPlatform/DrsXrMode.h"
@@ -16,6 +17,7 @@
 #include "Editor.h"
 #endif
 
+using Drs::XrPlatform::FXrControllerExtensions;
 using Drs::XrPlatform::FXrDelegates;
 using Drs::XrPlatform::FXrDeviceExtensions;
 
@@ -43,10 +45,11 @@ namespace
 void FDrsXrPlatformModule::StartupModule()
 {
 #if !UE_SERVER
-	// Created before the XR tracking system, so that it (and the extensions it owns) register with OpenXRHMD as
-	// extension plugins.
+	// Created before the XR tracking system, so that they register with OpenXRHMD as extension plugins. OpenXR calls
+	// them in the order they register.
 	if (!IsRunningDedicatedServer() && !IsRunningCommandlet())
 	{
+		ControllerExtensions = MakeShared<FXrControllerExtensions>();
 		DeviceExtensions = MakeShared<FXrDeviceExtensions>();
 	}
 #endif
@@ -71,6 +74,7 @@ void FDrsXrPlatformModule::ShutdownModule()
 	FEditorDelegates::EndPIE.RemoveAll(this);
 #endif
 	DeviceExtensions.Reset();
+	ControllerExtensions.Reset();
 }
 
 void FDrsXrPlatformModule::OnPostEngineInit()
