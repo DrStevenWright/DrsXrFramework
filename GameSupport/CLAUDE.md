@@ -10,6 +10,6 @@ Reusable gameplay building blocks: components and world subsystems that a game a
 
 **Doesn't belong here:** code that wires several features together, or game classes such as pawns and game modes. That goes in `Game/DrsCore`.
 
-- **Plugins here may depend on each other**, so list every plugin you use in your `.uplugin`. Depend on a plugin when yours genuinely builds on it. If two features only need to react to each other, connect them in `DrsCore` instead of adding a dependency; that keeps this layer from becoming a tangle.
-- Shared XR types that several features need go in `DrsXrGame`. Types that every layer needs, such as the hand enums `EDrsHand` and `EDrsHandMask`, live in `DrsBase`.
+- **Plugins here may depend on each other**; list every plugin you use in your `.uplugin`. Depend on a plugin only when yours genuinely builds on it. If two features only react to each other, connect them in `DrsCore` instead, so this layer doesn't become a tangle.
+- XR types several features share go in `DrsXrGame`; types every layer needs, such as the hand enums, live in `DrsBase`.
 - World subsystems override `DoesSupportWorldType` to choose which world types they run in.
