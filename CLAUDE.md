@@ -10,7 +10,7 @@ DrsFramework is an XR framework for Unreal Engine 5.8, built as a set of layered
 
 The framework must not depend on any host project or on the host's dev-only plugins (`Plugins/Dev/` in DrsTestProject, e.g. MCP tooling).
 
-**No vendor plugins in this repo.** Vendor XR plugins (such as the private MetaXR fork) live in host projects, which enable them. The framework calls OpenXR directly and never links a vendor plugin; the XR arbiter starts an integrated vendor plugin's modules only when they fit the device (see `Platform/DrsXrPlatform/CLAUDE.md`).
+**No vendor plugins in this repo.** Vendor XR plugins (such as the private MetaXR fork) live in host projects, which enable them. Vendor plugins may be absent, so the framework calls OpenXR directly and never links a vendor plugin or lists one in a `.uplugin`; the XR arbiter starts an integrated vendor plugin's modules only when they fit the device (see `Platform/DrsXrPlatform/CLAUDE.md`).
 
 ## Commands
 
@@ -40,15 +40,9 @@ Run the tests through the host project. They are UE Automation tests named `Drs.
 UnrealEditor-Cmd.exe <host>.uproject -ExecCmds="Automation RunTests Drs; Quit" -unattended -nullrhi -nosplash
 ```
 
-Check which desktop OpenXR runtime DRS selects on this machine (from the host project's root, after building the Editor target; no headset needed). It starts the project with `-game`, prints the DRS XR log lines and closes it; with `-Expect` it exits 1 on a different selection. See `Platform/DrsXrPlatform/CLAUDE.md` for what to expect:
+In the editor: Tools > Session Frontend > Automation, filter on `Drs`.
 
-```
-powershell -ExecutionPolicy Bypass -File Plugins/DrsFramework/Tools/CheckXrRuntime.ps1 -Expect SteamVR
-```
-
-## Tests
-
-Follow [`Docs/Testing.md`](Docs/Testing.md) for what to test, simple tests versus specs, and keeping tests fast. In short: test decisions and contracts, not wiring, and put hard-to-test logic behind a seam. Tests use `IMPLEMENT_SIMPLE_AUTOMATION_TEST`, or an Automation Spec (`BEGIN_DEFINE_SPEC`) for many independent scenarios, with `EditorContext | ProductFilter`, inside `#if WITH_DEV_AUTOMATION_TESTS`, named `Drs.<Plugin>.<Area>`. They live in a `DeveloperTool` module whose name ends in `Tests`, inside the plugin they test; `Base/DrsBase/Source/DrsBaseTests` is the example to follow. Tests that need a world, PIE or a device are opt-in.
+`Tools/CheckXrRuntime.ps1` checks which desktop OpenXR runtime DRS selects; see `Platform/DrsXrPlatform/CLAUDE.md`.
 
 ## Layers
 
@@ -56,11 +50,11 @@ From lowest to highest. A module may depend only on lower layers. `Tools/CheckLa
 
 | Layer | Folder | Contents |
 |---|---|---|
-| Base | `Base/` | `DrsBase`: logging (`LogDrs`, `DRS_LOG`), framework version (`DrsVersion.h`), object, enum, access badge, votable state and delegate helpers, and the hand enums `EDrsHand` and `EDrsHandMask`; `DrsBaseTests` |
-| Common | `Common/` | Plugins that need only the engine and `DrsBase` and don't depend on each other, such as `DrsUtilities` (modules `DrsMathUtils`, `DrsGraphicsUtils` with the view fade) |
-| Platform | `Platform/` | `DrsXrPlatform`: XR platform API over OpenXR (`UDrsXrPlatformLibrary`), the XR arbiter (`DrsXrArbiter`, which selects the desktop OpenXR runtime and the vendor plugin), OpenXR hand extensions and passthrough. |
-| GameSupport | `GameSupport/` | The fundamental game systems built on the layers below: `DrsXrGame` (tracked hand meshes), `DrsInteraction`, `DrsLocomotion`, `DrsSpawning` (empty for now). Plugins here may depend on each other, as long as the graph is acyclic. |
-| Game | `Game/` | `DrsCore`: game classes (GameMode/State, PlayerController/State, Pawn, GameInstance) and the place where otherwise independent GameSupport plugins talk to each other |
+| Base | `Base/` | `DrsBase`: logging, the framework version, generic helpers and the hand enums |
+| Common | `Common/` | `DrsInput` (Enhanced Input wrapper) and `DrsUtilities` (maths and graphics helpers): plugins that need only the engine and `DrsBase` |
+| Platform | `Platform/` | `DrsXrPlatform`: the XR platform API over OpenXR, the XR arbiter and passthrough |
+| GameSupport | `GameSupport/` | `DrsXrGame`, `DrsInteraction`, `DrsLocomotion`, `DrsSpawning`: game systems built on the layers below |
+| Game | `Game/` | `DrsCore`: the game classes, and the place where otherwise independent GameSupport plugins talk to each other |
 
 The checker also enforces these rules:
 - Same-layer dependencies follow the layer's `SameLayer` policy: `Plugin` (the default) allows them between modules of the same plugin, `Any` allows any (GameSupport, whose features build on each other), and `None` allows none. Common uses `Plugin`, so its modules may depend on each other within a plugin, but its plugins can't depend on each other. Anything else must be listed in `AllowedSameLayer` (format `"A -> B"`); an entry the policy already allows is an error. The module graph and the plugin graph (`.uplugin` dependencies plus cross-plugin module dependencies) must both have no cycles.
@@ -81,5 +75,10 @@ The guidance is split by folder. This file covers the whole framework. Each laye
 
 ## Conventions
 
-- **Code style:** follow [`Docs/CodingConventions.md`](Docs/CodingConventions.md), which covers naming, the file header, and logging. In short: Epic's standard with the `Drs` prefix, except that arguments and locals are camelCase with no `b`, and every code file starts with the MIT copyright line.
-- **Git:** follow [`Docs/GitWorkflow.md`](Docs/GitWorkflow.md) for branch names, commit subjects, scopes, PR titles and descriptions, squash merging, and updating host projects. In short: Conventional Commits everywhere (`feat(core): summary`); no breaking-change markers while the major version is 0; and a host's submodule pointer moves only after the framework PR merges, to the squash commit on `main`.
+The shared conventions live in [DevConventions](https://github.com/DrStevenWright/DevConventions), included as a submodule at `Docs/Conventions/`. The `Docs/` files add only what is specific to this framework, and [`Branding.json`](Branding.json) sets the brand values the conventions refer to.
+
+- **Code style:** follow [`Docs/Conventions/UnrealCpp.md`](Docs/Conventions/UnrealCpp.md) and [`Docs/CodingConventions.md`](Docs/CodingConventions.md). In short: Epic's standard with the `Drs` prefix, except that arguments and locals are camelCase with no `b`, and every code file starts with the MIT copyright line.
+- **Git:** follow [`Docs/GitWorkflow.md`](Docs/GitWorkflow.md), which builds on [`Docs/Conventions/GitWorkflow.md`](Docs/Conventions/GitWorkflow.md), for branch names, commit subjects, scopes, PR titles and descriptions, squash merging, and updating host projects. In short: Conventional Commits everywhere (`feat(core): summary`); no breaking-change markers while the major version is 0; no AI attribution in commits or PRs; and a host's submodule pointer moves only after the framework PR merges, to the squash commit on `main`.
+- **Tests:** follow [`Docs/Conventions/UnrealTesting.md`](Docs/Conventions/UnrealTesting.md) and [`Docs/Testing.md`](Docs/Testing.md). In short: test decisions and contracts, not wiring, and put hard-to-test logic behind a seam. Tests use `IMPLEMENT_SIMPLE_AUTOMATION_TEST`, or an Automation Spec (`BEGIN_DEFINE_SPEC`) for many independent scenarios, with `EditorContext | ProductFilter`, inside `#if WITH_DEV_AUTOMATION_TESTS`, named `Drs.<Plugin>.<Area>`. They live in a `DeveloperTool` module whose name ends in `Tests`, inside the plugin they test; `Base/DrsBase/Source/DrsBaseTests` is the example to follow. Tests that need a world, PIE or a device are opt-in.
+- **New conventions** go in DevConventions unless they name something only this repo has; see "Where a new rule goes" in [`Docs/Conventions/README.md`](Docs/Conventions/README.md). Ask when unsure.
+- **Hands are `EDrsHand` and `EDrsHandMask`** from `DrsBase`, never `EControllerHand`. Use `EDrsHand` where a value must be one hand, and the mask where it selects which hand(s) something applies to. The engine's `AnyHand` converts to `Both`. `EControllerHand` appears only at the engine calls that need it, converted there with `Drs::ToControllerHand`.

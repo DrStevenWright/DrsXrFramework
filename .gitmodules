@@ -1,0 +1,4 @@
+[submodule "Docs/Conventions"]
+	path = Docs/Conventions
+	url = https://github.com/DrStevenWright/DevConventions.git
+	branch = main

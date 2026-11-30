@@ -6,7 +6,6 @@ Code for one area each, such as maths, graphics or input. Modules here may depen
 
 **Doesn't belong here:** code that needs XR or platform APIs, or that builds on other framework layers. Put it in `Platform/` or `GameSupport/`.
 
-- **Common plugins are independent of each other.** Common uses the default `"SameLayer": "Plugin"`, so the checker rejects a dependency from one Common plugin on another, such as input on haptics. Modules inside one plugin may depend on each other, such as `DrsGraphicsUtils` on `DrsMathUtils`, as long as the module graph stays acyclic. If two Common plugins need each other, merge them or move the shared part down to Base.
+- **Common plugins are independent of each other.** The checker rejects a dependency from one Common plugin on another, such as input on haptics. Modules inside one plugin may depend on each other, such as `DrsGraphicsUtils` on `DrsMathUtils`. If two Common plugins need each other, merge them or move the shared part down to Base.
 - **`DrsInput` has content** (`CanContainContent` is true), and it is the only Common plugin that does. See its own CLAUDE.md for the content and the project settings it needs.
 - Add a new area as a new module inside `DrsUtilities` (list it in `DrsUtilities.uplugin`), not as a new plugin, unless it needs its own engine plugin dependencies.
-- Put new functions in a nested namespace named after the area: `Drs::Math`, `Drs::Graphics`.

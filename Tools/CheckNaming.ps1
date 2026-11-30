@@ -9,7 +9,7 @@
       - ClassGroup = (Drs)
       - a settings class that returns or sets a category other than DRS (GetCategoryName, CategoryName)
       - a .uplugin FriendlyName, Description or Category that says Drs
-    Identifiers, repo URLs and comments are not checked. See "Spelling of DRS" in Docs/CodingConventions.md.
+    Identifiers, repo URLs and comments are not checked. See "Spelling of the brand" in Docs/Conventions/UnrealCpp.md.
     Works with Windows PowerShell 5.1 and PowerShell 7.
 
 .EXAMPLE
