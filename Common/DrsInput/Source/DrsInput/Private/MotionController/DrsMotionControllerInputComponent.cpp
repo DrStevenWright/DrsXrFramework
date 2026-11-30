@@ -2,8 +2,13 @@
 
 #include "DrsInput/MotionController/DrsMotionControllerInputComponent.h"
 
+#include "DrsBase/DrsLog.h"
 #include "DrsInput/DrsEnhancedInputComponent.h"
+#include "DrsInput/DrsInputLog.h"
 #include "DrsInput/DrsInputMappingContext.h"
+#include "Engine/LocalPlayer.h"
+#include "Engine/World.h"
+#include "EnhancedInputSubsystems.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "InputActionValue.h"
@@ -13,25 +18,45 @@
 using Drs::Input::FMotionControllerHandKeys;
 using Drs::Input::FMotionInputKey;
 
+namespace
+{
+	// A thumb sensor that still reports a touch once the thumbstick has rested this long, when the thumb must have moved
+	// to the buttons, is suspected stuck. It is treated as broken if it still does so after the confirmation time.
+	constexpr float ThumbSensorFaultIdleTime = 1.0f;
+	constexpr float ThumbSensorFaultConfirmTime = 0.2f;
+}
+
+UDrsMotionControllerInputComponent::UDrsMotionControllerInputComponent()
+{
+	// Ticks only while a stuck thumb sensor is suspected.
+	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.bStartWithTickEnabled = false;
+}
+
 void UDrsMotionControllerInputComponent::EndPlay(const EEndPlayReason::Type endPlayReason)
 {
 	ReleaseAllForwardedKeys();
 	Super::EndPlay(endPlayReason);
 }
 
-void UDrsMotionControllerInputComponent::SetHand(EDrsHand hand)
+void UDrsMotionControllerInputComponent::TickComponent(float deltaTime, ELevelTick tickType, FActorComponentTickFunction* thisTickFunction)
 {
-	Hand = hand;
+	Super::TickComponent(deltaTime, tickType, thisTickFunction);
+
+	if (ThumbSensorCheckTime >= 0.0 && GetTime() >= ThumbSensorCheckTime)
+	{
+		ConfirmThumbSensorFault();
+	}
 }
 
-APlayerController* UDrsMotionControllerInputComponent::GetPlayerController() const
-{
-	const APawn* pawn = Cast<APawn>(GetOwner());
-	return pawn ? Cast<APlayerController>(pawn->GetController()) : nullptr;
-}
+//----------------------------------------------------------------------------------------------------------------------
+// Input binding
+//----------------------------------------------------------------------------------------------------------------------
 
 void UDrsMotionControllerInputComponent::AddInputBindings(UDrsEnhancedInputComponent* inputComponent, const UDrsInputMappingContext* context)
 {
+	// Binds to the motion controller actions (found by action ID) in the given context.
+	// Any forwarded input that is no longer wanted is released in response to RemoveInputBindings or EndPlay.
 	if (bInputBindingsAdded || !context || !ensure(inputComponent))
 	{
 		return;
@@ -89,27 +114,155 @@ void UDrsMotionControllerInputComponent::BindAxis(UDrsEnhancedInputComponent* in
 
 void UDrsMotionControllerInputComponent::OnButtonStarted(const FMotionInputKey* key)
 {
-	ForwardKeyPressed(*key, 1.0f);
+	HandleInput(*key, true, 1.0f);
 }
 
 void UDrsMotionControllerInputComponent::OnInputEnded(const FMotionInputKey* key)
 {
-	ForwardKeyReleased(*key);
+	HandleInput(*key, false, 0.0f);
 }
 
 void UDrsMotionControllerInputComponent::OnAxisTriggered(const FInputActionValue& value, const FMotionInputKey* key)
 {
-	ForwardKeyPressed(*key, value.Get<float>());
+	HandleInput(*key, true, value.Get<float>());
+}
+
+void UDrsMotionControllerInputComponent::HandleInput(const FMotionInputKey& key, bool isActive, float value)
+{
+	// Handle one event from the motion controller actions: a press or axis update (isActive true, with its value),
+	// or an end. The input bindings call this, and tests can too.
+	const FMotionControllerHandKeys& keys = Drs::Input::GetMotionControllerKeysForHand(Hand);
+	const FKey& inputKey = key.InputKey;
+
+	// The touch sensors are forwarded through the touch state, never directly.
+	if (inputKey == keys.TriggerTouch.InputKey)
+	{
+		HandleTriggerTouch(isActive);
+		return;
+	}
+
+	if (inputKey == keys.ThumbTouch.InputKey)
+	{
+		HandleThumbTouch(isActive);
+		return;
+	}
+
+	if (inputKey == keys.Button1Touch.InputKey)
+	{
+		HandleButtonTouch(0, isActive);
+		return;
+	}
+	
+	if (inputKey == keys.Button2Touch.InputKey)
+	{
+		HandleButtonTouch(1, isActive);
+		return;
+	}
+
+	if (inputKey == keys.TriggerAxis.InputKey)
+	{
+		if (isActive && value > 0.0f)
+		{
+			// A touch always comes before any trigger movement.
+			SetTriggerTouched(true);
+			TriggerAxisValue = value;
+			ForwardKeyPressed(key, value);
+		}
+		else if (!isActive)
+		{
+			TriggerAxisValue = 0.0f;
+			ForwardKeyReleased(key);
+
+			// A lift that came while the trigger was pressed applies now.
+			// (Without a sensor, the trigger at rest ends the touch.)
+			if (bIsTriggerLiftPending || (!bHasTriggerSensor && !bIsTriggerDown))
+			{
+				SetTriggerTouched(false);
+			}
+		}
+
+		return;
+	}
+
+	if (inputKey == keys.Trigger.InputKey)
+	{
+		bIsTriggerDown = isActive;
+		if (isActive)
+		{
+			ForwardKeyPressed(key, value);
+		}
+		else
+		{
+			ForwardKeyReleased(key);
+			if (!bHasTriggerSensor && TriggerAxisValue == 0.0f)
+			{
+				SetTriggerTouched(false);
+			}
+		}
+
+		return;
+	}
+
+	if (inputKey == keys.ThumbstickX.InputKey || inputKey == keys.ThumbstickY.InputKey)
+	{
+		double& axis = (inputKey == keys.ThumbstickX.InputKey) ? ThumbstickValue.X : ThumbstickValue.Y;
+		axis = isActive ? value : 0.0f;
+		if (axis != 0.0)
+		{
+			// Without a working sensor, moving the thumbstick counts as touching it.
+			ThumbstickActiveTime = GetTime();
+			SimulateThumbTouch(true);
+			ForwardKeyPressed(key, value);
+		}
+		else
+		{
+			ForwardKeyReleased(key);
+		}
+
+		return;
+	}
+
+	if (inputKey == keys.Thumb.InputKey && isActive)
+	{
+		// Without a working sensor, pressing the thumbstick counts as touching it.
+		SimulateThumbTouch(true);
+	}
+	else if (isActive && (inputKey == keys.Button1.InputKey || inputKey == keys.Button2.InputKey || inputKey == keys.Menu.InputKey))
+	{
+		// Whatever the button sensors report, a pressed button means the thumb is there.
+		OnThumbLeftThumbstick();
+	}
+	
+	if (inputKey == keys.Button1.InputKey || inputKey == keys.Button2.InputKey)
+	{
+		// Without a trusted button sensor, a face button counts as touched while it is pressed: touched before the press,
+		// and released after it.
+		const int32 buttonIndex = (inputKey == keys.Button1.InputKey) ? 0 : 1;
+		const bool isSimulatedTouch = !bHasButtonSensor && !bIsTrackedHand;
+
+		if (isActive)
+		{
+			if (isSimulatedTouch)
+			{
+				SetButtonTouched(buttonIndex, true);
+			}
+
+			ForwardKeyPressed(key, value);
+		}
+		else
+		{
+			ForwardKeyReleased(key);
+
+			if (isSimulatedTouch)
+			{
+				SetButtonTouched(buttonIndex, false);
+			}
+		}
+	}
 }
 
 void UDrsMotionControllerInputComponent::ForwardKeyPressed(const FMotionInputKey& key, float value)
 {
-	if (!ShouldForwardKey(key, value))
-	{
-		ForwardKeyReleased(key); // Make sure that filtering out an input never leaves its key stuck down.
-		return;
-	}
-
 	if (APlayerController* playerController = GetPlayerController())
 	{
 		playerController->InputKey(FInputKeyEventArgs::CreateSimulated(key.InputKey, IE_Pressed, value));
@@ -130,6 +283,13 @@ void UDrsMotionControllerInputComponent::ForwardKeyReleased(const FMotionInputKe
 
 void UDrsMotionControllerInputComponent::ReleaseAllForwardedKeys()
 {
+	// The touch state follows the forwarded keys.
+	bIsTriggerTouched = false;
+	bIsThumbTouched = false;
+	bIsButtonTouched[0] = false;
+	bIsButtonTouched[1] = false;
+	bIsTriggerLiftPending = false;
+
 	if (ForwardedKeys.IsEmpty())
 	{
 		return;
@@ -145,3 +305,239 @@ void UDrsMotionControllerInputComponent::ReleaseAllForwardedKeys()
 
 	ForwardedKeys.Reset();
 }
+
+void UDrsMotionControllerInputComponent::RebuildMappingsForAssumedTouch()
+{
+	// Apply any pending mapping changes, before a touch is assumed.
+	// (Enhanced Input ignores a key that is already down when a mapping is created, until it is released, which would
+	// swallow the first real lift.)
+	const APlayerController* playerController = GetPlayerController();
+	if (UEnhancedInputLocalPlayerSubsystem* subsystem = playerController ? ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(playerController->GetLocalPlayer()) : nullptr)
+	{
+		FModifyContextOptions options;
+		options.bForceImmediately = true;
+		subsystem->RequestRebuildControlMappings(options);
+	}
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+// Accessors
+//----------------------------------------------------------------------------------------------------------------------
+
+void UDrsMotionControllerInputComponent::SetTrackedHand(bool isTrackedHand)
+{
+	if (isTrackedHand == bIsTrackedHand)
+	{
+		return;
+	}
+
+	bIsTrackedHand = isTrackedHand;
+	if (isTrackedHand)
+	{
+		bIsTriggerLiftPending = false;
+		SetTriggerTouched(false);
+		SetThumbTouched(false);
+		SetButtonTouched(0, false);
+		SetButtonTouched(1, false);
+	}
+	else
+	{
+		// For controllers, by default, the fingers are taken to rest on the trigger and thumbstick.
+		RebuildMappingsForAssumedTouch();
+		SetTriggerTouched(true);
+		SetThumbTouched(true);
+	}
+}
+
+APlayerController* UDrsMotionControllerInputComponent::GetPlayerController() const
+{
+	const APawn* pawn = Cast<APawn>(GetOwner());
+	return pawn ? Cast<APlayerController>(pawn->GetController()) : nullptr;
+}
+
+double UDrsMotionControllerInputComponent::GetTime() const
+{
+	const UWorld* world = GetWorld();
+	return world ? world->GetRealTimeSeconds() : FPlatformTime::Seconds();
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+// Sensors
+//----------------------------------------------------------------------------------------------------------------------
+
+void UDrsMotionControllerInputComponent::SetTriggerSensorMode(EDrsMotionControllerSensorMode mode)
+{
+	// Reset existing trigger sensor state and by default assume the finger to be resting on it.
+	TriggerSensorMode = mode;
+	bHasTriggerSensor = (mode == EDrsMotionControllerSensorMode::Supported);
+	bIsTriggerLiftPending = false;
+
+	if (!bIsTrackedHand)
+	{
+		RebuildMappingsForAssumedTouch();
+		SetTriggerTouched(true);
+	}
+}
+
+void UDrsMotionControllerInputComponent::SetThumbSensorMode(EDrsMotionControllerSensorMode mode)
+{
+	// Reset existing thumb sensor state and by default assume the finger to be resting on it.
+	ThumbSensorMode = mode;
+	bHasThumbSensor = (mode == EDrsMotionControllerSensorMode::Supported);
+	ThumbSensorCheckTime = -1.0;
+	SetComponentTickEnabled(false);
+
+	if (!bIsTrackedHand)
+	{
+		RebuildMappingsForAssumedTouch();
+		SetThumbTouched(true);
+	}
+}
+
+void UDrsMotionControllerInputComponent::SetButtonSensorMode(EDrsMotionControllerSensorMode mode)
+{
+	// Reset existing button sensor state and by default assume the finger to be resting on it.
+	ButtonSensorMode = mode;
+	bHasButtonSensor = (mode == EDrsMotionControllerSensorMode::Supported);
+	SetButtonTouched(0, false);
+	SetButtonTouched(1, false);
+}
+
+void UDrsMotionControllerInputComponent::HandleTriggerTouch(bool isTouched)
+{
+	if (TriggerSensorMode == EDrsMotionControllerSensorMode::Unsupported || bIsTrackedHand)
+	{
+		return;
+	}
+
+	bHasTriggerSensor = true;
+	if (isTouched)
+	{
+		SetTriggerTouched(true);
+	}
+	else if (bIsTriggerTouched && TriggerAxisValue > 0.0f)
+	{
+		DRS_LOG(LogDrsInput, Verbose, "The trigger sensor lifted while the trigger was still pressed (%.2f), so the lift waits for the release.", TriggerAxisValue);
+		bIsTriggerLiftPending = true;
+	}
+	else
+	{
+		SetTriggerTouched(false);
+	}
+}
+
+void UDrsMotionControllerInputComponent::HandleThumbTouch(bool isTouched)
+{
+	if (ThumbSensorMode == EDrsMotionControllerSensorMode::Unsupported || bIsTrackedHand)
+	{
+		return;
+	}
+
+	bHasThumbSensor = true;
+	ThumbSensorCheckTime = -1.0;
+	SetComponentTickEnabled(false);
+	SetThumbTouched(isTouched);
+}
+
+void UDrsMotionControllerInputComponent::HandleButtonTouch(int32 buttonIndex, bool isTouched)
+{
+	if (ButtonSensorMode == EDrsMotionControllerSensorMode::Unsupported || bIsTrackedHand)
+	{
+		return;
+	}
+
+	bHasButtonSensor = true;
+	if (isTouched)
+	{
+		OnThumbLeftThumbstick();
+	}
+	SetButtonTouched(buttonIndex, isTouched);
+}
+
+void UDrsMotionControllerInputComponent::SetTriggerTouched(bool isTouched)
+{
+	bIsTriggerLiftPending = false;
+	if (isTouched == bIsTriggerTouched)
+	{
+		return;
+	}
+
+	bIsTriggerTouched = isTouched;
+	const FMotionInputKey& key = Drs::Input::GetMotionControllerKeysForHand(Hand).TriggerTouch;
+	isTouched ? ForwardKeyPressed(key, 1.0f) : ForwardKeyReleased(key);
+}
+
+void UDrsMotionControllerInputComponent::SetThumbTouched(bool isTouched)
+{
+	if (isTouched == bIsThumbTouched)
+	{
+		return;
+	}
+
+	bIsThumbTouched = isTouched;
+	const FMotionInputKey& key = Drs::Input::GetMotionControllerKeysForHand(Hand).ThumbTouch;
+	isTouched ? ForwardKeyPressed(key, 1.0f) : ForwardKeyReleased(key);
+}
+
+void UDrsMotionControllerInputComponent::SetButtonTouched(int32 buttonIndex, bool isTouched)
+{
+	if (isTouched == bIsButtonTouched[buttonIndex])
+	{
+		return;
+	}
+
+	bIsButtonTouched[buttonIndex] = isTouched;
+	const FMotionControllerHandKeys& keys = Drs::Input::GetMotionControllerKeysForHand(Hand);
+	const FMotionInputKey& key = (buttonIndex == 0) ? keys.Button1Touch : keys.Button2Touch;
+	isTouched ? ForwardKeyPressed(key, 1.0f) : ForwardKeyReleased(key);
+}
+
+void UDrsMotionControllerInputComponent::OnThumbLeftThumbstick()
+{
+	// Called when we know the thumb must have left the thumbstick (because it is interacting with something else).
+	CheckThumbSensor();
+	SimulateThumbTouch(false);
+}
+
+void UDrsMotionControllerInputComponent::SimulateThumbTouch(bool isTouched)
+{
+	// Without a working thumb sensor, simulates a thumb touch event based on what we know of the thumb's movements.
+	if (!bHasThumbSensor && !bIsTrackedHand)
+	{
+		SetThumbTouched(isTouched);
+	}
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+// Fault handling
+//----------------------------------------------------------------------------------------------------------------------
+
+void UDrsMotionControllerInputComponent::CheckThumbSensor()
+{
+	// Called when the thumb must have left the thumbstick. A sensor that still reports a touch may be stuck.
+	if (bHasThumbSensor && bIsThumbTouched && ThumbSensorCheckTime < 0.0 && GetThumbstickIdleTime() > ThumbSensorFaultIdleTime)
+	{
+		ThumbSensorCheckTime = GetTime() + ThumbSensorFaultConfirmTime;
+		SetComponentTickEnabled(true);
+	}
+}
+
+void UDrsMotionControllerInputComponent::ConfirmThumbSensorFault()
+{
+	ThumbSensorCheckTime = -1.0;
+	SetComponentTickEnabled(false);
+
+	if (bHasThumbSensor && bIsThumbTouched && GetThumbstickIdleTime() > ThumbSensorFaultIdleTime)
+	{
+		DRS_LOG(LogDrsInput, Warning, "The %s thumb sensor seems stuck, so thumbstick touches are made up from movement until it reports again.", (Hand == EDrsHand::Left) ? TEXT("left") : TEXT("right"));
+		bHasThumbSensor = false;
+		SetThumbTouched(false);
+	}
+}
+
+float UDrsMotionControllerInputComponent::GetThumbstickIdleTime() const
+{
+	return ThumbstickValue.IsZero() ? static_cast<float>(GetTime() - ThumbstickActiveTime) : 0.0f;
+}
+
+
