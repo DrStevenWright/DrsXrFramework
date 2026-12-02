@@ -30,7 +30,7 @@ public:
 	TArray<FDrsXrRuntime> Runtimes;
 
 	/**
-	 * The priority order in which the runtimes should be considered. the first runtime that is found to be installed
+	 * The priority order in which the runtimes should be considered. The first runtime that is found to be installed
 	 * and running on the PC will be selected. If none are selected, then the application will continue with whichever
 	 * OpenXR runtime is currently active (if any).
 	 */
