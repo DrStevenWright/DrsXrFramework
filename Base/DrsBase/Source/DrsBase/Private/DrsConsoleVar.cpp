@@ -7,12 +7,9 @@ namespace Drs
 	FHandConsoleVar::FHandConsoleVar(const TCHAR* name, EDrsHandMask defaultHands, const TCHAR* help, EConsoleVariableFlags flags)
 		: Variable(name, ToValueString(defaultHands), help, flags)
 	{
+		// From the variable rather than the default, in case it was set before it was registered.
+		Hands = FromValueString(Variable.GetValueOnGameThread());
 		Variable->OnChangedDelegate().AddRaw(this, &FHandConsoleVar::HandleChanged);
-	}
-
-	EDrsHandMask FHandConsoleVar::Get() const
-	{
-		return FromValueString(Variable.GetValueOnGameThread());
 	}
 
 	void FHandConsoleVar::Set(const EDrsHandMask hands)
@@ -61,8 +58,9 @@ namespace Drs
 		return EDrsHandMask::None;
 	}
 
-	void FHandConsoleVar::HandleChanged(IConsoleVariable*)
+	void FHandConsoleVar::HandleChanged(IConsoleVariable* variable)
 	{
-		Changed.Broadcast(Get());
+		Hands = FromValueString(variable->GetString());
+		Changed.Broadcast(Hands);
 	}
 }
