@@ -10,6 +10,10 @@ DrsFramework follows [`Conventions/UnrealCpp.md`](Conventions/UnrealCpp.md), wit
 
 - When a module is split into modules, the layer checker then covers the dependencies between them.
 
+## Enums
+
+- Convert an enum value to text with `Drs::EnumToString` (`DrsBase/DrsEnumToString.h`), such as `*Drs::EnumToString(Hand)` in a log, rather than writing out the names, as in `(Hand == EDrsHand::Left) ? TEXT("left") : TEXT("right")`.
+
 ## Logging
 
 - Log with `DRS_LOG(Category, Verbosity, "...", ...)`. It is `UE_LOG` that applies `TEXT()` to the format itself, so pass a plain string literal: `DRS_LOG(LogDrsCore, Log, "No HMD (%d)", value);`. It adds no prefix, so write messages that make sense on their own.
