@@ -71,53 +71,63 @@ public:
 	//---------------------------------------------
 	
 	/**
-	 * Sets whether the trigger's touch sensor can be trusted, for a new controller. Touches from an unsupported sensor
-	 * are ignored, and are made up from trigger movement instead. Until the controller sends a real touch, the finger is
-	 * taken to rest on the trigger.
+	 * Specifies whether the trigger touch sensor is known to exist or not exist, or else should be autodetected from
+	 * input events. Touch events from an unsupported sensor are ignored, and are instead simulated from movement of the
+	 * trigger button. Until the controller sends a real touch event, the finger is assumed to rest on the trigger.
 	 */
 	void SetTriggerSensorMode(EDrsMotionControllerSensorMode mode);
 
 	/**
-	 * Sets whether the thumbstick's touch sensor can be trusted, for a new controller. Touches from an unsupported
-	 * sensor are ignored, and are made up from thumbstick movement and presses instead. Until the controller sends a
-	 * real touch, the thumb is taken to rest on the thumbstick.
+	 * Specifies whether the thumbstick touch sensor is known to exist or not exist, or else should be autodetected from
+	 * input events. Touch events from an unsupported sensor are ignored, and are instead simulated from other thumbstick
+	 * inputs. Until the controller sends a real touch event, the thumb is assumed to rest on the thumbstick.
 	 */
 	void SetThumbSensorMode(EDrsMotionControllerSensorMode mode);
 
 	/**
-	 * Sets whether the face buttons' touch sensors (buttons 1 and 2, such as A and B or X and Y) can be trusted, for a
-	 * new controller. Touches from an unsupported sensor are ignored, and a button counts as touched while it is pressed.
+	 * Specifies whether the face buttons touch sensors are known to exist or not exist, or else should be autodetected
+	 * from input events. Touch events from an unsupported sensor are ignored, and are instead simulated from movement
+	 * of the face buttons.
 	 */
 	void SetButtonSensorMode(EDrsMotionControllerSensorMode mode);
 
-	/** Whether the trigger is touched, as forwarded: from the sensor, or made up without one. */
+	/** Whether the controller's trigger has trusted sensor input. */
+	bool HasTriggerSensor() const { return bHasTriggerSensor; }
+
+	/** Whether the controller's thumbstick has trusted sensor input. */
+	bool HasThumbSensor() const { return bHasThumbSensor; }
+
+	/** Whether the controller's face buttons have trusted sensor input. */
+	bool HasButtonSensor() const { return bHasButtonSensor; }
+	
+	//---------------------------------------------
+	// Input state
+	//---------------------------------------------
+	
+	/** The grip axis, from 0 (released) to 1 (fully squeezed). */
+	UFUNCTION(BlueprintPure, Category = "DRS|Input")
+	float GetGripAxis() const { return GripAxisValue; }
+
+	/** The trigger axis, from 0 (released) to 1 (fully pressed). */
+	UFUNCTION(BlueprintPure, Category = "DRS|Input")
+	float GetTriggerAxis() const { return TriggerAxisValue; }
+	
+	/** Whether the trigger is touched (either forwarded from the sensor or simulated based on other inputs). */
 	UFUNCTION(BlueprintPure, Category = "DRS|Input")
 	bool IsTriggerTouched() const { return bIsTriggerTouched; }
 
-	/** Whether the thumbstick is touched, as forwarded: from the sensor, or made up without one. */
+	/** Whether the thumbstick is touched (either forwarded from the sensor or simulated based on other inputs). */
 	UFUNCTION(BlueprintPure, Category = "DRS|Input")
 	bool IsThumbTouched() const { return bIsThumbTouched; }
 
-	/** Whether face button 1 (such as A or X) is touched, as forwarded: from the sensor, or made up without one. */
+	/** Whether face button 1 (such as A or X) is touched (either forwarded from the sensor or simulated based on other inputs). */
 	UFUNCTION(BlueprintPure, Category = "DRS|Input")
 	bool IsButton1Touched() const { return bIsButtonTouched[0]; }
 
-	/** Whether face button 2 (such as B or Y) is touched, as forwarded: from the sensor, or made up without one. */
+	/** Whether face button 2 (such as B or Y) is touched (either forwarded from the sensor or simulated based on other inputs). */
 	UFUNCTION(BlueprintPure, Category = "DRS|Input")
 	bool IsButton2Touched() const { return bIsButtonTouched[1]; }
-
-	/** Whether the trigger's touch sensor is trusted. */
-	UFUNCTION(BlueprintPure, Category = "DRS|Input")
-	bool HasTriggerSensor() const { return bHasTriggerSensor; }
-
-	/** Whether the thumbstick's touch sensor is trusted. */
-	UFUNCTION(BlueprintPure, Category = "DRS|Input")
-	bool HasThumbSensor() const { return bHasThumbSensor; }
-
-	/** Whether the face buttons' touch sensors are trusted. */
-	UFUNCTION(BlueprintPure, Category = "DRS|Input")
-	bool HasButtonSensor() const { return bHasButtonSensor; }
-
+	
 protected:
 	
 	//---------------------------------------------
@@ -199,6 +209,7 @@ private:
 	bool bIsTriggerLiftPending = false;
 	bool bIsTriggerDown = false;
 	float TriggerAxisValue = 0.0f;
+	float GripAxisValue = 0.0f;
 
 	// Thumbstick deflection, for how long the thumbstick has been at rest.
 	FVector2D ThumbstickValue = FVector2D::ZeroVector;
