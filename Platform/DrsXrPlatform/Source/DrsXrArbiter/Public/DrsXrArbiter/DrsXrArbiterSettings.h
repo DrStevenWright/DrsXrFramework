@@ -10,8 +10,8 @@
 #include "DrsXrArbiterSettings.generated.h"
 
 /**
- * Project settings for the XR arbiter's two independent choices: which OpenXR runtime it selects on Windows, and which
- * vendor XR plugin (such as MetaXR or PicoOpenXR) loads. Restart to apply changes.
+ * Project settings for the XR arbiter, covering selection of the OpenXR runtime (on Windows), and selection of a
+ * vendor-specific XR plugin (e.g. MetaXR or PicoOpenXR).
  */
 UCLASS(Config = DrsXrPlatform, DefaultConfig, DisplayName = "XR Arbiter")
 class DRSXRARBITER_API UDrsXrArbiterSettings : public UDeveloperSettings
@@ -25,29 +25,36 @@ public:
 		CategoryName = TEXT("DRS");
 	}
 
-	/** The OpenXR runtimes DRS knows how to find. */
+	/** The supported OpenXR runtimes, how to find them and how to identify them. */
 	UPROPERTY(Config, EditAnywhere, Category = "OpenXR Runtime", meta = (TitleProperty = "Name"))
 	TArray<FDrsXrRuntime> Runtimes;
 
 	/**
-	 * The runtimes to consider, by name, most preferred first. The first one that is installed and running is selected.
-	 * With none running, the system's active OpenXR runtime is used.
+	 * The priority order in which the runtimes should be considered. the first runtime that is found to be installed
+	 * and running on the PC will be selected. If none are selected, then the application will continue with whichever
+	 * OpenXR runtime is currently active (if any).
 	 */
 	UPROPERTY(Config, EditAnywhere, Category = "OpenXR Runtime")
 	TArray<FName> RuntimePriority;
 
 	/**
-	 * Forces the XR plugin for this project, whatever the hardware. Use it only where the hardware is known and fixed,
-	 * not for projects that run on devices from several vendors. None leaves the choice to the hardware.
+	 * Forces the selection of a specific XR plugin for this project, whatever the hardware. Use it only where the hardware
+	 * is known and fixed. Do not use for projects that run on devices from several vendors. None leaves the arbiter to
+	 * make the choice based on the current device.
 	 */
 	UPROPERTY(Config, EditAnywhere, Category = "Vendor Plugin", DisplayName = "Project Override", meta = (GetOptions = "GetXrPluginOptions"))
 	FName XrArbiterProjectOverride;
 
-	/** The vendor XR plugins, and the words that identify their hardware. The first vendor that matches the hardware is chosen. */
+	/** The supported vendor XR plugins, and the keywords that identify their hardware. The first vendor that matches the
+	 * current device is chosen. */
 	UPROPERTY(Config, EditAnywhere, Category = "Vendor Plugin", meta = (TitleProperty = "Id"))
 	TArray<FDrsXrVendor> Vendors;
 
-	/** None, then each vendor's ID: the options for the project override and the editor override (UDrsXrPlatformEditorSettings). */
+	/** Returns the available XR plugin vendors as an array of strings, for use in XrArbiterProjectOverride property selection. */
 	UFUNCTION()
 	static TArray<FString> GetXrPluginOptions();
+
+	/** The OpenXR runtimes that settings can name: the runtimes above, and Android for standalone devices. For GetOptions. */
+	UFUNCTION()
+	static TArray<FString> GetXrRuntimeOptions();
 };
