@@ -11,6 +11,7 @@
 #include "Engine/LocalPlayer.h"
 #include "InputCoreTypes.h"
 #include "InputMappingContext.h"
+#include "DrsBase/DrsEnumToString.h"
 #include "Misc/AutomationTest.h"
 #include "Modules/ModuleManager.h"
 #include "UObject/UnrealType.h"
@@ -46,7 +47,7 @@ bool FDrsInputMotionControllerKeysTest::RunTest(const FString& parameters)
 {
 	for (const EDrsHand hand : { EDrsHand::Left, EDrsHand::Right })
 	{
-		const FString side = (hand == EDrsHand::Left) ? TEXT("Left") : TEXT("Right");
+		const FString side = *Drs::EnumToString(hand);
 		const FMotionControllerHandKeys& keys = Drs::Input::GetMotionControllerKeysForHand(hand);
 
 		const TPair<const FMotionInputKey*, const TCHAR*> expectedKeys[] =
@@ -282,6 +283,33 @@ bool FDrsInputTouchSensorsTest::RunTest(const FString& parameters)
 	input->HandleInput(keys.TriggerAxis, false, 0.0f);
 	TestFalse(TEXT("The waiting lift applies on release"), input->IsTriggerTouched());
 
+	// The trigger springs back through several axis updates after the lift; they don't cancel it.
+	input->HandleInput(keys.TriggerTouch, true, 1.0f);
+	input->HandleInput(keys.TriggerAxis, true, 0.8f);
+	input->HandleInput(keys.TriggerTouch, false, 0.0f);
+	input->HandleInput(keys.TriggerAxis, true, 0.4f);
+	input->HandleInput(keys.TriggerAxis, true, 0.1f);
+	TestTrue(TEXT("Springing back: the lift still waits"), input->IsTriggerTouched());
+	input->HandleInput(keys.TriggerAxis, false, 0.0f);
+	TestFalse(TEXT("Springing back: the lift applies at rest"), input->IsTriggerTouched());
+
+	// A trusted sensor that misses a touch is faulty: it isn't trusted, the touch is made up from the trigger moving, and
+	// it ends at rest, since no lift will come for it.
+	input->HandleInput(keys.TriggerAxis, true, 0.3f);
+	TestTrue(TEXT("Missed touch: made up from movement"), input->IsTriggerTouched());
+	TestFalse(TEXT("Missed touch: the sensor isn't trusted"), input->HasTriggerSensor());
+	input->HandleInput(keys.TriggerAxis, false, 0.0f);
+	TestFalse(TEXT("Missed touch: ends at rest"), input->IsTriggerTouched());
+
+	// A missed touch that the sensor reports late, while the trigger is pressed, trusts it again, and waits for its lift.
+	input->HandleInput(keys.TriggerAxis, true, 0.3f);
+	input->HandleInput(keys.TriggerTouch, true, 1.0f);
+	TestTrue(TEXT("Late sensor touch: the sensor is trusted again"), input->HasTriggerSensor());
+	input->HandleInput(keys.TriggerAxis, false, 0.0f);
+	TestTrue(TEXT("Late sensor touch: stays at rest"), input->IsTriggerTouched());
+	input->HandleInput(keys.TriggerTouch, false, 0.0f);
+	TestFalse(TEXT("Late sensor touch: the sensor's lift ends it"), input->IsTriggerTouched());
+
 	// Without a thumb sensor, moving the thumbstick touches it, and touching a button ends that.
 	input->HandleInput(keys.ThumbstickX, true, 0.6f);
 	TestTrue(TEXT("Thumbstick moved: thumb touch"), input->IsThumbTouched());
@@ -343,6 +371,28 @@ bool FDrsInputTouchSensorsTest::RunTest(const FString& parameters)
 	input->HandleInput(keys.Button2, false, 0.0f);
 	input->SetTrackedHand(false);
 	TestTrue(TEXT("Back to a controller: fingers assumed on the sensors"), input->IsTriggerTouched() && input->IsThumbTouched());
+
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDrsInputAxisValuesTest, "Drs.Input.AxisValues", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FDrsInputAxisValuesTest::RunTest(const FString& parameters)
+{
+	UDrsMotionControllerInputComponent* input = NewObject<UDrsMotionControllerInputComponent>();
+	input->SetHand(EDrsHand::Right);
+	const FMotionControllerHandKeys& keys = Drs::Input::GetMotionControllerKeysForHand(EDrsHand::Right);
+
+	// The axes keep their latest value, and return to 0 when their input ends.
+	input->HandleInput(keys.GripAxis, true, 0.7f);
+	input->HandleInput(keys.TriggerAxis, true, 0.4f);
+	TestEqual(TEXT("Grip axis"), input->GetGripAxis(), 0.7f);
+	TestEqual(TEXT("Trigger axis"), input->GetTriggerAxis(), 0.4f);
+
+	input->HandleInput(keys.GripAxis, false, 0.0f);
+	input->HandleInput(keys.TriggerAxis, false, 0.0f);
+	TestEqual(TEXT("Grip axis released"), input->GetGripAxis(), 0.0f);
+	TestEqual(TEXT("Trigger axis released"), input->GetTriggerAxis(), 0.0f);
 
 	return true;
 }
