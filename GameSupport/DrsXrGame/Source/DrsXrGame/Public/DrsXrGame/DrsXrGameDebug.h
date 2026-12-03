@@ -15,9 +15,6 @@ namespace Drs::XrGame::Debug
 	/** Drs.XrGame.DebugHands: draws the hand joints and the bones between them. */
 	extern DRSXRGAME_API FHandConsoleVar DebugHands;
 
-	/** Drs.XrGame.DebugAim: draws the aim, at level 1 the rays, and at 2 also the shoulders and the blended directions. */
-	extern DRSXRGAME_API TConsoleVar<int32> DebugAim;
-
 	/**
 	 * Drs.XrGame.HandPoseCapture: the hands that hand pose capture is on for. Those tracked hands show unstretched, as a
 	 * captured pose looks: only the joints' rotations, on the mesh's own bone lengths and thickness. The capture itself
