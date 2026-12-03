@@ -179,7 +179,8 @@ void UDrsMotionControllerInputComponent::HandleInput(const FMotionInputKey& key,
 			// restored when real sensor events are received at the expected moments.
 			if (!bIsTriggerTouched)
 			{
-				DRS_CLOG(bHasTriggerSensor, LogDrsInput, Warning, "The %s trigger button was depressed without its sensor reporting a touch. Trigger touches will therefore be simulated until the fault is resolved.", *Drs::EnumToString(Hand));
+				// Once per session: unreliable sensors keep regaining trust and missing again.
+				DRS_CLOG_ONCE(bHasTriggerSensor, LogDrsInput, Warning, "The %s trigger button was depressed without its sensor reporting a touch. Trigger touches will therefore be simulated until the fault is resolved (logged once per session).", *Drs::EnumToString(Hand));
 				bHasTriggerSensor = false;
 				SetTriggerTouched(true);
 			}
@@ -606,7 +607,8 @@ void UDrsMotionControllerInputComponent::ConfirmThumbSensorFault()
 
 	if (bHasThumbSensor && bIsThumbTouched && GetThumbstickIdleTime() > ThumbSensorFaultIdleTime)
 	{
-		DRS_LOG(LogDrsInput, Warning, "The %s thumb sensor seems stuck. Thumbstick touches will therefore be simulated until the fault is resolved.", *Drs::EnumToString(Hand));
+		// Once per session: unreliable sensors keep regaining trust and sticking again.
+		DRS_LOG_ONCE(LogDrsInput, Warning, "The %s thumb sensor seems stuck. Thumbstick touches will therefore be simulated until the fault is resolved (logged once per session).", *Drs::EnumToString(Hand));
 		bHasThumbSensor = false;
 		SetThumbTouched(false);
 	}
