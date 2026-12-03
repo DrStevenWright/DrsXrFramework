@@ -44,7 +44,7 @@ protected:
 private:
 	bool IsHandTracking() const { return ControllerMode == EDrsXrControllerMode::TrackedHand; }
 	void UpdateMotionSource();
-	void UpdateFocus(); // Todo.
+	void UpdateFocus();
 	void UpdateTrackingStatus();
 	void DrawDebug() const;
 

@@ -28,7 +28,7 @@ DrsInput works fully only when the host project's config uses its classes. These
   - A trusted trigger sensor that misses a touch (the trigger moves with no touch on) is faulty: it stops being trusted until it reports again, with a warning the first time in a session. So the touch made up from the movement ends when the trigger returns to rest, since the sensor will send no lift for it. A touch it reports late, while the trigger is pressed, trusts it again and waits for its lift. A Supported sensor starts with the touch assumed on, so it can't be caught this way until it next reports.  - A thumb sensor still reporting a touch while the thumb is on a button, with the thumbstick at rest for a second, is treated as stuck: the component makes up thumbstick touches until the sensor reports again.
   - After a new controller, the fingers are taken to rest on the trigger and thumbstick sensors, so the first real lift registers. No face button is taken to be touched.
   - The touch keys are forwarded only through this touch state. `IsTriggerTouched`, `IsThumbTouched`, `IsButton1Touched` and `IsButton2Touched` report it; `Drs.Input.TouchSensors` tests it.
-- **`GetGripAxis` and `GetTriggerAxis`** report the latest axis values (0 once released); `Drs.Input.AxisValues` tests them. DrsXrGame poses a controller hand from them and the touch state.
+- **`GetGripAxis` and `GetTriggerAxis`** report the latest axis values (0 once released); `Drs.Input.AxisValues` tests them. `IsMenuPressed` reports the menu button, which has no touch sensor. DrsXrGame poses a controller hand from these and the touch state.
 
 ## Conventions
 

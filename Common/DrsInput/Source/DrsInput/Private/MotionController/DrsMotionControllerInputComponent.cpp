@@ -268,6 +268,8 @@ void UDrsMotionControllerInputComponent::HandleInput(const FMotionInputKey& key,
 	//------------------------------------
 	else if (inputKey == keys.Menu.InputKey)
 	{
+		bIsMenuPressed = isActive;
+
 		// Whatever the thumbstick sensor reports, a menu button press indicates the thumb is no longer on the thumbstick.
 		if (isActive)
 		{
@@ -366,6 +368,7 @@ void UDrsMotionControllerInputComponent::ReleaseAllForwardedKeys()
 	bIsTriggerLiftPending = false;
 	TriggerAxisValue = 0.0f;
 	GripAxisValue = 0.0f;
+	bIsMenuPressed = false;
 
 	if (ForwardedKeys.IsEmpty())
 	{

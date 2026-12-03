@@ -127,6 +127,10 @@ public:
 	/** Whether face button 2 (such as B or Y) is touched (either forwarded from the sensor or simulated based on other inputs). */
 	UFUNCTION(BlueprintPure, Category = "DRS|Input")
 	bool IsButton2Touched() const { return bIsButtonTouched[1]; }
+
+	/** Whether the menu button is pressed. */
+	UFUNCTION(BlueprintPure, Category = "DRS|Input")
+	bool IsMenuPressed() const { return bIsMenuPressed; }
 	
 protected:
 	
@@ -210,6 +214,7 @@ private:
 	bool bIsTriggerDown = false;
 	float TriggerAxisValue = 0.0f;
 	float GripAxisValue = 0.0f;
+	bool bIsMenuPressed = false;
 
 	// Thumbstick deflection, for how long the thumbstick has been at rest.
 	FVector2D ThumbstickValue = FVector2D::ZeroVector;
