@@ -47,6 +47,13 @@ struct DRSXRGAME_API FDrsTrackedHandConfig
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DRS|XR Game", meta = (EditCondition = "!bAutoScale", EditConditionHides, ClampMin = "0.5", ClampMax = "2.0"))
 	float Scale = 1.0f;
 
+	/**
+	 * Place the hand mesh's wrist behind the tracked knuckles, at the mesh's palm length, rather than at the runtime's
+	 * wrist joint. Runtimes place the wrist differently (some well up the forearm), but the knuckles reliably.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DRS|XR Game")
+	bool bFitWristToKnuckles = true;
+
 	/** Smooth jitter in the hand's movement and pose. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DRS|XR Game")
 	bool bEnablePoseBlend = false;

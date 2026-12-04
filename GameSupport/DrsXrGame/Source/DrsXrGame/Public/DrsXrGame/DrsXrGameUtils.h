@@ -4,6 +4,9 @@
 
 #include "CoreMinimal.h"
 
+class UDrsHandJointLookup;
+struct FReferenceSkeleton;
+
 /** Helper functions for DrsXrGame. */
 namespace Drs::XrGame
 {
@@ -33,4 +36,13 @@ namespace Drs::XrGame
 		// Mirrors the location and rotation, and keeps the scale. 
 		return FTransform(MirrorHandRelativeRotation(transform.GetRotation()), MirrorHandRelativeLocation(transform.GetLocation()), transform.GetScale3D());
 	}
+
+	/**
+	 * Mirrors one hand mesh's pose onto the other hand's mesh. Poses are local bone transforms, in each skeleton's bone
+	 * order. Each target bone that follows a tracked joint, as its joint lookup names it, takes the matching source bone's
+	 * rotation, mirrored, and keeps its own rest location and scale. Other target bones keep their rest pose.
+	 */
+	DRSXRGAME_API TArray<FTransform> MirrorHandLocalPose(
+		const FReferenceSkeleton& source, const UDrsHandJointLookup& sourceJoints, TArrayView<const FTransform> sourcePose,
+		const FReferenceSkeleton& target, const UDrsHandJointLookup& targetJoints);
 }

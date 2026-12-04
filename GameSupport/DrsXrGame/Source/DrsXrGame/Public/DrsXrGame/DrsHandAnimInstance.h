@@ -6,7 +6,7 @@
 
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimInstanceProxy.h"
-#include "DrsXrGame/DrsHandPose.h"
+#include "DrsXrGame/DrsTrackedHandPose.h"
 
 #include "DrsHandAnimInstance.generated.h"
 
@@ -46,7 +46,7 @@ private:
 
 	// A copy of the tracked hand pose, taken on the game thread.
 	bool bHasTrackedPose = false;
-	Drs::XrGame::FTrackedHandPose TrackedPose;
+	Drs::XrGame::TrackedHand::FPose TrackedPose;
 };
 
 

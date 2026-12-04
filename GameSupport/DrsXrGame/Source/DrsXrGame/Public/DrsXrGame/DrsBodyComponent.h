@@ -74,7 +74,7 @@ protected:
 
 private:
 	void UpdateEstimate();
-	void DrawDebug() const;
+	void UpdateDebug() const;
 	FVector GetUpDirection() const;
 	FVector GetBodyForward(const FTransform& head, const FVector& up);
 

@@ -27,7 +27,7 @@ void FDrsHandAnimInstanceProxy::PreUpdate(UAnimInstance* animInstance, float del
 		if (hand->IsHandTracking())
 		{
 			bIsHandTracking = true;
-			if (const Drs::XrGame::FTrackedHandPose* pose = hand->GetTrackedPose())
+			if (const Drs::XrGame::TrackedHand::FPose* pose = hand->GetTrackedPose())
 			{
 				TrackedPose = *pose;
 				bHasTrackedPose = true;
