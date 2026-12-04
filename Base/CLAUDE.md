@@ -7,7 +7,7 @@ The lowest layer. Everything may depend on it, and it depends only on engine mod
 - **`DrsBase` module:**
   - `LogDrs` and the `DRS_LOG` macros (`DrsLog.h`), all taking a plain format literal;
   - the framework version (`DrsVersion.h`);
-  - generic helpers: `Drs::GetDebugName`, `Drs::EnumToString`, `Drs::TBadge` (limits who can call a function to one class), `TVotableState`, the vote systems (`DrsVoteSystem.h`), the console variable wrappers `TConsoleVar` and `FHandConsoleVar` (they use `IConsoleVariable::Set`, so no Engine dependency; `FHandConsoleVar` parses its value only when it changes, so both are cheap to read every frame), `Drs::CanDebugDraw` (`DrsDebug.h`, whether debug drawing shows, to skip preparing it) and `Drs::AsNative` for Blueprint-to-native delegates;
+  - generic helpers: `Drs::GetDebugName`, `Drs::EnumToString`, `Drs::TBadge` (limits who can call a function to one class; tests can counterfeit any badge with `Drs::CounterfeitBadge`, see `Docs/Testing.md`), `TVotableState`, the vote systems (`DrsVoteSystem.h`), the console variable wrappers `TConsoleVar` and `FHandConsoleVar` (they use `IConsoleVariable::Set`, so no Engine dependency; `FHandConsoleVar` parses its value only when it changes, so both are cheap to read every frame), `Drs::CanDebugDraw` (`DrsDebug.h`, whether debug drawing shows, to skip preparing it) and `Drs::AsNative` for Blueprint-to-native delegates;
   - the hand types `EDrsHand` and `EDrsHandMask` (`DrsHand.h`), with `Drs::` conversions to and from `EControllerHand`. How to use them is under Conventions in the root CLAUDE.md.
 - **`DrsBaseBlueprint` module:** `UDrsHandLibrary` (Blueprint nodes and autocasts for the hand conversions) and `UDrsVotable` (an `FName`-keyed `TVotableState` for Blueprint).
 
