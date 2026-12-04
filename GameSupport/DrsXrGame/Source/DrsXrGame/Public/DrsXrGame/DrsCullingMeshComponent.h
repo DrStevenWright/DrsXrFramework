@@ -26,8 +26,8 @@ public:
 
 	/** USkinnedMeshComponent */
 	virtual void RefreshBoneTransforms(FActorComponentTickFunction* tickFunction) override {} // The pose comes from the target, so there is nothing to update.
-	
-	/** Specifies the mesh whose pose should be followed by this mesh. */
-	UFUNCTION(BlueprintCallable, Category = "DRS|Rendering")
+
+private:
+	/** Follows the target mesh's pose, or stops following one if the target is null. */
 	void SetCullingTarget(USkinnedMeshComponent* target);
 };

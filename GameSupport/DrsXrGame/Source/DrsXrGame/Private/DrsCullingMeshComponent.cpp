@@ -11,7 +11,7 @@ UDrsCullingMeshComponent::UDrsCullingMeshComponent()
 	SetRenderInMainPass(false);
 	bRenderInDepthPass = false;
 	SetCastShadow(false);
-	SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	BodyInstance.SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	SetGenerateOverlapEvents(false);
 	VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
 }
@@ -32,9 +32,4 @@ void UDrsCullingMeshComponent::SetCullingTarget(USkinnedMeshComponent* target)
 
 	SetSkinnedAssetAndUpdate(target->GetSkinnedAsset());
 	SetLeaderPoseComponent(target);
-	
-	if (GetAttachParent() != target)
-	{
-		AttachToComponent(target, FAttachmentTransformRules::SnapToTargetIncludingScale);
-	}
 }
