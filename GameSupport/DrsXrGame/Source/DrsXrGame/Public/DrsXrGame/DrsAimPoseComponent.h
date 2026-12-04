@@ -14,9 +14,9 @@ class UDrsBodyComponent;
 /**
  * A component defining the source and forward direction of an aimable ray (e.g. laser pointer, teleport beam). Aim behaviour
  * is procedural and therefore works consistently across different controller types and for tracked hands. The aim origin
- * is defined by the hand mesh's "Aim_SOCKET", and the aim direction is a blend of the socket's forward direction and the
- * shoulder-to-socket direction. This component should be attached to a pawn's DrsHandMeshComponent and supplied with an
- * appropriate AimPoseConfig object. The pawn also needs a DrsBodyComponent.
+ * is defined by the hand mesh's aim socket, as named by its joint lookup, and the aim direction is a blend of the socket's
+ * forward direction and the shoulder-to-socket direction. This component should be attached to a pawn's DrsHandMeshComponent
+ * (no socket is needed) and supplied with an appropriate AimPoseConfig object. The pawn also needs a DrsBodyComponent.
  */
 UCLASS(ClassGroup = (DRS), meta = (BlueprintSpawnableComponent))
 class DRSXRGAME_API UDrsAimPoseComponent : public USceneComponent
@@ -28,10 +28,6 @@ public:
 	
 	virtual void BeginPlay() override;
 	virtual void TickComponent(float deltaTime, ELevelTick tickType, FActorComponentTickFunction* thisTickFunction) override;
-
-	/** Supplies/changes the current aim behaviour for this component. If none is specified, the config's class defaults will be used. */
-	UFUNCTION(BlueprintCallable, Category = "DRS|Aim")
-	void SetConfig(UDrsAimPoseConfig* config) { Config = config; }
 
 	/** Toggles debug drawing of this aim's transform, and the directions it blends. */
 	void SetDrawDebug(bool isDrawn) { bDrawDebug = isDrawn; }

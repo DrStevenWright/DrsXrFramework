@@ -5,8 +5,9 @@
 #include "DrawDebugHelpers.h"
 #include "DrsBase/DrsLog.h"
 #include "DrsXrGame/DrsAimPoseConfig.h"
-#include "DrsXrGame/DrsHandMeshComponent.h"
 #include "DrsXrGame/DrsBodyComponent.h"
+#include "DrsXrGame/DrsHandJoint.h"
+#include "DrsXrGame/DrsHandMeshComponent.h"
 #include "DrsXrGame/DrsXrGame.h"
 #include "GameFramework/Actor.h"
 
@@ -43,7 +44,16 @@ void UDrsAimPoseComponent::BeginPlay()
 
 	const AActor* owner = GetOwner();
 	Body = owner ? owner->FindComponentByClass<UDrsBodyComponent>() : nullptr;
-	DRS_CLOG(!Body.IsValid(), LogDrsXrGame, Error, "UDrsAimPoseComponent: owner class %s has no body component, therefore it cannot aim.", *GetNameSafe(owner ? owner->GetClass() : nullptr));
+	
+	// Body ticks first so that aim pose components poll an up-to-date shoulder location.
+	if (Body.IsValid())
+	{
+		AddTickPrerequisiteComponent(Body.Get());
+	}
+	else
+	{
+		DRS_LOG(LogDrsXrGame, Error, "UDrsAimPoseComponent: owner class %s has no body component, therefore it cannot aim.", *GetNameSafe(owner ? owner->GetClass() : nullptr));
+	}
 }
 
 void UDrsAimPoseComponent::TickComponent(float deltaTime, ELevelTick tickType, FActorComponentTickFunction* thisTickFunction)
@@ -60,20 +70,20 @@ const UDrsAimPoseConfig* UDrsAimPoseComponent::GetConfig() const
 void UDrsAimPoseComponent::UpdateAim(float deltaTime)
 {
 	const UDrsHandMeshComponent* hand = Cast<UDrsHandMeshComponent>(GetAttachParent());
-	UDrsBodyComponent* body = Body.Get();
+	const UDrsBodyComponent* body = Body.Get();
 	if (!hand || !body)
 	{
 		return;
 	}
 	
 	FVector shoulder;
-	if (!body->EstimateShoulder(hand->GetHand(), shoulder))
+	if (!body->GetShoulderLocation(hand->GetHand(), shoulder))
 	{
 		return;
 	}
 
 	const UDrsAimPoseConfig& config = *GetConfig();
-	const FTransform aimSocket = hand->GetSocketTransform(GetAttachSocketName());
+	const FTransform aimSocket = hand->GetJointTransform(EDrsHandJoint::AimSocket);
 	const FVector origin = aimSocket.GetLocation();
 
 	// Shoulder to aim socket ray direction.
@@ -110,10 +120,6 @@ void UDrsAimPoseComponent::UpdateAim(float deltaTime)
 
 FVector UDrsAimPoseComponent::FilterDirection(const FVector& direction, float deltaTime)
 {
-	const UDrsAimPoseConfig& config = *GetConfig();
-	
-	// A One Euro filter: the cutoff rises with the aim's speed, so it smooths jitter while stationary, without too much
-	// lag in fast movement.
 	if (!bHasFilteredDirection || deltaTime <= 0.0f)
 	{
 		FilteredDirection = direction;
@@ -122,6 +128,10 @@ FVector UDrsAimPoseComponent::FilterDirection(const FVector& direction, float de
 		return direction;
 	}
 
+	// A One Euro filter: the cutoff rises with the aim's speed, so it smooths jitter while stationary, without too much
+	// lag in fast movement.
+	const UDrsAimPoseConfig& config = *GetConfig();
+	
 	const FVector speed = (direction - FilteredDirection) / deltaTime;
 	FilteredDirectionSpeed = FMath::Lerp(FilteredDirectionSpeed, speed, GetSmoothingAlpha(config.SpeedCutoff, deltaTime));
 

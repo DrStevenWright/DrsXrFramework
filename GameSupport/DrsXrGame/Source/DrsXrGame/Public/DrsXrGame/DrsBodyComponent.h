@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 
-#include "Components/ActorComponent.h"
+#include "Components/SceneComponent.h"
 #include "DrsBase/DrsHand.h"
 
 #include "DrsBodyComponent.generated.h"
@@ -30,12 +30,16 @@ enum class EDrsBodyDirection : uint8
 
 
 /**
- * Component representing an estimate of the user's body: which way it faces and where its shoulders are. This estimate is
- * based on the transforms of the user's head (from the camera component) and the two hands (from their motion controllers).
- * It has no collision or visual representation of its own.
+ * Component representing an estimate of the user's body: which way it faces and where the shoulders are. This estimate
+ * is based on the transforms of the user's head (from the camera component) and the two hands (from their motion controllers).
+ * 
+ * On each tick, the component positions itself midway between the shoulders, and orients itself to face the body's.
+ * direction. The body has no visual representation of its own, but could be used to drive the animation of an avatar.
+ * 
+ * Requirement: The body component should be attached to the camera's parent (i.e. the pawn's tracking origin).
  */
 UCLASS(ClassGroup = (DRS), meta = (BlueprintSpawnableComponent))
-class DRSXRGAME_API UDrsBodyComponent : public UActorComponent
+class DRSXRGAME_API UDrsBodyComponent : public USceneComponent
 {
 	GENERATED_BODY()
 
@@ -45,14 +49,18 @@ public:
 	virtual void BeginPlay() override;
 	virtual void TickComponent(float deltaTime, ELevelTick tickType, FActorComponentTickFunction* thisTickFunction) override;
 
-	/** Estimates a shoulder's location in world space. Returns false if tan estimate cannot be supplied. */
-	bool EstimateShoulder(EDrsHand hand, FVector& outLocation);
+	/** Returns a shoulder's estimated location in world space (false if an estimate is not available). */
+	UFUNCTION(BlueprintPure, Category = "DRS|Body")
+	bool GetShoulderLocation(EDrsHand hand, FVector& outLocation) const;
 
 	/** Enables debug drawing of one or more shoulders along with the body facing direction. */
-	void SetDrawDebug(EDrsHandMask hands);
+	void SetDrawDebug(EDrsHandMask hands) { DebugHands = hands; }
 
 protected:
-	/** Estimated position of the user's right shoulder relative to the camera. (The left shoulder is mirrored.) */
+	/**
+	 * Estimated position of the user's right shoulder relative to the camera.
+	 * The left shoulder is mirrored, and the body component sits midway between them.
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DRS|Body", meta = (Units = "cm"))
 	FVector ShoulderOffset = FVector(-8.0, 18.0, -20.0);
 
@@ -65,6 +73,8 @@ protected:
 	float BodyDeadZone = 30.0f;
 
 private:
+	void UpdateEstimate();
+	void DrawDebug() const;
 	FVector GetUpDirection() const;
 	FVector GetBodyForward(const FTransform& head, const FVector& up);
 
@@ -73,6 +83,6 @@ private:
 
 	// The body's direction while it is held by the dead zone.
 	FVector DeadZoneForward = FVector::ZeroVector;
-
 	EDrsHandMask DebugHands = EDrsHandMask::None;
+	bool bHasEstimate = false;
 };

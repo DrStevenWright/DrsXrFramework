@@ -15,9 +15,9 @@
 
 UDrsBodyComponent::UDrsBodyComponent()
 {
-	// Ticks only to debug draw; estimates are made when asked for.
+	// Tick is used to update the position of the body and shoulders.
 	PrimaryComponentTick.bCanEverTick = true;
-	PrimaryComponentTick.bStartWithTickEnabled = false;
+	PrimaryComponentTick.bStartWithTickEnabled = true;
 	PrimaryComponentTick.TickGroup = TG_PostUpdateWork;
 }
 
@@ -34,57 +34,24 @@ void UDrsBodyComponent::TickComponent(float deltaTime, ELevelTick tickType, FAct
 {
 	Super::TickComponent(deltaTime, tickType, thisTickFunction);
 
-	// Debug draw the shoulder and body direction.
-	const UWorld* world = GetWorld();
-	if (world && XrManager.IsValid())
+	UpdateEstimate();
+	
+	if (DebugHands != EDrsHandMask::None)
 	{
-		for (const EDrsHand hand : { EDrsHand::Left, EDrsHand::Right })
-		{
-			if (Drs::Contains(DebugHands, hand))
-			{
-				if (const UDrsHandMeshComponent* handMesh = XrManager->GetHandMesh(hand))
-				{
-					FVector shoulder;
-					if (handMesh->IsVisible() && EstimateShoulder(hand, shoulder))
-					{
-						constexpr float ForwardDebugLength = 30.0f;
-						const FVector forward = GetBodyForward(XrManager->GetCamera()->GetComponentTransform(), GetUpDirection());
-						DrawDebugSphere(world, shoulder, 3.0f, 8, FColor::White, false, -1.0f, 0, 0.2f);
-						DrawDebugLine(world, shoulder, shoulder + forward * ForwardDebugLength, FColor::Yellow, false, -1.0f, 0, 0.2f);
-					}
-				}
-			}
-		}
+		UpdateDebug();
 	}
 }
 
-bool UDrsBodyComponent::EstimateShoulder(EDrsHand hand, FVector& outLocation)
+bool UDrsBodyComponent::GetShoulderLocation(EDrsHand hand, FVector& outLocation) const
 {
-	if (const UCameraComponent* camera = XrManager.IsValid() ? XrManager->GetCamera() : nullptr)
+	if (bHasEstimate)
 	{
-		// Stateless apart from the dead-zone body direction, so that remote pawns can compute the same shoulders from the
-		// replicated head and hand transforms.
-		const FTransform head = camera->GetComponentTransform();
-		const FVector up = GetUpDirection();
-		const FVector forward = GetBodyForward(head, up);
-		const FVector right = FVector::CrossProduct(up, forward);
 		const float side = (hand == EDrsHand::Left) ? -1.0f : 1.0f;
-
-		outLocation = head.GetLocation()
-			+ forward * ShoulderOffset.X
-			+ right * side * ShoulderOffset.Y
-			+ up * ShoulderOffset.Z;
-	
+		outLocation = GetComponentLocation() + (GetRightVector() * side * ShoulderOffset.Y);
 		return true;
 	}
 	
 	return false;
-}
-
-void UDrsBodyComponent::SetDrawDebug(EDrsHandMask hands)
-{
-	DebugHands = hands;
-	SetComponentTickEnabled(DebugHands != EDrsHandMask::None);
 }
 
 FVector UDrsBodyComponent::GetUpDirection() const
@@ -145,5 +112,44 @@ FVector UDrsBodyComponent::GetBodyForward(const FTransform& head, const FVector&
 
 		default:
 			return headForward;
+	}
+}
+
+void UDrsBodyComponent::UpdateEstimate()
+{
+	const UCameraComponent* camera = XrManager.IsValid() ? XrManager->GetCamera() : nullptr;
+	bHasEstimate = (camera != nullptr);
+	if (!camera)
+	{
+		return;
+	}
+
+	// Stateless apart from the dead-zone body direction, so that remote pawns can compute the same shoulders from the
+	// replicated head and hand transforms.
+	const FTransform head = camera->GetComponentTransform();
+	const FVector up = GetUpDirection();
+	const FVector forward = GetBodyForward(head, up);
+	const FVector centre = head.GetLocation() + forward * ShoulderOffset.X + up * ShoulderOffset.Z;
+	SetWorldLocationAndRotation(centre, FRotationMatrix::MakeFromXZ(forward, up).ToQuat());
+}
+
+void UDrsBodyComponent::UpdateDebug() const
+{
+	const UWorld* world = GetWorld();
+	if (!world || !XrManager.IsValid() || DebugHands == EDrsHandMask::None)
+	{
+		return;
+	}
+
+	for (const EDrsHand hand : { EDrsHand::Left, EDrsHand::Right })
+	{
+		const UDrsHandMeshComponent* handMesh = XrManager->GetHandMesh(hand);
+		FVector shoulder;
+		if (Drs::Contains(DebugHands, hand) && handMesh && handMesh->IsVisible() && GetShoulderLocation(hand, shoulder))
+		{
+			constexpr float ForwardDebugLength = 30.0f;
+			DrawDebugSphere(world, shoulder, 3.0f, 8, FColor::White, false, -1.0f, 0, 0.2f);
+			DrawDebugLine(world, shoulder, shoulder + GetForwardVector() * ForwardDebugLength, FColor::Yellow, false, -1.0f, 0, 0.2f);
+		}
 	}
 }
