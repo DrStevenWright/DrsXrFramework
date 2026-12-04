@@ -57,8 +57,8 @@ public:
 	// Accessors
 	//---------------------------------------------
 	
-	/** Sets the hand that this component forwards input for. Call before adding input bindings. */
-	void SetHand(const EDrsHand hand) { Hand = hand; }
+	/** Assigns this mesh to a specific hand during setup (e.g. owning pawn's constructor). The hand can't change once play has begun. */
+	void SetHand(EDrsHand hand);
 
 	UFUNCTION(BlueprintPure, Category = "DRS|Input")
 	EDrsHand GetHand() const { return Hand; }

@@ -11,6 +11,8 @@
 #include "DrsInputBlueprintFunctionLibrary.generated.h"
 
 class UInputMappingContext;
+struct FDrsInputContextDefinition;
+struct FDrsInputContextDefinitionTwoHands;
 
 /**
  * Optional scope for a custom input key. The scope only groups the keys that were pressed, so that ResetCustomInputKeys

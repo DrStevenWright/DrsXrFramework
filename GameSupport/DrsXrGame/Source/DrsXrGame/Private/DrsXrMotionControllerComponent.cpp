@@ -20,11 +20,24 @@ UDrsXrMotionControllerComponent::UDrsXrMotionControllerComponent()
 
 void UDrsXrMotionControllerComponent::SetHand(EDrsHand hand)
 {
+	if (HasBegunPlay())
+	{
+		DRS_LOG(LogDrsXrGame, Error, "UDrsXrMotionControllerComponent: Hand cannot be changed after BeginPlay.");
+		return;
+	}
+
 	Hand = hand;
 	UpdateMotionSource();
 }
 
-void UDrsXrMotionControllerComponent::SetControllerMode(EDrsXrControllerMode mode)
+void UDrsXrMotionControllerComponent::OnRegister()
+{
+	// The hand may have been set in the details panel since construction.
+	UpdateMotionSource();
+	Super::OnRegister();
+}
+
+void UDrsXrMotionControllerComponent::SetControllerMode(Drs::TBadge<UDrsXrManagerComponent>, EDrsXrControllerMode mode)
 {
 	// Unknown keeps the physical controller's pose, which is what the hand shows until a mode is known.
 	if (mode != EDrsXrControllerMode::Unknown && mode != ControllerMode)

@@ -54,6 +54,17 @@ void UDrsMotionControllerInputComponent::TickComponent(float deltaTime, ELevelTi
 // Input binding
 //----------------------------------------------------------------------------------------------------------------------
 
+void UDrsMotionControllerInputComponent::SetHand(EDrsHand hand)
+{
+	if (bInputBindingsAdded)
+	{
+		DRS_LOG(LogDrsInput, Error, "UDrsMotionControllerInputComponent: the hand can't be changed once input bindings have been added.");
+		return;
+	}
+
+	Hand = hand;
+}
+
 void UDrsMotionControllerInputComponent::AddInputBindings(UDrsEnhancedInputComponent* inputComponent, const UDrsInputMappingContext* context)
 {
 	// Binds to the motion controller actions (found by action ID) in the given context.
