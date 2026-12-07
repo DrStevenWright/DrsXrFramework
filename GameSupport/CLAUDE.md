@@ -3,7 +3,7 @@
 Reusable gameplay building blocks: components and world subsystems that a game assembles. Modules here may depend on Base, Common, Platform and each other.
 
 **Belongs here:** one feature per plugin, usable on its own. Today:
-- `DrsXrGame`: shared XR gameplay pieces. It contains `UDrsHandMeshComponent` (a `USkeletalMeshComponent`) which uses `EDrsHand` (from `DrsBase`). The hand mesh defaults to the engine's `SkeletalCube`, scaled to a palm-sized box, with the plugin's own `/DrsXrGame/M_DrsHandPlaceholder` material: engine materials such as `BasicShapeMaterial` aren't flagged "Used with Skeletal Mesh" and would render with the default material in cooked builds. Any replacement material needs that flag and a `Color` vector parameter for the per-hand tint.
+- `DrsXrGame`: shared XR gameplay pieces: the XR manager (`UDrsXrManagerComponent`, with the `IDrsXrComponentsInterface` interface), the motion controllers (`UDrsXrMotionControllerComponent`), the hand meshes (`UDrsHandMeshComponent`), procedural aim poses (`UDrsAimPoseComponent`, configured by `UDrsAimPoseConfig` assets) with their shared body estimate (`UDrsBodyComponent`), a placeholder laser (`UDrsPlaceholderLaserComponent`), and the hand joint and config lookups; its editor module, `DrsXrGameEditor`, captures and mirrors hand pose sequences. See its own CLAUDE.md.
 - `DrsInteraction`: interaction (grabbing, pointing, using). Empty module for now.
 - `DrsLocomotion`: movement and teleporting. Empty module for now.
 - `DrsSpawning`: spawning. Empty module for now.

@@ -17,9 +17,10 @@ Run from this repo's root; each exits 1 on a violation:
 ```
 powershell -ExecutionPolicy Bypass -File Tools/CheckLayers.ps1
 powershell -ExecutionPolicy Bypass -File Tools/CheckNaming.ps1
+powershell -ExecutionPolicy Bypass -File Tools/CheckTestOnly.ps1
 ```
 
-`CheckLayers.ps1` checks the layer rules: run it after changing a `.Build.cs` or `.uplugin` dependency. `CheckNaming.ps1` checks the DRS spelling: run it after adding a `Category`, `ClassGroup`, settings class or `.uplugin`.
+`CheckLayers.ps1` checks the layer rules: run it after changing a `.Build.cs` or `.uplugin` dependency. `CheckNaming.ps1` checks the DRS spelling: run it after adding a `Category`, `ClassGroup`, settings class or `.uplugin`. `CheckTestOnly.ps1` checks that `Drs::CounterfeitBadge` stays in test modules (see `Docs/Testing.md`): run it after changing tests or badged functions.
 
 Build from the **host project's** root. Bootstrap fetches submodules, finds the engine from the `.uproject`'s `EngineAssociation` (launcher install or registered source build), generates project files and, with `-Build`, builds `<Project>Editor` Win64 Development. Options: `-EngineDir <path>`, `-SkipSubmodules`, `-ProjectFile <path>`.
 
@@ -44,7 +45,7 @@ From lowest to highest; a module may depend only on lower layers. `Tools/CheckLa
 | Base | `Base/` | `DrsBase`: logging, the framework version, generic helpers and the hand enums |
 | Common | `Common/` | `DrsInput` (Enhanced Input wrapper) and `DrsUtilities` (maths and graphics helpers): plugins that need only the engine and `DrsBase` |
 | Platform | `Platform/` | `DrsXrPlatform`: the XR platform API over OpenXR, the XR arbiter and passthrough |
-| GameSupport | `GameSupport/` | `DrsXrGame`, `DrsInteraction`, `DrsLocomotion`, `DrsSpawning`: game systems built on the layers below |
+| GameSupport | `GameSupport/` | `DrsXrGame` (hand meshes, aim poses and XR config lookups), `DrsInteraction`, `DrsLocomotion`, `DrsSpawning`: game systems built on the layers below |
 | Game | `Game/` | `DrsCore`: the game classes, and where otherwise independent GameSupport plugins talk to each other |
 
 The checker also enforces:
@@ -59,7 +60,7 @@ Dependencies on engine modules are not checked.
 
 ## CLAUDE.md files
 
-This file covers the whole framework. Each layer folder has a CLAUDE.md for what belongs in that layer, and some plugins have their own (currently `Common/DrsInput`, `Game/DrsCore` and `Platform/DrsXrPlatform`). Claude Code loads a subfolder's file only when it works in that folder.
+This file covers the whole framework. Each layer folder has a CLAUDE.md for what belongs in that layer, and some plugins have their own (currently `Common/DrsInput`, `Game/DrsCore`, `GameSupport/DrsXrGame` and `Platform/DrsXrPlatform`). Claude Code loads a subfolder's file only when it works in that folder.
 
 - **Give a plugin a CLAUDE.md once it has something non-obvious:** load-order or platform limits, a rule that spans files, a project-facing contract such as config paths, or a design decision a reader of one file would miss. Placeholders don't need one. Add new ones to the list above.
 - **Each level adds only what is specific to it.** Refer to a parent's rule rather than repeat it. Tool-enforced facts stay in `Tools/LayerRules.json` and this file.

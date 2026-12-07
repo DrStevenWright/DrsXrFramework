@@ -16,3 +16,16 @@ TArray<FString> UDrsXrArbiterSettings::GetXrPluginOptions()
 
 	return options;
 }
+
+TArray<FString> UDrsXrArbiterSettings::GetXrRuntimeOptions()
+{
+	// The names GetXrRuntimeType reports: the runtime table's on desktop, and AndroidRuntime on standalone devices.
+	TArray<FString> options;
+	for (const FDrsXrRuntime& runtime : GetDefault<UDrsXrArbiterSettings>()->Runtimes)
+	{
+		options.AddUnique(runtime.Name.ToString());
+	}
+
+	options.AddUnique(Drs::XrArbiter::AndroidRuntime.ToString());
+	return options;
+}

@@ -54,6 +54,17 @@ void UDrsMotionControllerInputComponent::TickComponent(float deltaTime, ELevelTi
 // Input binding
 //----------------------------------------------------------------------------------------------------------------------
 
+void UDrsMotionControllerInputComponent::SetHand(EDrsHand hand)
+{
+	if (bInputBindingsAdded)
+	{
+		DRS_LOG(LogDrsInput, Error, "UDrsMotionControllerInputComponent: the hand can't be changed once input bindings have been added.");
+		return;
+	}
+
+	Hand = hand;
+}
+
 void UDrsMotionControllerInputComponent::AddInputBindings(UDrsEnhancedInputComponent* inputComponent, const UDrsInputMappingContext* context)
 {
 	// Binds to the motion controller actions (found by action ID) in the given context.
@@ -179,7 +190,8 @@ void UDrsMotionControllerInputComponent::HandleInput(const FMotionInputKey& key,
 			// restored when real sensor events are received at the expected moments.
 			if (!bIsTriggerTouched)
 			{
-				DRS_CLOG(bHasTriggerSensor, LogDrsInput, Warning, "The %s trigger button was depressed without its sensor reporting a touch. Trigger touches will therefore be simulated until the fault is resolved.", *Drs::EnumToString(Hand));
+				// Once per session: unreliable sensors keep regaining trust and missing again.
+				DRS_CLOG_ONCE(bHasTriggerSensor, LogDrsInput, Warning, "The %s trigger button was depressed without its sensor reporting a touch. Trigger touches will therefore be simulated until the fault is resolved (logged once per session).", *Drs::EnumToString(Hand));
 				bHasTriggerSensor = false;
 				SetTriggerTouched(true);
 			}
@@ -267,6 +279,8 @@ void UDrsMotionControllerInputComponent::HandleInput(const FMotionInputKey& key,
 	//------------------------------------
 	else if (inputKey == keys.Menu.InputKey)
 	{
+		bIsMenuPressed = isActive;
+
 		// Whatever the thumbstick sensor reports, a menu button press indicates the thumb is no longer on the thumbstick.
 		if (isActive)
 		{
@@ -365,6 +379,7 @@ void UDrsMotionControllerInputComponent::ReleaseAllForwardedKeys()
 	bIsTriggerLiftPending = false;
 	TriggerAxisValue = 0.0f;
 	GripAxisValue = 0.0f;
+	bIsMenuPressed = false;
 
 	if (ForwardedKeys.IsEmpty())
 	{
@@ -606,7 +621,8 @@ void UDrsMotionControllerInputComponent::ConfirmThumbSensorFault()
 
 	if (bHasThumbSensor && bIsThumbTouched && GetThumbstickIdleTime() > ThumbSensorFaultIdleTime)
 	{
-		DRS_LOG(LogDrsInput, Warning, "The %s thumb sensor seems stuck. Thumbstick touches will therefore be simulated until the fault is resolved.", *Drs::EnumToString(Hand));
+		// Once per session: unreliable sensors keep regaining trust and sticking again.
+		DRS_LOG_ONCE(LogDrsInput, Warning, "The %s thumb sensor seems stuck. Thumbstick touches will therefore be simulated until the fault is resolved (logged once per session).", *Drs::EnumToString(Hand));
 		bHasThumbSensor = false;
 		SetThumbTouched(false);
 	}

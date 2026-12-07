@@ -13,11 +13,9 @@ public class DrsXrGame : ModuleRules
 			"Core",
 			"CoreUObject",
 			"DrsBase",
+			"DrsInput",
+			"DrsXrPlatform",
 			"Engine",
-		]);
-
-		PrivateDependencyModuleNames.AddRange(
-		[
 			"HeadMountedDisplay",
 		]);
 	}
