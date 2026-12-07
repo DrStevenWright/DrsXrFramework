@@ -101,7 +101,7 @@ public:
 
 	// Returns whether either hand is driven by hand-tracking.
 	UFUNCTION(BlueprintPure, Category = "DRS|XR Game")
-	bool IsAnyHandTracking(EDrsHand hand) const { return IsHandTracking(EDrsHand::Left) || IsHandTracking(EDrsHand::Right); }
+	bool IsAnyHandTracking() const { return IsHandTracking(EDrsHand::Left) || IsHandTracking(EDrsHand::Right); }
 	
 	// Returns whether the local user is currently idle (e.g. HMD removed, system menu open...)
 	UFUNCTION(BlueprintPure, Category = "DRS|XR Game")
@@ -159,7 +159,12 @@ private:
 	const FDrsTrackedHandConfig* FindTrackedHandConfig() const;
 	
 	void SetControllerMode(EDrsHand hand, EDrsXrControllerMode mode);
-	void UpdateUserIdle();
+	void UpdateControllerType();
+	void ResetControllerType();
+	
+	void SetUserIdleState(bool isIdle);
+	void UpdateUserIdleState();
+	void ResetUserIdleState();
 
 	// Cached handle to local user's XR manager for fast access.
 	static UDrsXrManagerComponent* LocalXrManager;
@@ -178,6 +183,6 @@ private:
 	FDrsXrControllerType ControllerType;
 	EDrsXrControllerMode ControllerModes[2] = { EDrsXrControllerMode::Unknown, EDrsXrControllerMode::Unknown };
 	bool bIsConfigured = false;
-	bool bIsLocalPawnComponent = false;
+	bool bIsLocalPlayerComponent = false;
 	bool bIsUserIdle = false;
 };

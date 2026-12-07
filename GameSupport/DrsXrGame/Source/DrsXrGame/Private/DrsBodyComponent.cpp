@@ -65,8 +65,9 @@ FVector UDrsBodyComponent::GetBodyForward(const FTransform& head, const FVector&
 	FVector headForward = FVector::VectorPlaneProject(head.GetUnitAxis(EAxis::X), up);
 	if (!headForward.Normalize())
 	{
-		// If forward direction is invalid, fall back to yaw.
-		headForward = FVector::VectorPlaneProject(-head.GetUnitAxis(EAxis::Z), up).GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
+		// Looking straight up or down: the top of the head then points backwards or forwards respectively.
+		const float topToForward = FVector::DotProduct(head.GetUnitAxis(EAxis::X), up) >= 0.0f ? -1.0f : 1.0f;
+		headForward = FVector::VectorPlaneProject(topToForward * head.GetUnitAxis(EAxis::Z), up).GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
 	}
 
 	switch (BodyDirection)

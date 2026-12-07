@@ -72,16 +72,15 @@ void UDrsXrManagerComponent::BeginPlay()
 	
 	if (bIsConfigured)
 	{
-		if (OwningPawn->IsLocallyControlled())
+		// A pawn spawned during play may be possessed after BeginPlay, and on a client the controller may therefore
+		// not have replicated yet, leading to false negatives from the local control checks. Therefore, we wait until
+		// the controller is available.
+		OwningPawn->ReceiveControllerChangedDelegate.AddDynamic(this, &UDrsXrManagerComponent::HandlePawnControllerChanged);
+
+		// Locally controlled by a player: an AI controller is also local on the server and in standalone play.
+		if (OwningPawn->IsLocallyControlled() && OwningPawn->IsPlayerControlled())
 		{
 			ConfigureLocalXrManager(true);
-		}
-		else
-		{
-			// A pawn spawned during play may be possessed after BeginPlay, and on a client the controller may therefore
-			// not have replicated yet, leading to false negatives from IsLocallyControlled. Therefore we wait until the
-			// controller is available.
-			OwningPawn->ReceiveControllerChangedDelegate.AddDynamic(this, &UDrsXrManagerComponent::HandlePawnControllerChanged);
 		}
 	}
 
@@ -91,6 +90,11 @@ void UDrsXrManagerComponent::BeginPlay()
 
 void UDrsXrManagerComponent::EndPlay(const EEndPlayReason::Type endPlayReason)
 {
+	if (OwningPawn)
+	{
+		OwningPawn->ReceiveControllerChangedDelegate.RemoveDynamic(this, &UDrsXrManagerComponent::HandlePawnControllerChanged);
+	}
+
 	ConfigureLocalXrManager(false);
 	
 	Super::EndPlay(endPlayReason);
@@ -119,19 +123,14 @@ void UDrsXrManagerComponent::ConfigureHandComponents(EDrsHand hand, const FDrsXr
 
 void UDrsXrManagerComponent::ConfigureLocalXrManager(bool isLocalPawn)
 {
-	if (OwningPawn)
-	{
-		OwningPawn->ReceiveControllerChangedDelegate.RemoveDynamic(this, &UDrsXrManagerComponent::HandlePawnControllerChanged);
-	}
-	
-	if (isLocalPawn == bIsLocalPawnComponent)
+	if (isLocalPawn == bIsLocalPlayerComponent)
 	{
 		return;
 	}
 	
 	if (isLocalPawn)
 	{
-		bIsLocalPawnComponent = true;
+		bIsLocalPlayerComponent = true;
 		
 #if WITH_EDITOR
 		// Don't cache static variables in multiplayer PIE mode.
@@ -147,14 +146,14 @@ void UDrsXrManagerComponent::ConfigureLocalXrManager(bool isLocalPawn)
 		}
 		
 		FXrDelegates::OnControllerTypeChanged.AddUObject(this, &UDrsXrManagerComponent::HandleControllerTypeChanged);
-		FXrDelegates::OnXrFocusStateChanged.AddWeakLambda(this, [this](bool) { UpdateUserIdle(); });
+		FXrDelegates::OnXrFocusStateChanged.AddWeakLambda(this, [this](bool) { UpdateUserIdleState(); });
 		
-		HandleControllerTypeChanged(UDrsXrPlatformLibrary::GetControllerType());
-		UpdateUserIdle();
+		UpdateControllerType();
+		UpdateUserIdleState();
 	}
 	else
 	{
-		bIsLocalPawnComponent = false;
+		bIsLocalPlayerComponent = false;
 		
 		if (LocalXrManager == this)
 		{
@@ -163,6 +162,12 @@ void UDrsXrManagerComponent::ConfigureLocalXrManager(bool isLocalPawn)
 		
 		FXrDelegates::OnControllerTypeChanged.RemoveAll(this);
 		FXrDelegates::OnXrFocusStateChanged.RemoveAll(this);
+
+		ResetControllerType();
+		ResetUserIdleState();
+		
+		// Forget the local state, so that a restart sets the hands up afresh and the hands aren't left hidden.
+		ControllerType = FDrsXrControllerType();
 	}
 }
 
@@ -243,7 +248,7 @@ FTransform UDrsXrManagerComponent::GetLocalHandJointTransform(EDrsHand hand, EDr
 
 void UDrsXrManagerComponent::HandlePawnControllerChanged(APawn* pawn, AController* oldController, AController* newController)
 {
-	if (pawn && pawn->IsLocallyControlled())
+	if (pawn && pawn->IsLocallyControlled() && pawn->IsPlayerControlled())
 	{
 		ConfigureLocalXrManager(true);
 	}
@@ -410,21 +415,39 @@ void UDrsXrManagerComponent::SetControllerMode(EDrsHand hand, EDrsXrControllerMo
 	OnControllerModeChanged.Broadcast(hand, mode);
 }
 
-void UDrsXrManagerComponent::UpdateUserIdle()
+void UDrsXrManagerComponent::UpdateControllerType()
+{
+	HandleControllerTypeChanged(UDrsXrPlatformLibrary::GetControllerType());
+}
+
+void UDrsXrManagerComponent::ResetControllerType()
+{
+	ControllerType = FDrsXrControllerType();
+}
+
+void UDrsXrManagerComponent::SetUserIdleState(bool isIdle)
+{
+	if (isIdle != bIsUserIdle)
+	{
+		// Hide hands while the user is idle.
+		bIsUserIdle = isIdle;
+		Components.Left.HandMesh->HideHand(isIdle, Drs::XrGame::HandHideReason::Idle);
+		Components.Right.HandMesh->HideHand(isIdle, Drs::XrGame::HandHideReason::Idle);
+		
+		DRS_LOG(LogDrsXrGame, Log, "User idle mode: %s.", isIdle ? TEXT("Idle") : TEXT("Active"));
+		
+		OnUserIdleChanged.Broadcast(isIdle);
+	}
+}
+
+void UDrsXrManagerComponent::UpdateUserIdleState()
 {
 	// Losing XR focus covers both the system menu and the headset coming off, since removing it also loses focus.
 	const bool isIdle = UDrsXrPlatformLibrary::IsXrMode() && !UDrsXrPlatformLibrary::HasXrFocus();
-	if (isIdle == bIsUserIdle)
-	{
-		return;
-	}
+	SetUserIdleState(isIdle);
+}
 
-	// Hide hands while the user is idle.
-	bIsUserIdle = isIdle;
-	Components.Left.HandMesh->HideHand(isIdle, Drs::XrGame::HandHideReason::Idle);
-	Components.Right.HandMesh->HideHand(isIdle, Drs::XrGame::HandHideReason::Idle);
-
-	DRS_LOG(LogDrsXrGame, Log, "User idle mode set to: %s.", isIdle ? TEXT("idle") : TEXT("active"));
-	
-	OnUserIdleChanged.Broadcast(isIdle);
+void UDrsXrManagerComponent::ResetUserIdleState()
+{
+	SetUserIdleState(false);
 }

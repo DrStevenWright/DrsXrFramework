@@ -99,6 +99,21 @@ namespace
 
 		return nullptr;
 	}
+
+	// Saves a captured pose as a new one-frame sequence in the folder, named baseName with the first free number
+	// (baseName_001). Returns the saved sequence, or null on failure.
+	UAnimSequence* CreateHandPoseSequence(USkeletalMesh& mesh, TArrayView<const FTransform> localPose, const FString& folder, const FString& baseName)
+	{
+		FString packageName;
+		FString assetName;
+		if (!Drs::XrGame::Editor::FindFreePoseName(folder, baseName, packageName, assetName))
+		{
+			DRS_LOG(LogDrsXrGame, Error, "No free name for hand pose %s in %s.", *baseName, *folder);
+			return nullptr;
+		}
+
+		return Drs::XrGame::Editor::SavePoseSequence(mesh, localPose, packageName, assetName);
+	}
 }
 
 namespace Drs::XrGame::Editor

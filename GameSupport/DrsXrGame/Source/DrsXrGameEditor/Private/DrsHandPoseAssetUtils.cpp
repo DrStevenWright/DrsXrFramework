@@ -20,24 +20,6 @@
 
 namespace
 {
-	// The first free name baseName_001, baseName_002… in a folder, as a package name and an asset name.
-	bool FindFreePoseName(const FString& folder, const FString& baseName, FString& outPackageName, FString& outAssetName)
-	{
-		for (int32 number = 1; number < 1000; ++number)
-		{
-			const FString assetName = FString::Printf(TEXT("%s_%03d"), *baseName, number);
-			const FString packageName = folder / assetName;
-			if (!FPackageName::DoesPackageExist(packageName) && !FindPackage(nullptr, *packageName))
-			{
-				outPackageName = packageName;
-				outAssetName = assetName;
-				return true;
-			}
-		}
-
-		return false;
-	}
-
 	// The name of the other hand's copy, for toHand. Swaps every _L or _R marker that ends the name or is followed by an
 	// underscore (AS_Fist_L, AS_HandPose_L_001), and every whole word Left or left, Right or right (AS_LeftFist,
 	// AS_Fist_left), from the other hand to toHand. If none is found, adds toHand's marker.
@@ -132,7 +114,27 @@ namespace
 			return true;
 		}
 
-		return FindFreePoseName(folder, name, outPackageName, outAssetName);
+		return Drs::XrGame::Editor::FindFreePoseName(folder, name, outPackageName, outAssetName);
+	}
+}
+
+namespace Drs::XrGame::Editor
+{
+	bool FindFreePoseName(const FString& folder, const FString& baseName, FString& outPackageName, FString& outAssetName)
+	{
+		for (int32 number = 1; number < 1000; ++number)
+		{
+			const FString assetName = FString::Printf(TEXT("%s_%03d"), *baseName, number);
+			const FString packageName = folder / assetName;
+			if (!FPackageName::DoesPackageExist(packageName) && !FindPackage(nullptr, *packageName))
+			{
+				outPackageName = packageName;
+				outAssetName = assetName;
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	UAnimSequence* SavePoseSequence(USkeletalMesh& mesh, TArrayView<const FTransform> localPose, const FString& packageName, const FString& assetName)
@@ -182,26 +184,12 @@ namespace
 		const FString filename = FPackageName::LongPackageNameToFilename(packageName, FPackageName::GetAssetPackageExtension());
 		if (!UPackage::SavePackage(package, sequence, *filename, saveArgs))
 		{
-			DRS_LOG(LogDrsXrGame, Error, "Created hand pose %s but couldn't save it to %s.", *packageName, *filename);
-		}
-
-		return sequence;
-	}
-}
-
-namespace Drs::XrGame::Editor
-{
-	UAnimSequence* CreateHandPoseSequence(USkeletalMesh& mesh, TArrayView<const FTransform> localPose, const FString& folder, const FString& baseName)
-	{
-		FString packageName;
-		FString assetName;
-		if (!FindFreePoseName(folder, baseName, packageName, assetName))
-		{
-			DRS_LOG(LogDrsXrGame, Error, "No free name for hand pose %s in %s.", *baseName, *folder);
+			// The sequence stays in memory, unsaved, so the editor's own save can still try.
+			DRS_LOG(LogDrsXrGame, Error, "Created hand pose %s but couldn't save it to %s. It is left unsaved in the editor.", *packageName, *filename);
 			return nullptr;
 		}
 
-		return SavePoseSequence(mesh, localPose, packageName, assetName);
+		return sequence;
 	}
 
 	TOptional<EDrsHand> FindHandForSequence(const UAnimSequence& sequence)

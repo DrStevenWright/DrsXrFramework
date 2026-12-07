@@ -13,6 +13,7 @@ public class DrsXrGameEditor : ModuleRules
 			"Core",
 			"CoreUObject",
 			"DeveloperSettings",
+			"DrsBase",
 			"Engine",
 		]);
 
@@ -20,7 +21,6 @@ public class DrsXrGameEditor : ModuleRules
 		[
 			"AssetRegistry",
 			"ContentBrowser",
-			"DrsBase",
 			"DrsXrGame",
 			"HeadMountedDisplay",
 			"InputCore",
