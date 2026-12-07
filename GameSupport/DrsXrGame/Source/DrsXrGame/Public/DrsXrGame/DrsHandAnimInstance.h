@@ -11,6 +11,9 @@
 #include "DrsHandAnimInstance.generated.h"
 
 class UAnimSequence;
+class UDrsHandMeshComponent;
+class UDrsMotionControllerInputComponent;
+
 
 /** What a hand's index finger is doing on the controller's trigger. */
 UENUM(BlueprintType)
@@ -37,10 +40,14 @@ struct FDrsHandAnimInstanceProxy : public FAnimInstanceProxy
 	using FAnimInstanceProxy::FAnimInstanceProxy;
 
 protected:
+	virtual void Initialize(UAnimInstance* animInstance) override;
 	virtual void PreUpdate(UAnimInstance* animInstance, float deltaSeconds) override;
 	virtual bool Evaluate(FPoseContext& output) override;
 
 private:
+	// The hand mesh being posed, if it is one. It owns the anim instance, so it outlives this.
+	const UDrsHandMeshComponent* HandMesh = nullptr;
+
 	// Whether the hand should be posed from tracked hand data or from exposed controller data.
 	bool bIsHandTracking = false;
 
@@ -61,6 +68,8 @@ class DRSXRGAME_API UDrsHandAnimInstance : public UAnimInstance
 	GENERATED_BODY()
 
 protected:
+	virtual void NativeInitializeAnimation() override;
+	virtual void NativeBeginPlay() override;
 	virtual void NativeUpdateAnimation(float deltaSeconds) override;
 	virtual FAnimInstanceProxy* CreateAnimInstanceProxy() override;
 	virtual void DestroyAnimInstanceProxy(FAnimInstanceProxy* proxy) override;
@@ -104,4 +113,10 @@ protected:
 private:
 	// Turns the controller's inputs into the hand's state, and reads the fixed pose, for the anim graph, on the game thread.
 	void UpdateControllerState(float deltaSeconds);
+
+	// The hand mesh being posed, if it is one. It owns this anim instance, so it outlives it.
+	const UDrsHandMeshComponent* HandMesh = nullptr;
+
+	// The hand's motion input, from the XR manager on the owner.
+	TWeakObjectPtr<const UDrsMotionControllerInputComponent> MotionInput;
 };

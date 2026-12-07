@@ -4,20 +4,28 @@
 
 #include "CoreMinimal.h"
 
+#include "DrsBase/DrsHand.h"
+#include "DrsXrGame/DrsXrComponentsInterface.h"
+#include "DrsXrPlatform/DrsXrControllerType.h"
 #include "GameFramework/Pawn.h"
 
 #include "DrsPawn.generated.h"
 
 class UCameraComponent;
+class UDrsAimPoseComponent;
 class UDrsHandMeshComponent;
 class UDrsInputMappingContext;
+class UDrsEnhancedInputComponent;
 class UDrsMotionControllerInputComponent;
+class UDrsPlaceholderLaserComponent;
+class UDrsBodyComponent;
+class UDrsXrManagerComponent;
+class UDrsXrMotionControllerComponent;
 class UInputComponent;
-class UMotionControllerComponent;
 
-/** Framework XR pawn: a floor-level tracking origin with an HMD-driven camera and two tracked hands. */
+/** Base class for XR pawns. */
 UCLASS()
-class DRSCORE_API ADrsPawn : public APawn
+class DRSCORE_API ADrsPawn : public APawn, public IDrsXrComponentsInterface
 {
 	GENERATED_BODY()
 
@@ -25,51 +33,126 @@ public:
 	ADrsPawn();
 
 protected:
+	// ## Engine overrides ##
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type endPlayReason) override;
 	virtual void SetupPlayerInputComponent(UInputComponent* playerInputComponent) override;
 	virtual void UnPossessed() override;
+	
+	// ## IDrsXrComponentsInterface ##
+	virtual FDrsXrComponents GetXrComponents_Implementation() const override;
 
-	/** Adds or removes MotionControllerContext on the local player that controls this pawn. */
-	void AddMotionControllerContext();
-	void RemoveMotionControllerContext();
-
-	/** Floor-level origin of the tracking space. */
+	//------------------------------------------------------------------------------------------------------------------
+	// XR components
+	//------------------------------------------------------------------------------------------------------------------
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "DRS|Pawn")
+	TObjectPtr<UDrsXrManagerComponent> XrManager;
+	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "DRS|Pawn")
 	TObjectPtr<USceneComponent> TrackingOrigin;
-
-	/** Camera driven by the HMD pose. */
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "DRS|Pawn")
+	TObjectPtr<UDrsBodyComponent> Body;
+	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "DRS|Pawn")
 	TObjectPtr<UCameraComponent> Camera;
-
-	/** Left hand grip pose (controller or hand tracking, depending on the runtime). */
+	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "DRS|Pawn")
-	TObjectPtr<UMotionControllerComponent> LeftController;
+	TObjectPtr<UDrsXrMotionControllerComponent> LeftController;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "DRS|Pawn")
-	TObjectPtr<UMotionControllerComponent> RightController;
+	TObjectPtr<UDrsXrMotionControllerComponent> RightController;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "DRS|Pawn")
 	TObjectPtr<UDrsHandMeshComponent> LeftHand;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "DRS|Pawn")
 	TObjectPtr<UDrsHandMeshComponent> RightHand;
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "DRS|Pawn")
+	TObjectPtr<USceneComponent> LeftPalm;
 
-	/** Forwards each hand's motion controller input as device-agnostic input keys. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "DRS|Pawn")
+	TObjectPtr<USceneComponent> RightPalm;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "DRS|Pawn")
+	TObjectPtr<USceneComponent> LeftWrist;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "DRS|Pawn")
+	TObjectPtr<USceneComponent> RightWrist;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "DRS|Pawn")
+	TObjectPtr<USceneComponent> LeftFingertip;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "DRS|Pawn")
+	TObjectPtr<USceneComponent> RightFingertip;
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "DRS|Pawn")
+	TObjectPtr<UDrsAimPoseComponent> LeftPointerAim;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "DRS|Pawn")
+	TObjectPtr<UDrsAimPoseComponent> RightPointerAim;
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "DRS|Pawn")
+	TObjectPtr<UDrsPlaceholderLaserComponent> LeftPointerLaser;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "DRS|Pawn")
+	TObjectPtr<UDrsPlaceholderLaserComponent> RightPointerLaser;
+
+	//------------------------------------------------------------------------------------------------------------------
+	// Locomotion components
+	//------------------------------------------------------------------------------------------------------------------
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "DRS|Pawn")
+	TObjectPtr<UDrsAimPoseComponent> LeftTeleportAim;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "DRS|Pawn")
+	TObjectPtr<UDrsAimPoseComponent> RightTeleportAim;
+
+	//------------------------------------------------------------------------------------------------------------------
+	// Input components
+	//------------------------------------------------------------------------------------------------------------------
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "DRS|Pawn")
 	TObjectPtr<UDrsMotionControllerInputComponent> LeftMotionInput;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "DRS|Pawn")
 	TObjectPtr<UDrsMotionControllerInputComponent> RightMotionInput;
 
+	//------------------------------------------------------------------------------------------------------------------
+	// Properties
+	//------------------------------------------------------------------------------------------------------------------
+	// TO DO: the pawn class should hold no properties - it should reduce to a collection of components.
+	
 	/**
 	 * Maps each platform's physical motion controller inputs to the input actions that the motion input components forward
-	 * as device-agnostic keys. It is added to the controlling local player at the highest possible priority so that nothing can
-	 * override it. The project's default input component class must be UDrsEnhancedInputComponent.
+	 * as device-agnostic keys.
 	 */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "DRS|Pawn")
 	TObjectPtr<const UDrsInputMappingContext> MotionControllerContext;
 
-	// Whether MotionControllerContext is currently added to the controlling local player.
+	/**
+	 * The general (always active) controls.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "DRS|Pawn")
+	TObjectPtr<const UDrsInputMappingContext> GeneralControlsContext;
+
+private:
+	void AddInputContexts();
+	void RemoveInputContexts();
+	void BindGeneralControls(UDrsEnhancedInputComponent* input);
+	void HandleLaserHold(EDrsHand hand, bool isHeld);
+	void HandleLaserToggle(EDrsHand hand);
+	void HandleQuit();
+	
+	void UpdateAimDebug();
+	void HandleAimDebugChanged(EDrsHandMask hands);
+	
+	UFUNCTION()
+	void HandleControllerModeChanged(EDrsHand hand, EDrsXrControllerMode mode);
+	UDrsPlaceholderLaserComponent* GetPointerLaser(EDrsHand hand) const;
+	
 	bool bMotionControllerContextAdded = false;
+	bool bGeneralControlsContextAdded = false;
 };

@@ -12,11 +12,11 @@ class UDrsAimPoseConfig;
 class UDrsBodyComponent;
 
 /**
- * A component defining the source and forward direction of an aimable ray (e.g. laser pointer, teleport beam). Aim behaviour
- * is procedural and therefore works consistently across different controller types and for tracked hands. The aim origin
- * is defined by the hand mesh's aim socket, as named by its joint lookup, and the aim direction is a blend of the socket's
- * forward direction and the shoulder-to-socket direction. This component should be attached to a pawn's DrsHandMeshComponent
- * (no socket is needed) and supplied with an appropriate AimPoseConfig object. The pawn also needs a DrsBodyComponent.
+ * A component defining the source and forward direction of an aimable ray (e.g. laser pointer, teleport beam).
+ * Aim behaviour is procedural and therefore works consistently across different controller types and for tracked hands.
+ * The aim origin is defined by the hand mesh's aim socket, as named by its joint lookup, and the aim direction is a blend
+ * of the socket's forward axis and the shoulder-to-socket direction.
+ * This component should be attached to a pawn's DrsHandMeshComponent and supplied with an appropriate AimPoseConfig object.
  */
 UCLASS(ClassGroup = (DRS), meta = (BlueprintSpawnableComponent))
 class DRSXRGAME_API UDrsAimPoseComponent : public USceneComponent

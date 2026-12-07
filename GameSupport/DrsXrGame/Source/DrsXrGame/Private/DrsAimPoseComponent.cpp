@@ -52,7 +52,7 @@ void UDrsAimPoseComponent::BeginPlay()
 	}
 	else
 	{
-		DRS_LOG(LogDrsXrGame, Error, "UDrsAimPoseComponent: owner class %s has no body component, therefore it cannot aim.", *GetNameSafe(owner ? owner->GetClass() : nullptr));
+		DRS_LOG(LogDrsXrGame, Error, "UDrsAimPoseComponent: Class '%s' has no UDrsBodyComponent and therefore component '%s' cannot be aimed.", *GetNameSafe(owner->GetClass()), *GetName());
 	}
 }
 

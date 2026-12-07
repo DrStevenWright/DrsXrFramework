@@ -7,12 +7,20 @@
 #include "BonePose.h"
 #include "DrsInput/MotionController/DrsMotionControllerInputComponent.h"
 #include "DrsXrGame/DrsHandMeshComponent.h"
+#include "DrsXrGame/DrsXrManagerComponent.h"
+#include "GameFramework/Actor.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(DrsHandAnimInstance)
 
 //----------------------------------------------------------------------------------------------------------------------
 // Proxy
 //----------------------------------------------------------------------------------------------------------------------
+
+void FDrsHandAnimInstanceProxy::Initialize(UAnimInstance* animInstance)
+{
+	FAnimInstanceProxy::Initialize(animInstance);
+	HandMesh = Cast<UDrsHandMeshComponent>(animInstance->GetSkelMeshComponent());
+}
 
 void FDrsHandAnimInstanceProxy::PreUpdate(UAnimInstance* animInstance, float deltaSeconds)
 {
@@ -22,16 +30,13 @@ void FDrsHandAnimInstanceProxy::PreUpdate(UAnimInstance* animInstance, float del
 	bIsHandTracking = false;
 	bHasTrackedPose = false;
 	
-	if (const UDrsHandMeshComponent* hand = Cast<UDrsHandMeshComponent>(animInstance->GetSkelMeshComponent()))
+	if (HandMesh && HandMesh->IsHandTracking())
 	{
-		if (hand->IsHandTracking())
+		bIsHandTracking = true;
+		if (const Drs::XrGame::TrackedHand::FPose* pose = HandMesh->GetTrackedPose())
 		{
-			bIsHandTracking = true;
-			if (const Drs::XrGame::TrackedHand::FPose* pose = hand->GetTrackedPose())
-			{
-				TrackedPose = *pose;
-				bHasTrackedPose = true;
-			}
+			TrackedPose = *pose;
+			bHasTrackedPose = true;
 		}
 	}
 }
@@ -111,6 +116,26 @@ bool FDrsHandAnimInstanceProxy::Evaluate(FPoseContext& output)
 // Anim instance
 //----------------------------------------------------------------------------------------------------------------------
 
+void UDrsHandAnimInstance::NativeInitializeAnimation()
+{
+	Super::NativeInitializeAnimation();
+	HandMesh = Cast<UDrsHandMeshComponent>(GetSkelMeshComponent());
+}
+
+void UDrsHandAnimInstance::NativeBeginPlay()
+{
+	Super::NativeBeginPlay();
+
+	// Cache a handle to motion controller input component. Without one, the hand rests on the controller.
+	if (const AActor* owner = HandMesh ? HandMesh->GetOwner() : nullptr)
+	{
+		if (const UDrsXrManagerComponent* xrManager = owner->FindComponentByClass<UDrsXrManagerComponent>())
+		{
+			MotionInput = xrManager->GetMotionInput(HandMesh->GetHand());
+		}
+	}
+}
+
 void UDrsHandAnimInstance::NativeUpdateAnimation(float deltaSeconds)
 {
 	Super::NativeUpdateAnimation(deltaSeconds);
@@ -119,9 +144,8 @@ void UDrsHandAnimInstance::NativeUpdateAnimation(float deltaSeconds)
 
 void UDrsHandAnimInstance::UpdateControllerState(float deltaSeconds)
 {
-	const UDrsHandMeshComponent* hand = Cast<UDrsHandMeshComponent>(GetSkelMeshComponent());
-	const UDrsMotionControllerInputComponent* input = hand ? hand->GetControllerInput() : nullptr;
-	bIsHandTracking = hand && hand->IsHandTracking();
+	const UDrsMotionControllerInputComponent* input = MotionInput.Get();
+	bIsHandTracking = HandMesh && HandMesh->IsHandTracking();
 
 	if (input)
 	{
@@ -150,7 +174,7 @@ void UDrsHandAnimInstance::UpdateControllerState(float deltaSeconds)
 	}
 
 	// A tracked hand never shows a fixed pose, not even while one blends out.
-	if (!hand || bIsHandTracking)
+	if (!HandMesh || bIsHandTracking)
 	{
 		FixedPose = nullptr;
 		FixedPoseAlpha = 0.0f;
@@ -158,7 +182,7 @@ void UDrsHandAnimInstance::UpdateControllerState(float deltaSeconds)
 	}
 
 	// Otherwise, blend in/out of the fixed pose.
-	UAnimSequence* requested = hand->GetFixedPose();
+	UAnimSequence* requested = HandMesh->GetFixedPose();
 	if (requested)
 	{
 		FixedPose = requested;

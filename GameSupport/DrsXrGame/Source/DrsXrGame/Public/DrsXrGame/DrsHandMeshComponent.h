@@ -9,7 +9,6 @@
 #include "DrsBase/DrsHand.h"
 #include "DrsBase/DrsVotableState.h"
 #include "DrsBase/DrsVoteSystem.h"
-#include "DrsInput/MotionController/DrsMotionControllerInputComponent.h"
 #include "DrsXrGame/Config/DrsTrackedHandConfig.h"
 #include "DrsXrGame/DrsHandJoint.h"
 #include "DrsXrGame/DrsTrackedHandPose.h"
@@ -133,12 +132,6 @@ public:
 	//------------------------------------------------------------------------------------------------------------------
 	// Controller posing
 	//------------------------------------------------------------------------------------------------------------------
-
-	/** Sets the input that poses the hand while it holds a controller (its grip, trigger, thumbstick and face buttons). */
-	void SetControllerInput(UDrsMotionControllerInputComponent* input) { ControllerInput = input; }
-
-	/** The input that poses the hand while it holds a controller, if any. Without one, the hand stays open. */
-	UDrsMotionControllerInputComponent* GetControllerInput() const { return ControllerInput.Get(); }
 
 	/**
 	 * Holds a fixed pose instead of the one the controller's inputs give, such as while holding an object. It blends in
@@ -398,9 +391,6 @@ private:
 
 	bool bIsHandTracking = false;
 	FDrsTrackedHandConfig TrackedHandConfig;
-
-	// Controller posing: the input that poses the hand, and a fixed pose that replaces it.
-	TWeakObjectPtr<UDrsMotionControllerInputComponent> ControllerInput;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UAnimSequence> FixedPose;

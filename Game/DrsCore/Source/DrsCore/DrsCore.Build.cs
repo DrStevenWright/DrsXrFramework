@@ -13,13 +13,14 @@ public class DrsCore : ModuleRules
 			"Core",
 			"CoreUObject",
 			"DrsBase",
+			"DrsXrGame",
 			"Engine",
 		]);
 
 		PrivateDependencyModuleNames.AddRange(
 		[
+			"DrsGraphicsUtils",
 			"DrsInput",
-			"DrsXrGame",
 			"DrsXrPlatform",
 			"EnhancedInput",
 			"HeadMountedDisplay",
