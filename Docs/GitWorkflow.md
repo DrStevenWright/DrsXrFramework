@@ -17,7 +17,7 @@ DrsFramework follows [`Conventions/GitWorkflow.md`](Conventions/GitWorkflow.md),
 | `core` | `Game/DrsCore` |
 | `base`, `common`, `platform`, `gamesupport`, `game` | Several plugins in one layer |
 | `deps` | Module and plugin dependencies across the framework |
-| `tools` | `Tools/` (`CheckLayers.ps1`, `CheckNaming.ps1`, `Bootstrap.ps1`, `LayerRules.json`) |
+| `tools` | `Tools/` (`CheckLayers.ps1`, `CheckNaming.ps1`, `CheckTestOnly.ps1`, `Bootstrap.ps1`, `LayerRules.json`) |
 
 ## Commits
 
