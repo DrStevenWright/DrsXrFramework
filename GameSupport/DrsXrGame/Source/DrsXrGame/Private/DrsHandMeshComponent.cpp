@@ -537,7 +537,8 @@ void UDrsHandMeshComponent::UpdateFade(float deltaTime)
 {
 	if (Fade != FadeTarget)
 	{
-		ApplyFade(FMath::FInterpConstantTo(Fade, FadeTarget, deltaTime, FadeRate));
+		// A zero fade rate means snap to the target value.
+		ApplyFade(FadeRate > 0.0f ? FMath::FInterpConstantTo(Fade, FadeTarget, deltaTime, FadeRate) : FadeTarget);
 	}
 
 	if (Fade > 0.0f)
@@ -880,14 +881,25 @@ FLinearColor UDrsHandMeshComponent::GetDefaultHandColour(bool isTranslucent)
 
 void UDrsHandMeshComponent::SetHandColour(const FLinearColor& colour, FName reason, float duration)
 {
-	ChangeColour(ColourVotes.CastVote(reason, colour), duration);
+	// A vote that doesn't change the result leaves any transition under way alone.
+	const FLinearColor previousColour = ColourVotes.GetVoteResult();
+	const FLinearColor& newColour = ColourVotes.CastVote(reason, colour);
+	if (!newColour.Equals(previousColour))
+	{
+		ChangeColour(newColour, duration);
+	}
 }
 
 void UDrsHandMeshComponent::UnsetHandColour(FName reason, float duration)
 {
 	if (ColourVotes.WasVoteCast(reason))
 	{
-		ChangeColour(ColourVotes.WithdrawVote(reason), duration);
+		const FLinearColor previousColour = ColourVotes.GetVoteResult();
+		const FLinearColor& newColour = ColourVotes.WithdrawVote(reason);
+		if (!newColour.Equals(previousColour))
+		{
+			ChangeColour(newColour, duration);
+		}
 	}
 }
 
