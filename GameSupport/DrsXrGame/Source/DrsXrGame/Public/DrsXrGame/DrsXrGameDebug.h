@@ -6,19 +6,25 @@
 
 #include "DrsBase/DrsConsoleVar.h"
 
-/** DrsXrGame's console variables, all in one place. Each reads cheaply enough to check every frame on the game thread. */
+/** DrsXrGame's debug variables. */
 namespace Drs::XrGame::Debug
 {
-	/** Drs.XrGame.DebugControllers: draws the motion controllers and their OpenXR grip, aim and palm poses. */
+	/** Drs.XrGame.DebugControllers: draws the motion controller transforms along with their OpenXR grip, aim and palm poses. */
 	extern DRSXRGAME_API FHandConsoleVar DebugControllers;
 
-	/** Drs.XrGame.DebugHands: draws the hand joints and the bones between them. */
+	/** Drs.XrGame.DebugHands: draws the hand mesh joints, bones and sockets. */
 	extern DRSXRGAME_API FHandConsoleVar DebugHands;
 
-	/**
-	 * Drs.XrGame.HandPoseCapture: the hands that hand pose capture is on for. Those tracked hands show unstretched, as a
-	 * captured pose looks: only the joints' rotations, on the mesh's own bone lengths and thickness. The capture itself
-	 * is an editor tool (DrsXrGameEditor).
-	 */
+	/** Drs.XrGame.HandPoseCapture: enables a PIE tool for capturing and saving tracked-hand poses as anim sequences. */
 	extern DRSXRGAME_API FHandConsoleVar HandPoseCapture;
+}
+
+/** DrsXrGame's feature variables. */
+namespace Drs::XrGame
+{
+	/**
+	 * Drs.XrGame.TranslucencyFeaturesSupported: allows device profiles to enable translucency features only on platforms
+	 * that can afford the performance cost.
+	 */
+	extern DRSXRGAME_API TConsoleVar<bool> TranslucencyFeaturesSupported;
 }

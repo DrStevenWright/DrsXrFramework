@@ -113,7 +113,7 @@ void UDrsXrMotionControllerComponent::DrawDebug() const
 	const UWorld* world = GetWorld();
 	DrawDebugCoordinateSystem(world, GetComponentLocation(), GetComponentRotation(), 10.0f, false, -1.0f, 0, 0.2f);
 
-	// The OpenXR poses: grip blue, aim green, and palm magenta (along the fingers) with purple (along the palm normal).
+	// The OpenXR poses: grip (blue), aim (green), palm (magenta), palm normal (purple), as OpenXR defines it.
 	const auto drawPose = [world](const FTransform& pose, const FColor& colour)
 	{
 		constexpr float arrowLength = 15.0f;

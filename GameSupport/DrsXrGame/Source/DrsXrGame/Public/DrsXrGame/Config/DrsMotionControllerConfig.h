@@ -25,15 +25,19 @@ namespace Drs::XrGame::Config
 }
 
 
-/** Where the hand mesh's transform relative to the motion controller comes from. */
+/** Specifies how the hand mesh's offset from the motion controller is obtained. */
 UENUM(BlueprintType)
 enum class EDrsHandMeshOffsetMode : uint8
 {
 	/** Set directly by the owning pawn (e.g. in the constructor). */
 	Pawn,
 
-	/** Set via the config's 'Hand Mesh Offset' property. */
-	Override
+	/** Set per-platform via the config's 'Hand Mesh Offset' property. */
+	Override,
+
+	/** Positioned automatically by matching the hand mesh's palm socket to the motion controller's palm pose, with
+	 * optional per-platform offset supplied via the config's 'Palm Socket Offset' property. */
+	PalmSocket
 };
 
 
@@ -66,6 +70,13 @@ struct DRSXRGAME_API FDrsMotionControllerConfig
 	/** The hand's transform relative to the controller. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DRS|XR Game", meta = (EditCondition = "HandMeshOffsetMode == EDrsHandMeshOffsetMode::Override", EditConditionHides))
 	FDrsHandMeshOffset HandMeshOffset;
+
+	/** Optional offset after the mesh's palm socket is aligned to the OpenXR palm pose. The offset is defined in the
+	 * space of the palm pose (X along the fingers, and Y along the palm normal). This option allows the runtime's palm
+	 * to be essentially corrected.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DRS|XR Game", meta = (EditCondition = "HandMeshOffsetMode == EDrsHandMeshOffsetMode::PalmSocket", EditConditionHides))
+	FDrsHandMeshOffset PalmSocketOffset;
 
 	/** Whether the trigger's touch sensor works. Controllers don't report it, and some runtimes don't forward it. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DRS|XR Game")

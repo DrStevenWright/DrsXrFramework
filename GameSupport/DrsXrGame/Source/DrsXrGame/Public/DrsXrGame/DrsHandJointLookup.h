@@ -39,6 +39,9 @@ public:
 	/** A parent-space transform of specific DRS hand joint. Root joint transform is given in component-space. */
 	FTransform GetLocalJointTransform(EDrsHandJoint joint, const USkinnedMeshComponent& handMesh) const;
 
+	/** A component-space transform of a specific DRS hand joint in the mesh's reference pose. */
+	FTransform GetRestJointTransform(EDrsHandJoint joint, const USkeletalMesh& mesh) const;
+
 #if WITH_EDITOR
 	virtual EDataValidationResult IsDataValid(class FDataValidationContext& context) const override;
 #endif
@@ -53,6 +56,9 @@ protected:
 	TMap<EDrsHandJoint, FName> JointNames;
 
 private:
-	/** Helper for deriving hand joint transforms from a given skeletal mesh. */
+	/** Helper for deriving a hand joint's transform from a given skeletal mesh. */
 	TOptional<FTransform> FindJointTransform(EDrsHandJoint joint, const USkinnedMeshComponent& handMesh) const;
+
+	/** Helper for deriving a hand joint's component-space reference pose from a given skeletal mesh. */
+	TOptional<FTransform> FindRestJointTransform(EDrsHandJoint joint, const USkeletalMesh& mesh) const;
 };

@@ -2,11 +2,13 @@
 
 #include "DrsXrGame/DrsHandJointLookup.h"
 
+#include "AnimationRuntime.h"
 #include "Components/SkinnedMeshComponent.h"
 #include "DrsBase/DrsEnumToString.h"
 #include "DrsBase/DrsLog.h"
 #include "DrsXrGame/DrsXrGame.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/SkeletalMeshSocket.h"
 
 #if WITH_EDITOR
 #include "Misc/DataValidation.h"
@@ -70,6 +72,37 @@ TOptional<FTransform> UDrsHandJointLookup::FindJointTransform(EDrsHandJoint join
 	return {};
 }
 
+
+TOptional<FTransform> UDrsHandJointLookup::FindRestJointTransform(EDrsHandJoint joint, const USkeletalMesh& mesh) const
+{
+	const FName name = GetJointName(joint);
+	if (name.IsNone())
+	{
+		return {};
+	}
+
+	const FReferenceSkeleton& skeleton = mesh.GetRefSkeleton();
+	const int32 boneIndex = skeleton.FindBoneIndex(name);
+	if (boneIndex != INDEX_NONE)
+	{
+		return FAnimationRuntime::GetComponentSpaceTransformRefPose(skeleton, boneIndex);
+	}
+
+	if (const USkeletalMeshSocket* socket = mesh.FindSocket(name))
+	{
+		const int32 socketBoneIndex = skeleton.FindBoneIndex(socket->BoneName);
+		if (socketBoneIndex != INDEX_NONE)
+		{
+			return socket->GetSocketLocalTransform() * FAnimationRuntime::GetComponentSpaceTransformRefPose(skeleton, socketBoneIndex);
+		}
+	}
+
+	DRS_LOG_ONCE(LogDrsXrGame, Warning, "DrsHandJointLookup: Could not find bone or socket named '%s' for joint '%s' in mesh '%s', as expected by lookup '%s'.",
+		*name.ToString(), *Drs::EnumToString(joint), *mesh.GetName(), *GetName());
+	
+	return {};
+}
+
 FTransform UDrsHandJointLookup::GetJointTransform(EDrsHandJoint joint, const USkinnedMeshComponent& handMesh) const
 {
 	for (EDrsHandJoint current = joint; current != EDrsHandJoint::Invalid; current = Drs::XrGame::GetParentHandJoint(current))
@@ -88,6 +121,19 @@ FTransform UDrsHandJointLookup::GetLocalJointTransform(EDrsHandJoint joint, cons
 	const EDrsHandJoint parent = Drs::XrGame::GetParentHandJoint(joint);
 	const FTransform parentTransform = (parent == EDrsHandJoint::Invalid) ? handMesh.GetComponentTransform() : GetJointTransform(parent, handMesh);
 	return GetJointTransform(joint, handMesh).GetRelativeTransform(parentTransform);
+}
+
+FTransform UDrsHandJointLookup::GetRestJointTransform(EDrsHandJoint joint, const USkeletalMesh& mesh) const
+{
+	for (EDrsHandJoint current = joint; current != EDrsHandJoint::Invalid; current = Drs::XrGame::GetParentHandJoint(current))
+	{
+		if (TOptional<FTransform> transform = FindRestJointTransform(current, mesh))
+		{
+			return transform.GetValue();
+		}
+	}
+
+	return FTransform::Identity;
 }
 
 #if WITH_EDITOR
