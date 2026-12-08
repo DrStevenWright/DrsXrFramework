@@ -34,7 +34,7 @@ public:
 	/** Assigns this aim to a specific hand during setup (e.g. owning pawn's constructor). The hand can't change once play has begun. */
 	void SetHand(EDrsHand hand);
 
-	UFUNCTION(BlueprintPure, Category = "DRS|Aim")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Aim")
 	EDrsHand GetHand() const { return Hand; }
 
 	/** Toggles debug drawing of this aim's transform, and the directions it blends. */

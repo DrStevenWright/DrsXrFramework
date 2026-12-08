@@ -37,7 +37,7 @@ public:
 	/** Assigns this laser to a specific hand during setup (e.g. owning pawn's constructor). The hand can't change once play has begun. */
 	void SetHand(EDrsHand hand);
 
-	UFUNCTION(BlueprintPure, Category = "DRS|Laser")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Laser")
 	EDrsHand GetHand() const { return Hand; }
 
 	/** Asks to show the laser for a reason, or withdraws that request. Without a request to show it, the laser is off. */
@@ -52,22 +52,22 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "DRS|Laser")
 	void ToggleLaserShown(FName reason) { SetLaserShown(!IsLaserShownFor(reason), reason); }
 
-	UFUNCTION(BlueprintPure, Category = "DRS|Laser")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Laser")
 	bool IsLaserShownFor(FName reason) const { return ShowVotes.WasVoteCast(reason); }
 
-	UFUNCTION(BlueprintPure, Category = "DRS|Laser")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Laser")
 	bool IsLaserHiddenFor(FName reason) const { return HideVotes.WasVoteCast(reason); }
 
 	/** Whether the votes show the laser: at least one reason shows it and none hides it. Its hand mesh being hidden is one. */
-	UFUNCTION(BlueprintPure, Category = "DRS|Laser")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Laser")
 	bool IsLaserVisible() const { return ShowVotes.IsVoted() && !HideVotes.IsVoted(); }
 
 	/** Whether the laser hit something this frame. */
-	UFUNCTION(BlueprintPure, Category = "DRS|Laser")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Laser")
 	bool HasHit() const { return bHasHit; }
 
 	/** What the laser hit this frame, valid while HasHit is true. */
-	UFUNCTION(BlueprintPure, Category = "DRS|Laser")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Laser")
 	const FHitResult& GetHit() const { return Hit; }
 
 protected:

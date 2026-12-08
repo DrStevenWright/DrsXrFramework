@@ -95,27 +95,27 @@ public:
 	//------------------------------------------------------------------------------------------------------------------
 
 	// Returns whether a specific hand is driven by physical motion controller or hand-tracking.
-	UFUNCTION(BlueprintPure, Category = "DRS|XR Game")
+	UFUNCTION(BlueprintCallable, Category = "DRS|XR Game")
 	EDrsXrControllerMode GetControllerMode(EDrsHand hand) const { return ControllerModes[static_cast<int32>(hand)]; }
 
 	// Returns whether a specific hand is driven by hand-tracking.
-	UFUNCTION(BlueprintPure, Category = "DRS|XR Game")
+	UFUNCTION(BlueprintCallable, Category = "DRS|XR Game")
 	bool IsHandTracking(EDrsHand hand) const { return GetControllerMode(hand) == EDrsXrControllerMode::TrackedHand; }
 
 	// Returns whether either hand is driven by hand-tracking.
-	UFUNCTION(BlueprintPure, Category = "DRS|XR Game")
+	UFUNCTION(BlueprintCallable, Category = "DRS|XR Game")
 	bool IsAnyHandTracking() const { return IsHandTracking(EDrsHand::Left) || IsHandTracking(EDrsHand::Right); }
 	
 	// Returns whether the local user is currently idle (e.g. HMD removed, system menu open...)
-	UFUNCTION(BlueprintPure, Category = "DRS|XR Game")
+	UFUNCTION(BlueprintCallable, Category = "DRS|XR Game")
 	bool IsUserIdle() const { return bIsUserIdle; }
 
 	// Returns a specific hand joint transform in world space.
-	UFUNCTION(BlueprintPure, Category = "DRS|XR Game")
+	UFUNCTION(BlueprintCallable, Category = "DRS|XR Game")
 	FTransform GetHandJointTransform(EDrsHand hand, EDrsHandJoint joint) const;
 
 	// Returns a specific hand joint transform relative to its parent joint.
-	UFUNCTION(BlueprintPure, Category = "DRS|XR Game")
+	UFUNCTION(BlueprintCallable, Category = "DRS|XR Game")
 	FTransform GetLocalHandJointTransform(EDrsHand hand, EDrsHandJoint joint) const;
 
 	//------------------------------------------------------------------------------------------------------------------
