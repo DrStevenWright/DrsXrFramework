@@ -50,7 +50,7 @@ public:
 	virtual void TickComponent(float deltaTime, ELevelTick tickType, FActorComponentTickFunction* thisTickFunction) override;
 
 	/** Returns a shoulder's estimated location in world space (false if an estimate is not available). */
-	UFUNCTION(BlueprintPure, Category = "DRS|Body")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Body")
 	bool GetShoulderLocation(EDrsHand hand, FVector& outLocation) const;
 
 	/** Enables debug drawing of one or more shoulders along with the body facing direction. */

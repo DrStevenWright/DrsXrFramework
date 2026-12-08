@@ -32,7 +32,7 @@ public:
 	virtual void Deinitialize() override;
 
 	/** Whether the headset supports passthrough. False until the XR session exists. */
-	UFUNCTION(BlueprintPure, Category = "DRS|XR Platform|Passthrough")
+	UFUNCTION(BlueprintCallable, Category = "DRS|XR Platform|Passthrough")
 	bool IsPassthroughSupported() const;
 
 	/**
@@ -65,17 +65,17 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "DRS|XR Platform|Passthrough", meta = (WorldContext = "worldContext"))
 	void SetPassthroughBlend(const UObject* worldContext, float amount);
 
-	UFUNCTION(BlueprintPure, Category = "DRS|XR Platform|Passthrough")
+	UFUNCTION(BlueprintCallable, Category = "DRS|XR Platform|Passthrough")
 	float GetPassthroughBlend() const;
 
-	UFUNCTION(BlueprintPure, Category = "DRS|XR Platform|Passthrough")
+	UFUNCTION(BlueprintCallable, Category = "DRS|XR Platform|Passthrough")
 	bool IsPassthroughRequested() const { return !Requests.IsEmpty(); }
 
-	UFUNCTION(BlueprintPure, Category = "DRS|XR Platform|Passthrough")
+	UFUNCTION(BlueprintCallable, Category = "DRS|XR Platform|Passthrough")
 	bool IsPassthroughSuspended() const { return Suspensions.IsVoted(); }
 
 	/** Whether passthrough is visible now. */
-	UFUNCTION(BlueprintPure, Category = "DRS|XR Platform|Passthrough")
+	UFUNCTION(BlueprintCallable, Category = "DRS|XR Platform|Passthrough")
 	bool IsPassthroughActive() const { return IsPassthroughRequested() && !IsPassthroughSuspended() && IsPassthroughSupported(); }
 
 private:

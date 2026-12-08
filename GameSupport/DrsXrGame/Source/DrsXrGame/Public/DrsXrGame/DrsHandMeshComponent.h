@@ -72,7 +72,7 @@ public:
 	/** Assigns this mesh to a specific hand during setup (e.g. owning pawn's constructor). The hand can't change once play has begun. */
 	void SetHand(EDrsHand hand);
 
-	UFUNCTION(BlueprintPure, Category = "DRS|Hand")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
 	EDrsHand GetHand() const { return Hand; }
 
 	//------------------------------------------------------------------------------------------------------------------
@@ -80,22 +80,22 @@ public:
 	//------------------------------------------------------------------------------------------------------------------
 	
 	/** The bone or socket names of this mesh's joints. */
-	UFUNCTION(BlueprintPure, Category = "DRS|Hand")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
 	UDrsHandJointLookup* GetJointLookup() const { return JointLookup; }
 
 	/** A joint's transform in world space. A joint the mesh lacks falls back to its parent joint. */
-	UFUNCTION(BlueprintPure, Category = "DRS|Hand")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
 	FTransform GetJointTransform(EDrsHandJoint joint) const;
 
 	/** A joint's transform relative to its parent joint, or to the component itself for the root joint. */
-	UFUNCTION(BlueprintPure, Category = "DRS|Hand")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
 	FTransform GetLocalJointTransform(EDrsHandJoint joint) const;
 
 	/** A joint's transform relative to the component in the mesh's reference pose, so unaffected by animation. */
 	FTransform GetRestJointTransform(EDrsHandJoint joint) const;
 
 	/** A joint's bone or socket name on this mesh, or None. */
-	UFUNCTION(BlueprintPure, Category = "DRS|Hand")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
 	FName GetJointName(EDrsHandJoint joint) const;
 
 	//------------------------------------------------------------------------------------------------------------------
@@ -120,7 +120,7 @@ public:
 	void SetControllerMode(Drs::TBadge<UDrsXrManagerComponent>, EDrsXrControllerMode mode);
 
 	/** Whether the hand is in tracked-hand mode rather than following a physical controller. */
-	UFUNCTION(BlueprintPure, Category = "DRS|Hand")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
 	bool IsHandTracking() const { return bIsHandTracking; }
 	
 	/** Sets the hand's transform relative to its motion controller, for each controller mode. */
@@ -133,7 +133,7 @@ public:
 	const FTransform& GetControllerRelativeTransform() const { return ControllerRelativeTransform; }
 
 	/** The hand's transform relative to its motion controller in the current mode, when nothing has moved it. */
-	UFUNCTION(BlueprintPure, Category = "DRS|Hand")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
 	const FTransform& GetDefaultRelativeTransform() const { return bIsHandTracking ? TrackedHandRelativeTransform : ControllerRelativeTransform; }
 
 	//------------------------------------------------------------------------------------------------------------------
@@ -153,7 +153,7 @@ public:
 	void ClearFixedPose() { FixedPose = nullptr; }
 
 	/** The fixed pose the hand holds, if any. */
-	UFUNCTION(BlueprintPure, Category = "DRS|Hand")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
 	UAnimSequence* GetFixedPose() const { return FixedPose; }
 
 	//------------------------------------------------------------------------------------------------------------------
@@ -170,14 +170,14 @@ public:
 	void HideHand(bool hide, FName reason, float fadeTime = -1.0f);
 
 	/** Whether any reason hides the hand. It may still be fading out. */
-	UFUNCTION(BlueprintPure, Category = "DRS|Hand")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
 	bool IsHandHidden() const { return HiddenState.IsVoted(); }
 
-	UFUNCTION(BlueprintPure, Category = "DRS|Hand")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
 	bool IsHandHiddenForReason(FName reason) const { return HiddenState.WasVoteCast(reason); }
 
 	/** The reasons the hand is hidden, for debug output. */
-	UFUNCTION(BlueprintPure, Category = "DRS|Hand|Debug")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Hand|Debug")
 	FString GetHandHiddenString() const { return HiddenState.GetVotesString(); }
 
 	/** Broadcast when the hand becomes hidden or shown, as the votes change: a hidden hand may still be fading out. */
@@ -202,11 +202,11 @@ public:
 	 * Whether the hand is translucent: a reason asks for it, the hand has a TranslucentMaterial, and the device supports
 	 * translucency features (Drs.XrGame.TranslucencyFeaturesSupported). It may still be fading out of its other material.
 	 */
-	UFUNCTION(BlueprintPure, Category = "DRS|Hand")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
 	bool IsHandTranslucent() const;
 
 	/** The reasons the hand is asked to be translucent, for debug output. */
-	UFUNCTION(BlueprintPure, Category = "DRS|Hand|Debug")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Hand|Debug")
 	FString GetHandTranslucentString() const { return TranslucentState.GetVotesString(); }
 
 	//------------------------------------------------------------------------------------------------------------------
@@ -220,7 +220,7 @@ public:
 	virtual void SetCollisionEnabled(ECollisionEnabled::Type newType) override;
 
 	/** Whether the hand collides while it is shown. */
-	UFUNCTION(BlueprintPure, Category = "DRS|Hand")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
 	bool IsHandCollisionEnabled() const;
 
 	//------------------------------------------------------------------------------------------------------------------
@@ -242,19 +242,19 @@ public:
 	void ReleaseControlOfHandTransform(FName reason, float returnTime = -1.0f);
 
 	/** Whether code controls the hand's transform, or the hand is still returning to its controller. */
-	UFUNCTION(BlueprintPure, Category = "DRS|Hand")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
 	bool IsHandTransformOverridden() const { return ControlState.IsVoted() || ReturnTimeRemaining > 0.0f; }
 
 	/** Where the hand would be in the world if nothing had moved it from its controller. */
-	UFUNCTION(BlueprintPure, Category = "DRS|Hand")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
 	FTransform GetDefaultWorldTransform() const;
 
 	/** How far the hand has been moved from its default transform, relative to that transform. */
-	UFUNCTION(BlueprintPure, Category = "DRS|Hand")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
 	FTransform GetLocalErrorTransform() const;
 
 	/** How far the hand has been moved from its default transform, in world space. */
-	UFUNCTION(BlueprintPure, Category = "DRS|Hand")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
 	FTransform GetWorldErrorTransform() const;
 
 	//------------------------------------------------------------------------------------------------------------------
@@ -273,7 +273,7 @@ public:
 	void UnsetHandColour(FName reason, float duration = 0.0f);
 
 	/** The reason whose colour the hand shows, or None for the default colour. */
-	UFUNCTION(BlueprintPure, Category = "DRS|Hand")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
 	FName GetReasonForCurrentHandColour() const { return ColourVotes.GetMostRecentVoteId(NAME_None); }
 
 	/** The hands' default tint: a skin tone for opaque hands, or a stylised blue for translucent ones. */

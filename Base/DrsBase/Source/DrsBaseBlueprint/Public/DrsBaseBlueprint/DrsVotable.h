@@ -55,14 +55,14 @@ public:
 	UPARAM(DisplayName = "State Changed") bool SetVoteCast(FName vote, bool isCast);
 
 	/** Whether any vote is cast. */
-	UFUNCTION(BlueprintPure, Category = "DRS|Votable")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Votable")
 	UPARAM(DisplayName = "Is Voted") bool IsVoted() const;
 
 	/**
 	 * Whether a specific vote is cast.
 	 * @param vote The name of the vote to check.
 	 */
-	UFUNCTION(BlueprintPure, Category = "DRS|Votable")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Votable")
 	UPARAM(DisplayName = "Is Cast") bool WasVoteCast(FName vote) const;
 
 	/** Prints the cast votes to the log. */

@@ -29,7 +29,7 @@ public:
 	/** Assigns this motion controller to a specific hand during setup (e.g. owning pawn's constructor). The hand can't change once play has begun. */
 	void SetHand(EDrsHand hand);
 
-	UFUNCTION(BlueprintPure, Category = "DRS|Motion Controller")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Motion Controller")
 	EDrsHand GetHand() const { return Hand; }
 
 	/** Sets whether a physical controller or a tracked hand drives this component. Only the XR manager sets it. */

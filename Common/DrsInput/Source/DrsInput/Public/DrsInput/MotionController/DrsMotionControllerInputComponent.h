@@ -60,7 +60,7 @@ public:
 	/** Assigns this mesh to a specific hand during setup (e.g. owning pawn's constructor). The hand can't change once play has begun. */
 	void SetHand(EDrsHand hand);
 
-	UFUNCTION(BlueprintPure, Category = "DRS|Input")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Input")
 	EDrsHand GetHand() const { return Hand; }
 
 	/** Sets whether a tracked hand drives this hand. A tracked hand has no touch sensors, so no touches are made up for it. */
@@ -105,31 +105,31 @@ public:
 	//---------------------------------------------
 	
 	/** The grip axis, from 0 (released) to 1 (fully squeezed). */
-	UFUNCTION(BlueprintPure, Category = "DRS|Input")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Input")
 	float GetGripAxis() const { return GripAxisValue; }
 
 	/** The trigger axis, from 0 (released) to 1 (fully pressed). */
-	UFUNCTION(BlueprintPure, Category = "DRS|Input")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Input")
 	float GetTriggerAxis() const { return TriggerAxisValue; }
 	
 	/** Whether the trigger is touched (either forwarded from the sensor or simulated based on other inputs). */
-	UFUNCTION(BlueprintPure, Category = "DRS|Input")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Input")
 	bool IsTriggerTouched() const { return bIsTriggerTouched; }
 
 	/** Whether the thumbstick is touched (either forwarded from the sensor or simulated based on other inputs). */
-	UFUNCTION(BlueprintPure, Category = "DRS|Input")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Input")
 	bool IsThumbTouched() const { return bIsThumbTouched; }
 
 	/** Whether face button 1 (such as A or X) is touched (either forwarded from the sensor or simulated based on other inputs). */
-	UFUNCTION(BlueprintPure, Category = "DRS|Input")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Input")
 	bool IsButton1Touched() const { return bIsButtonTouched[0]; }
 
 	/** Whether face button 2 (such as B or Y) is touched (either forwarded from the sensor or simulated based on other inputs). */
-	UFUNCTION(BlueprintPure, Category = "DRS|Input")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Input")
 	bool IsButton2Touched() const { return bIsButtonTouched[1]; }
 
 	/** Whether the menu button is pressed. */
-	UFUNCTION(BlueprintPure, Category = "DRS|Input")
+	UFUNCTION(BlueprintCallable, Category = "DRS|Input")
 	bool IsMenuPressed() const { return bIsMenuPressed; }
 	
 protected:
