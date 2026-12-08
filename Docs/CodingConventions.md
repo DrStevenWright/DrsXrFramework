@@ -1,6 +1,6 @@
 # Coding conventions
 
-DrsFramework follows [`Conventions/UnrealCpp.md`](Conventions/UnrealCpp.md), with the brand values in [`Branding.json`](../Branding.json), and adds:
+DrsXrFramework follows [`Conventions/UnrealCpp.md`](Conventions/UnrealCpp.md), with the brand values in [`Branding.json`](../Branding.json), and adds:
 
 ## Naming
 

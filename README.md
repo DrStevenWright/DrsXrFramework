@@ -1,4 +1,4 @@
-# DrsFramework
+# DrsXrFramework
 
 A cross-platform multiplayer XR framework for Unreal Engine 5.8, built as a collection of layered plugins.
 
@@ -25,7 +25,7 @@ For full documentation, including the mission statement, roadmap and architectur
 ```
 git clone --recurse-submodules https://github.com/DrStevenWright/DrsTestProject.git
 cd DrsTestProject
-powershell -ExecutionPolicy Bypass -File Plugins/DrsFramework/Tools/Bootstrap.ps1 -Build
+powershell -ExecutionPolicy Bypass -File Plugins/DrsXrFramework/Tools/Bootstrap.ps1 -Build
 ```
 
 ### Add it to your own project
@@ -33,14 +33,14 @@ powershell -ExecutionPolicy Bypass -File Plugins/DrsFramework/Tools/Bootstrap.ps
 1. From the root of your C++ project's repo, add the framework as a submodule:
 
    ```
-   git submodule add https://github.com/DrStevenWright/DrsXrFramework.git Plugins/DrsFramework
+   git submodule add https://github.com/DrStevenWright/DrsXrFramework.git Plugins/DrsXrFramework
    ```
 
 2. Enable the `DrsCore` plugin in your `.uproject`. (This is the entry point that enables the whole framework.)
 3. Fetch nested submodules, generate project files and build:
 
    ```
-   powershell -ExecutionPolicy Bypass -File Plugins/DrsFramework/Tools/Bootstrap.ps1 -Build
+   powershell -ExecutionPolicy Bypass -File Plugins/DrsXrFramework/Tools/Bootstrap.ps1 -Build
    ```
 
 4. Set up your project's config:

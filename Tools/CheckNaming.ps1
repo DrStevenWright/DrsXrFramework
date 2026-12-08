@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Steven Wright. Licensed under the MIT License.
 <#
 .SYNOPSIS
-    Checks that DrsFramework writes DRS (not Drs) in categories, class groups and plugin descriptors.
+    Checks that DrsXrFramework writes DRS (not Drs) in categories, class groups and plugin descriptors.
 
 .DESCRIPTION
     Scans the framework (skipping Platform/External, Intermediate, Binaries and Saved) and fails on:

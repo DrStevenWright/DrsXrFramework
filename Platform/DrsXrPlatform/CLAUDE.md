@@ -52,7 +52,7 @@ The arbiter's `StartupModule` selects the runtime **before OpenXR creates its in
 - **Checking it on a real machine:** the `Drs.XrPlatform.Arbiter.*` tests cover the selection rule with fake inputs; `Tools/CheckXrRuntime.ps1` covers the real locators and process checks. After changing the runtime table, the locators or the selection, run it with SteamVR open (`-Expect SteamVR`), with SteamVR fully closed so `vrmonitor.exe` has exited and Link running (`-Expect Oculus`), with neither running (`-Expect None`), and with `-Expect None -ExtraArgs '-noHMD'`. No headset is needed; without one OpenXR fails to start afterwards, which is expected. Run it from the host project's root after building the Editor target. It starts the project with `-game`, prints the DRS XR log lines and closes it, exiting 1 on a different selection:
 
   ```
-  powershell -ExecutionPolicy Bypass -File Plugins/DrsFramework/Tools/CheckXrRuntime.ps1 -Expect SteamVR
+  powershell -ExecutionPolicy Bypass -File Plugins/DrsXrFramework/Tools/CheckXrRuntime.ps1 -Expect SteamVR
   ```
 
 ## DrsXrPlatform: device state and API

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-DrsFramework is an XR framework for Unreal Engine 5.8, built as layered plugins. It targets Meta Quest (over Link and standalone Android), with Pico as a cross-platform test case. It never builds on its own: a host project includes it as a submodule at `Plugins/DrsFramework`. Development and tests happen in [DrsTestProject](https://github.com/DrStevenWright/DrsTestProject).
+DrsXrFramework is an XR framework for Unreal Engine 5.8, built as layered plugins. It targets Meta Quest (over Link and standalone Android), with Pico as a cross-platform test case. It never builds on its own: a host project includes it as a submodule at `Plugins/DrsXrFramework`. Development and tests happen in [DrsTestProject](https://github.com/DrStevenWright/DrsTestProject).
 
 - **`DrsCore` is the entry point.** Its `.uplugin` lists every other framework plugin, so a project enables only `DrsCore`. When you add a plugin, add it to `Game/DrsCore/DrsCore.uplugin`.
 - The framework must not depend on any host project or on the host's dev-only plugins (`Plugins/Dev/` in DrsTestProject, e.g. MCP tooling).
@@ -25,7 +25,7 @@ powershell -ExecutionPolicy Bypass -File Tools/CheckTestOnly.ps1
 Build from the **host project's** root. Bootstrap fetches submodules, finds the engine from the `.uproject`'s `EngineAssociation` (launcher install or registered source build), generates project files and, with `-Build`, builds `<Project>Editor` Win64 Development. Options: `-EngineDir <path>`, `-SkipSubmodules`, `-ProjectFile <path>`.
 
 ```
-powershell -ExecutionPolicy Bypass -File Plugins/DrsFramework/Tools/Bootstrap.ps1 -Build
+powershell -ExecutionPolicy Bypass -File Plugins/DrsXrFramework/Tools/Bootstrap.ps1 -Build
 ```
 
 Run the tests through the host project. `RunTests` takes a name prefix, so a full test name (e.g. `Drs.Base.Version`) runs one test. In the editor: Tools > Session Frontend > Automation, filter on `Drs`.

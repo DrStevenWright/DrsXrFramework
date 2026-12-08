@@ -4,7 +4,7 @@
     Starts the project with -game, reports which OpenXR runtime and vendor XR plugin DRS selected, then closes it.
 
 .DESCRIPTION
-    Run from a project that has DrsFramework at Plugins/DrsFramework, after building its Editor target. The script:
+    Run from a project that has DrsXrFramework at Plugins/DrsXrFramework, after building its Editor target. The script:
       1. Reports which known runtimes are running (SteamVR counts only while vrmonitor.exe, its status window, runs).
       2. Starts the editor binary with -game in a small window, logging to Saved/Logs/XrRuntimeCheck.log.
       3. Waits for the arbiter's runtime selection line, collects the DRS XR log lines for a few more seconds, and closes the
@@ -16,14 +16,14 @@
 
 .EXAMPLE
     # With SteamVR open: SteamVR should win over the Oculus runtime, even when that is running too.
-    powershell -ExecutionPolicy Bypass -File Plugins/DrsFramework/Tools/CheckXrRuntime.ps1 -Expect SteamVR
+    powershell -ExecutionPolicy Bypass -File Plugins/DrsXrFramework/Tools/CheckXrRuntime.ps1 -Expect SteamVR
 
 .EXAMPLE
     # With SteamVR closed and Meta's Link software running, Oculus should win. With neither running, or with -noHMD, no
     # runtime should be selected.
-    powershell -ExecutionPolicy Bypass -File Plugins/DrsFramework/Tools/CheckXrRuntime.ps1 -Expect Oculus
-    powershell -ExecutionPolicy Bypass -File Plugins/DrsFramework/Tools/CheckXrRuntime.ps1 -Expect None
-    powershell -ExecutionPolicy Bypass -File Plugins/DrsFramework/Tools/CheckXrRuntime.ps1 -Expect None -ExtraArgs '-noHMD'
+    powershell -ExecutionPolicy Bypass -File Plugins/DrsXrFramework/Tools/CheckXrRuntime.ps1 -Expect Oculus
+    powershell -ExecutionPolicy Bypass -File Plugins/DrsXrFramework/Tools/CheckXrRuntime.ps1 -Expect None
+    powershell -ExecutionPolicy Bypass -File Plugins/DrsXrFramework/Tools/CheckXrRuntime.ps1 -Expect None -ExtraArgs '-noHMD'
 #>
 [CmdletBinding()]
 param(
@@ -40,7 +40,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 if (-not $ProjectFile) {
-    # Tools -> DrsFramework -> Plugins -> project root
+    # Tools -> DrsXrFramework -> Plugins -> project root
     $projectRoot = Resolve-Path (Join-Path $PSScriptRoot '..\..\..')
     $found = @(Get-ChildItem $projectRoot -Filter *.uproject -File)
     if ($found.Count -ne 1) { throw "Expected one .uproject in '$projectRoot', found $($found.Count). Pass -ProjectFile." }
