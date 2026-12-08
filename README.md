@@ -1,31 +1,26 @@
 # DrsFramework
 
-An XR framework for Unreal Engine 5.8, built as a set of layered plugins.
-`DrsCore` is the entry point: enabling it in a project enables the whole framework.
+A cross-platform multiplayer XR framework for Unreal Engine 5.8, built as a collection of layered plugins.
 
-Targets: Meta Quest (Link and standalone Android), with Pico as a cross-platform test case.
+## Version and compatibility
 
-## Layers
+| | |
+|---|---|
+| Framework version | 0.1.0 (pre-release) |
+| Unreal Engine version | 5.8 |
+| Targets | Developed for Meta Quest 3 (Link, Steam VR, Android), with tools and architecture designed to support multiple hardware targets in a single build. |
+| Setup scripts | Windows PowerShell |
 
-Each layer may depend only on the layers below it. `Tools/CheckLayers.ps1` enforces the rules in [`Tools/LayerRules.json`](Tools/LayerRules.json).
+## Documentation
 
-| Layer | Folder | Plugins |
-|---|---|---|
-| Game | `Game/` | `DrsCore`: the game classes, and the place where otherwise independent plugins talk to each other |
-| GameSupport | `GameSupport/` | `DrsXrGame`, `DrsInteraction`, `DrsLocomotion`, `DrsSpawning` |
-| Platform | `Platform/` | `DrsXrPlatform` |
-| Common | `Common/` | `DrsInput`, `DrsUtilities` |
-| Base | `Base/` | `DrsBase` |
+For full documentation, including the mission statement, roadmap and architectural details, see the DRS XR Framework overview:
+- [Overview](Docs/Overview.md)
 
-The rules for each layer and plugin are in its `CLAUDE.md`, starting with the root [`CLAUDE.md`](CLAUDE.md).
+## Using the DRS XR Framework
 
-## Conventions
+### Try it in the test project
 
-DrsFramework follows [DevConventions](https://github.com/DrStevenWright/DevConventions), included at `Docs/Conventions/`, with its own additions in [`Docs/`](Docs) and its brand values in [`Branding.json`](Branding.json).
-
-## Using it in a project
-
-DrsFramework is added to a project as a submodule at `Plugins/DrsFramework`:
+[DrsTestProject](https://github.com/DrStevenWright/DrsTestProject) is the host project for development and tests. A clean, production-ready host project will be provided when the framework is more advanced.
 
 ```
 git clone --recurse-submodules https://github.com/DrStevenWright/DrsTestProject.git
@@ -33,7 +28,24 @@ cd DrsTestProject
 powershell -ExecutionPolicy Bypass -File Plugins/DrsFramework/Tools/Bootstrap.ps1 -Build
 ```
 
-Host project: [DrsTestProject](https://github.com/DrStevenWright/DrsTestProject) (development and tests).
+### Add it to your own project
+
+1. From the root of your C++ project's repo, add the framework as a submodule:
+
+   ```
+   git submodule add https://github.com/DrStevenWright/DrsXrFramework.git Plugins/DrsFramework
+   ```
+
+2. Enable the `DrsCore` plugin in your `.uproject`. (This is the entry point that enables the whole framework.)
+3. Fetch nested submodules, generate project files and build:
+
+   ```
+   powershell -ExecutionPolicy Bypass -File Plugins/DrsFramework/Tools/Bootstrap.ps1 -Build
+   ```
+
+4. Set up your project's config:
+   - [Input classes and mapping context](Common/DrsInput/CLAUDE.md#what-a-project-must-set-up)
+   - [Game mode and game instance](Game/DrsCore/CLAUDE.md)
 
 ## Licence
 
