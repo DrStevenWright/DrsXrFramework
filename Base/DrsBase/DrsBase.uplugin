@@ -6,7 +6,7 @@
 	"Description": "Base layer: logging helpers, basic types and global functions shared by the whole framework.",
 	"Category": "DRS",
 	"CreatedBy": "Steven Wright",
-	"CreatedByURL": "https://github.com/DrStevenWright/DrsFramework",
+	"CreatedByURL": "https://github.com/DrStevenWright/DrsXrFramework",
 	"DocsURL": "",
 	"MarketplaceURL": "",
 	"SupportURL": "",

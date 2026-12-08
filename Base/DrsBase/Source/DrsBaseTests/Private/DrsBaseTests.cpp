@@ -50,7 +50,7 @@ bool FDrsBaseVersionTest::RunTest(const FString& parameters)
 	}
 
 	TestTrue(TEXT("Framework plugins found besides DrsBase"), pluginCount > 1);
-	DRS_LOG_GLOBAL(Display, "DrsFramework version %s, checked in %d plugins", *version, pluginCount);
+	DRS_LOG_GLOBAL(Display, "DrsXrFramework version %s, checked in %d plugins", *version, pluginCount);
 
 	return true;
 }

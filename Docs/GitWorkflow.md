@@ -1,6 +1,6 @@
 # Git workflow
 
-DrsFramework follows [`Conventions/GitWorkflow.md`](Conventions/GitWorkflow.md), and adds:
+DrsXrFramework follows [`Conventions/GitWorkflow.md`](Conventions/GitWorkflow.md), and adds:
 
 ## Scopes
 
@@ -29,4 +29,4 @@ DrsFramework follows [`Conventions/GitWorkflow.md`](Conventions/GitWorkflow.md),
 
 ## Pull requests
 
-- Open framework PRs against DrsFramework `main`. The Testing section names `Tools/CheckLayers.ps1` and `Automation RunTests Drs` where they were run.
+- Open framework PRs against DrsXrFramework `main`. The Testing section names `Tools/CheckLayers.ps1` and `Automation RunTests Drs` where they were run.

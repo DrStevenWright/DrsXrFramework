@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Steven Wright. Licensed under the MIT License.
 <#
 .SYNOPSIS
-    Checks that DrsFramework module and plugin dependencies follow the layer rules.
+    Checks that DrsXrFramework module and plugin dependencies follow the layer rules.
 
 .DESCRIPTION
     Reads Tools/LayerRules.json, every .uplugin and every *.Build.cs under the framework root, and fails on:

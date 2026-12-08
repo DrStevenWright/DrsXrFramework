@@ -1,10 +1,10 @@
 # Copyright (c) 2026 Steven Wright. Licensed under the MIT License.
 <#
 .SYNOPSIS
-    Prepares a project that uses DrsFramework: fetches submodules, generates project files, and optionally builds.
+    Prepares a project that uses DrsXrFramework: fetches submodules, generates project files, and optionally builds.
 
 .DESCRIPTION
-    Run from a project that has DrsFramework at Plugins/DrsFramework. The script:
+    Run from a project that has DrsXrFramework at Plugins/DrsXrFramework. The script:
       1. Runs 'git submodule update --init --recursive' in the project (this also fetches any vendor
          plugin submodules the project has, if you have access to them).
       2. Finds the engine from the project's EngineAssociation (a launcher version such as "5.8",
@@ -13,7 +13,7 @@
       4. With -Build, builds the project's Editor target (Win64, Development).
 
 .EXAMPLE
-    powershell -ExecutionPolicy Bypass -File Plugins/DrsFramework/Tools/Bootstrap.ps1 -Build
+    powershell -ExecutionPolicy Bypass -File Plugins/DrsXrFramework/Tools/Bootstrap.ps1 -Build
 #>
 [CmdletBinding()]
 param(
@@ -26,7 +26,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 if (-not $ProjectFile) {
-    # Tools -> DrsFramework -> Plugins -> project root
+    # Tools -> DrsXrFramework -> Plugins -> project root
     $projectRoot = Resolve-Path (Join-Path $PSScriptRoot '..\..\..')
     $found = @(Get-ChildItem $projectRoot -Filter *.uproject -File)
     if ($found.Count -ne 1) { throw "Expected one .uproject in '$projectRoot', found $($found.Count). Pass -ProjectFile." }

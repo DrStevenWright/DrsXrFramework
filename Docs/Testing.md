@@ -1,6 +1,6 @@
 # Testing
 
-DrsFramework follows [`Conventions/UnrealTesting.md`](Conventions/UnrealTesting.md), and adds:
+DrsXrFramework follows [`Conventions/UnrealTesting.md`](Conventions/UnrealTesting.md), and adds:
 
 - `Base/DrsBase/Source/DrsBaseTests` is the example test module to follow. Most of `DrsBaseTests` is simple tests.
 - `Drs.XrPlatform.ControllerMonitor` and `Drs.Base.VoteSystem` are specs.

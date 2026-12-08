@@ -6,7 +6,7 @@
 	"Description": "Game layer and framework entry point: game classes, and communication between otherwise independent plugins. Enabling this plugin enables the whole framework.",
 	"Category": "DRS",
 	"CreatedBy": "Steven Wright",
-	"CreatedByURL": "https://github.com/DrStevenWright/DrsFramework",
+	"CreatedByURL": "https://github.com/DrStevenWright/DrsXrFramework",
 	"DocsURL": "",
 	"MarketplaceURL": "",
 	"SupportURL": "",
