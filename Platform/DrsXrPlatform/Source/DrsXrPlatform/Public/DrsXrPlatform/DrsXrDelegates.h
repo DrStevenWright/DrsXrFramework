@@ -5,7 +5,7 @@
 #include "CoreMinimal.h"
 
 #include "Delegates/Delegate.h"
-#include "DrsXrPlatform/DrsXrControllerType.h"
+#include "DrsXrPlatform/Controller/DrsXrControllerType.h"
 
 namespace Drs::XrPlatform
 {

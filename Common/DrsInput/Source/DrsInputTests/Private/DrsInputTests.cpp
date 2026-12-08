@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Steven Wright. Licensed under the MIT License.
 
 #include "DrsBase/DrsHand.h"
+#include "DrsBase/Utils/DrsEnumToString.h"
 #include "DrsInput/DrsInputAction.h"
 #include "DrsInput/DrsInputContextSubsystem.h"
 #include "DrsInput/DrsInputMappingContext.h"
@@ -11,7 +12,6 @@
 #include "Engine/LocalPlayer.h"
 #include "InputCoreTypes.h"
 #include "InputMappingContext.h"
-#include "DrsBase/DrsEnumToString.h"
 #include "Misc/AutomationTest.h"
 #include "Modules/ModuleManager.h"
 #include "UObject/UnrealType.h"

@@ -2,8 +2,8 @@
 
 #include "DrsXrGame/DrsXrGameUtils.h"
 
-#include "DrsXrGame/DrsHandJoint.h"
-#include "DrsXrGame/DrsHandJointLookup.h"
+#include "DrsXrGame/Hand/DrsHandJoint.h"
+#include "DrsXrGame/Hand/DrsHandJointLookup.h"
 #include "HeadMountedDisplayTypes.h"
 #include "ReferenceSkeleton.h"
 

@@ -1,13 +1,13 @@
 // Copyright (c) 2026 Steven Wright. Licensed under the MIT License.
 
-#include "DrsBase/DrsBadge.h"
 #include "DrsBase/DrsBase.h"
 #include "DrsBase/DrsConsoleVar.h"
 #include "DrsBase/DrsHand.h"
 #include "DrsBase/DrsLog.h"
-#include "DrsBase/DrsObjectUtils.h"
 #include "DrsBase/DrsVersion.h"
-#include "DrsBase/DrsVotableState.h"
+#include "DrsBase/Patterns/DrsBadge.h"
+#include "DrsBase/Patterns/DrsVotableState.h"
+#include "DrsBase/Utils/DrsObjectUtils.h"
 #include "DrsBaseBlueprint/DrsHandLibrary.h"
 #include "DrsBaseBlueprint/DrsVotable.h"
 #include "DrsBaseTestTypes.h"

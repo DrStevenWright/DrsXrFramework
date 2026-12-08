@@ -2,14 +2,14 @@
 
 #include "DrsXrPlatform/DrsXrPlatformLibrary.h"
 
+#include "Controller/DrsXrControllerTracker.h"
+#include "Controller/DrsXrHandExtensions.h"
 #include "DeviceProfiles/DeviceProfile.h"
 #include "DeviceProfiles/DeviceProfileManager.h"
 #include "DrsBase/DrsLog.h"
 #include "DrsXrArbiter/DrsXrArbiter.h"
 #include "DrsXrArbiter/DrsXrSelection.h"
-#include "DrsXrControllerTracker.h"
 #include "DrsXrDeviceExtensions.h"
-#include "DrsXrHandExtensions.h"
 #include "DrsXrPlatform/DrsXrMode.h"
 #include "DrsXrPlatform/DrsXrPlatform.h"
 #include "Engine/Engine.h"

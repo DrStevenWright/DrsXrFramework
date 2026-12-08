@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 
-#include "DrsBase/DrsBadge.h"
+#include "DrsBase/Patterns/DrsBadge.h"
 
 class FDrsXrPlatformModule;
 
