@@ -33,7 +33,7 @@ enum class EDrsBodyDirection : uint8
  * Component representing an estimate of the user's body: which way it faces and where the shoulders are. This estimate
  * is based on the transforms of the user's head (from the camera component) and the two hands (from their motion controllers).
  * 
- * On each tick, the component positions itself midway between the shoulders, and orients itself to face the body's.
+ * On each tick, the component positions itself midway between the shoulders, and orients itself to face the body's
  * direction. The body has no visual representation of its own, but could be used to drive the animation of an avatar.
  * 
  * Requirement: The body component should be attached to the camera's parent (i.e. the pawn's tracking origin).
@@ -81,7 +81,7 @@ private:
 	// Handle to the owning pawn's XR manager, which holds the camera and hand meshes.
 	TWeakObjectPtr<const UDrsXrManagerComponent> XrManager;
 
-	// The body's direction while it is held by the dead zone.
+	// The body's direction while it is held by the dead zone, relative to the tracking origin.
 	FVector DeadZoneForward = FVector::ZeroVector;
 	EDrsHandMask DebugHands = EDrsHandMask::None;
 	bool bHasEstimate = false;

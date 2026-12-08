@@ -54,9 +54,12 @@ public:
 	// Components
 	//------------------------------------------------------------------------------------------------------------------
 	
+	/** Finds the XR manager from a given component's owner. */
+	static UDrsXrManagerComponent* FindXrManager(const UActorComponent* component);
+	
 	UFUNCTION(BlueprintPure, Category = "DRS|XR Game", meta = (WorldContext = "worldContext"))
 	static UDrsXrManagerComponent* GetLocalXrManager(const UObject* worldContext);
-	
+
 	UFUNCTION(BlueprintCallable, Category = "DRS|XR Game")
 	USceneComponent* GetTrackingOrigin() const;
 	
@@ -173,7 +176,7 @@ private:
 	FDrsXrComponents Components;
 
 	UPROPERTY(Transient)
-	APawn* OwningPawn = nullptr;
+	TObjectPtr<APawn> OwningPawn = nullptr;
 	
 	// The hand transforms relative to a physical controller that the pawn set, used when a config doesn't override them.
 	FTransform PawnHandMeshOffsets[2];

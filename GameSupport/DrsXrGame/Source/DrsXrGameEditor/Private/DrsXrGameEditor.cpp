@@ -12,7 +12,7 @@
 
 namespace
 {
-	// Adds "Mirror to Other DRS Hand" to the Content Browser's menu for animation sequences.
+	// Adds "Mirror to Other Hand" to the Content Browser's menu for animation sequences.
 	void RegisterMirrorMenu()
 	{
 		UToolMenu* menu = UToolMenus::Get()->ExtendMenu("ContentBrowser.AssetContextMenu.AnimSequence");

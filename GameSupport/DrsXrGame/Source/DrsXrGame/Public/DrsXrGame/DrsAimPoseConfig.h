@@ -9,7 +9,7 @@
 #include "DrsAimPoseConfig.generated.h"
 
 
-/** When the aim direction should be smoothed. For example, trcked hands are more prone to jitter which can affect aim stability. */
+/** When the aim direction should be smoothed. For example, tracked hands are more prone to jitter which can affect aim stability. */
 UENUM(BlueprintType)
 enum class EDrsAimSmoothing : uint8
 {

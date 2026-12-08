@@ -11,7 +11,7 @@ struct FDrsTrackedHandPoseBlend;
 struct FReferenceSkeleton;
 
 /**
- * Helpers for posing a hand mesh from a tracked joints, including optional smoothing of the joints.
+ * Helpers for posing a hand mesh from tracked joints, including optional smoothing of the joints.
  * Arrays of joint locations and rotations are indexed by EHandKeypoint.
  */
 namespace Drs::XrGame::TrackedHand
@@ -89,10 +89,10 @@ namespace Drs::XrGame::TrackedHand
 		/** The smoothed wrist joint, relative to the tracking space. */
 		FTransform TrackingSpaceRoot;
 
-		bool bIsPoseInitialized = false;
-		bool bIsRootInitialized = false;
+		bool bIsPoseInitialised = false;
+		bool bIsRootInitialised = false;
 
-		void Reset() { bIsPoseInitialized = false; bIsRootInitialized = false; }
+		void Reset() { bIsPoseInitialised = false; bIsRootInitialised = false; }
 	};
 	
 	/** Finds the bones that follow the tracked joints, as named by the joint lookup, and measures them at rest. */
@@ -129,7 +129,7 @@ namespace Drs::XrGame::TrackedHand
 	DRSXRGAME_API float GetThicknessScale(const FRestShape& shape, TArrayView<const FVector> jointLocations);
 
 	/**
-	 * Calculate's a bone's per-axis scale. Along its length axis, the bone is scaled to span the distance between one
+	 * Calculates a bone's per-axis scale. Along its length axis, the bone is scaled to span the distance between one
 	 * tracked joint and the next. The other axes take the thickness scale. All three axes take the thickness scale on
 	 * bones that aren't stretched.
 	 */

@@ -9,6 +9,7 @@
 #include "DrsXrGame/DrsHandJoint.h"
 #include "DrsXrGame/DrsHandMeshComponent.h"
 #include "DrsXrGame/DrsXrGame.h"
+#include "DrsXrGame/DrsXrManagerComponent.h"
 #include "GameFramework/Actor.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(DrsAimPoseComponent)
@@ -42,18 +43,25 @@ void UDrsAimPoseComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
-	const AActor* owner = GetOwner();
-	Body = owner ? owner->FindComponentByClass<UDrsBodyComponent>() : nullptr;
+	XrManager = UDrsXrManagerComponent::FindXrManager(this);
 	
-	// Body ticks first so that aim pose components poll an up-to-date shoulder location.
-	if (Body.IsValid())
+	// Body ticks first so that aim pose components poll an up-to-date shoulder location. Without a body the manager isn't
+	// configured, which it logs itself.
+	if (UDrsBodyComponent* body = XrManager.IsValid() ? XrManager->GetBody() : nullptr)
 	{
-		AddTickPrerequisiteComponent(Body.Get());
+		AddTickPrerequisiteComponent(body);
 	}
-	else
+}
+
+void UDrsAimPoseComponent::SetHand(EDrsHand hand)
+{
+	if (HasBegunPlay())
 	{
-		DRS_LOG(LogDrsXrGame, Error, "UDrsAimPoseComponent: Class '%s' has no UDrsBodyComponent and therefore component '%s' cannot be aimed.", *GetNameSafe(owner->GetClass()), *GetName());
+		DRS_LOG(LogDrsXrGame, Error, "UDrsAimPoseComponent: Hand cannot be changed after BeginPlay.");
+		return;
 	}
+
+	Hand = hand;
 }
 
 void UDrsAimPoseComponent::TickComponent(float deltaTime, ELevelTick tickType, FActorComponentTickFunction* thisTickFunction)
@@ -69,21 +77,22 @@ const UDrsAimPoseConfig* UDrsAimPoseComponent::GetConfig() const
 
 void UDrsAimPoseComponent::UpdateAim(float deltaTime)
 {
-	const UDrsHandMeshComponent* hand = Cast<UDrsHandMeshComponent>(GetAttachParent());
-	const UDrsBodyComponent* body = Body.Get();
-	if (!hand || !body)
+	// The manager has all of its components or none.
+	const UDrsXrManagerComponent* xrManager = XrManager.Get();
+	const UDrsHandMeshComponent* handMesh = xrManager ? xrManager->GetHandMesh(Hand) : nullptr;
+	if (!handMesh)
 	{
 		return;
 	}
 	
 	FVector shoulder;
-	if (!body->GetShoulderLocation(hand->GetHand(), shoulder))
+	if (!xrManager->GetBody()->GetShoulderLocation(Hand, shoulder))
 	{
 		return;
 	}
 
 	const UDrsAimPoseConfig& config = *GetConfig();
-	const FTransform aimSocket = hand->GetJointTransform(EDrsHandJoint::AimSocket);
+	const FTransform aimSocket = handMesh->GetJointTransform(EDrsHandJoint::AimSocket);
 	const FVector origin = aimSocket.GetLocation();
 
 	// Shoulder to aim socket ray direction.
@@ -92,7 +101,7 @@ void UDrsAimPoseComponent::UpdateAim(float deltaTime)
 	const FVector shoulderRay = (origin - shoulder).GetSafeNormal(UE_SMALL_NUMBER, handForward);
 
 	// Blend between aim socket and shoulder ray directions.
-	const bool isHandTracking = hand->IsHandTracking();
+	const bool isHandTracking = handMesh->IsHandTracking();
 	const float weight = isHandTracking ? config.TrackedHandWeight : config.ControllerWeight;
 	const FQuat blendedRotation = FQuat::Slerp(MakeAimRotation(shoulderRay, handUp), aimSocket.GetRotation(), FMath::Clamp(weight, 0.0f, 1.0f));
 	FVector direction = blendedRotation.GetForwardVector();
@@ -101,7 +110,9 @@ void UDrsAimPoseComponent::UpdateAim(float deltaTime)
 	const bool shouldSmooth = (config.Smoothing == EDrsAimSmoothing::Always) || (config.Smoothing == EDrsAimSmoothing::TrackedHandsOnly && isHandTracking);
 	if (shouldSmooth)
 	{
-		direction = FilterDirection(direction, deltaTime);
+		// Filtered relative to the tracking origin, so that the pawn turning (such as a snap turn) isn't smoothed.
+		const FTransform trackingSpace = xrManager->GetTrackingOrigin()->GetComponentTransform();
+		direction = trackingSpace.TransformVectorNoScale(FilterDirection(trackingSpace.InverseTransformVectorNoScale(direction), deltaTime));
 	}
 	else
 	{
@@ -112,7 +123,7 @@ void UDrsAimPoseComponent::UpdateAim(float deltaTime)
 	SetWorldLocationAndRotation(origin, MakeAimRotation(direction, blendedRotation.GetUpVector()));
 
 	// Debug draw the aim position and direction.
-	if (hand->IsVisible())
+	if (!handMesh->IsHandHidden())
 	{
 		UpdateDebugDraw(origin, shoulder, shoulderRay, handForward);
 	}
@@ -149,14 +160,14 @@ void UDrsAimPoseComponent::UpdateDebugDraw(const FVector& origin, const FVector&
 		return;
 	}
 
-	constexpr float AimRayDebugLength = 500.0f;
-	constexpr float AimAxesDebugLength = 5.0f;
-	DrawDebugLine(world, origin, origin + GetForwardVector() * AimRayDebugLength, FColor::Cyan, false, -1.0f, 0, 0.3f);
-	DrawDebugCoordinateSystem(world, origin, GetComponentRotation(), AimAxesDebugLength, false, -1.0f, 0, 0.2f);
+	constexpr float aimRayDebugLength = 500.0f;
+	constexpr float aimAxesDebugLength = 5.0f;
+	DrawDebugLine(world, origin, origin + GetForwardVector() * aimRayDebugLength, FColor::Cyan, false, -1.0f, 0, 0.3f);
+	DrawDebugCoordinateSystem(world, origin, GetComponentRotation(), aimAxesDebugLength, false, -1.0f, 0, 0.2f);
 
 	// The two directions that are blended.
-	constexpr float DirectionDebugLength = 30.0f;
+	constexpr float directionDebugLength = 30.0f;
 	DrawDebugLine(world, shoulder, origin, FColor(128, 128, 128), false, -1.0f, 0, 0.1f);
-	DrawDebugLine(world, origin, origin + shoulderRay * DirectionDebugLength, FColor::Green, false, -1.0f, 0, 0.2f);
-	DrawDebugLine(world, origin, origin + handForward * DirectionDebugLength, FColor::Magenta, false, -1.0f, 0, 0.2f);
+	DrawDebugLine(world, origin, origin + shoulderRay * directionDebugLength, FColor::Green, false, -1.0f, 0, 0.2f);
+	DrawDebugLine(world, origin, origin + handForward * directionDebugLength, FColor::Magenta, false, -1.0f, 0, 0.2f);
 }

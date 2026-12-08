@@ -4,9 +4,7 @@
 
 #include "Camera/CameraComponent.h"
 #include "DrawDebugHelpers.h"
-#include "DrsBase/DrsLog.h"
 #include "DrsXrGame/DrsHandMeshComponent.h"
-#include "DrsXrGame/DrsXrGame.h"
 #include "DrsXrGame/DrsXrManagerComponent.h"
 #include "DrsXrGame/DrsXrMotionControllerComponent.h"
 #include "GameFramework/Actor.h"
@@ -25,9 +23,7 @@ void UDrsBodyComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
-	const AActor* owner = GetOwner();
-	XrManager = owner ? owner->FindComponentByClass<UDrsXrManagerComponent>() : nullptr;
-	DRS_CLOG(!XrManager.IsValid(), LogDrsXrGame, Error, "UDrsBodyComponent: owner class %s has no XR manager, therefore the user's body cannot be estimated.", *GetNameSafe(owner ? owner->GetClass() : nullptr));
+	XrManager = UDrsXrManagerComponent::FindXrManager(this);
 }
 
 void UDrsBodyComponent::TickComponent(float deltaTime, ELevelTick tickType, FActorComponentTickFunction* thisTickFunction)
@@ -74,21 +70,26 @@ FVector UDrsBodyComponent::GetBodyForward(const FTransform& head, const FVector&
 	{
 		case EDrsBodyDirection::HeadYawWithDeadZone:
 		{
-			// The body turns only once the head has turned past the dead zone, then stays at its edge.
+			// The body turns only once the head has turned past the dead zone, then stays at its edge. Kept relative to the
+			// tracking origin, so that the pawn turning (such as a snap turn) turns the body with it.
+			const USceneComponent* trackingOrigin = XrManager.IsValid() ? XrManager->GetTrackingOrigin() : nullptr;
+			const FTransform trackingSpace = trackingOrigin ? trackingOrigin->GetComponentTransform() : FTransform::Identity;
+			const FVector localHeadForward = trackingSpace.InverseTransformVectorNoScale(headForward);
+			const FVector localUp = trackingSpace.InverseTransformVectorNoScale(up);
 			if (DeadZoneForward.IsNearlyZero())
 			{
-				DeadZoneForward = headForward;
+				DeadZoneForward = localHeadForward;
 			}
 
 			const float deadZone = FMath::DegreesToRadians(FMath::Max(BodyDeadZone, 0.0f));
-			const float angle = FMath::Acos(FMath::Clamp(FVector::DotProduct(DeadZoneForward, headForward), -1.0f, 1.0f));
+			const float angle = FMath::Acos(FMath::Clamp(FVector::DotProduct(DeadZoneForward, localHeadForward), -1.0f, 1.0f));
 			if (angle > deadZone)
 			{
-				const float turnDirection = FMath::Sign(FVector::DotProduct(FVector::CrossProduct(DeadZoneForward, headForward), up));
-				DeadZoneForward = headForward.RotateAngleAxisRad(-turnDirection * deadZone, up);
+				const float turnDirection = FMath::Sign(FVector::DotProduct(FVector::CrossProduct(DeadZoneForward, localHeadForward), localUp));
+				DeadZoneForward = localHeadForward.RotateAngleAxisRad(-turnDirection * deadZone, localUp);
 			}
 
-			return DeadZoneForward;
+			return trackingSpace.TransformVectorNoScale(DeadZoneForward);
 		}
 
 		case EDrsBodyDirection::TowardsHands:
@@ -148,9 +149,9 @@ void UDrsBodyComponent::UpdateDebug() const
 		FVector shoulder;
 		if (Drs::Contains(DebugHands, hand) && handMesh && handMesh->IsVisible() && GetShoulderLocation(hand, shoulder))
 		{
-			constexpr float ForwardDebugLength = 30.0f;
+			constexpr float forwardDebugLength = 30.0f;
 			DrawDebugSphere(world, shoulder, 3.0f, 8, FColor::White, false, -1.0f, 0, 0.2f);
-			DrawDebugLine(world, shoulder, shoulder + GetForwardVector() * ForwardDebugLength, FColor::Yellow, false, -1.0f, 0, 0.2f);
+			DrawDebugLine(world, shoulder, shoulder + GetForwardVector() * forwardDebugLength, FColor::Yellow, false, -1.0f, 0, 0.2f);
 		}
 	}
 }

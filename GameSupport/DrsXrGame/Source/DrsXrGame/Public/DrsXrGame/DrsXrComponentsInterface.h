@@ -17,15 +17,18 @@ class UDrsMotionControllerInputComponent;
 class UDrsXrMotionControllerComponent;
 class USceneComponent;
 
-/** What validating XR components found wrong, as the names of the components. */
-struct FDrsXrComponentsErrors
+namespace Drs::XrGame
 {
-	TArray<FString> Missing;
-	TArray<FString> BadAttachment; // Reports the expected attachment.
-	TArray<FString> BadHand;
+	/** What validating XR components found wrong, as the names of the components. */
+	struct FXrComponentsErrors
+	{
+		TArray<FString> Missing;
+		TArray<FString> BadAttachment; // Reports the expected attachment.
+		TArray<FString> BadHand;
 
-	bool IsEmpty() const { return Missing.IsEmpty() && BadHand.IsEmpty() && BadAttachment.IsEmpty(); }
-};
+		bool IsEmpty() const { return Missing.IsEmpty() && BadHand.IsEmpty() && BadAttachment.IsEmpty(); }
+	};
+}
 
 
 /** A pawn's XR components for an individual hand. */
@@ -55,7 +58,7 @@ struct DRSXRGAME_API FDrsXrHandComponents
 	UPROPERTY(BlueprintReadWrite, Category = "DRS|XR Game")
 	TObjectPtr<UDrsMotionControllerInputComponent> MotionInput;
 	
-	bool Validate(EDrsHand hand, const USceneComponent* trackingOrigin, FDrsXrComponentsErrors& outErrors) const;
+	bool Validate(EDrsHand hand, const USceneComponent* trackingOrigin, Drs::XrGame::FXrComponentsErrors& outErrors) const;
 };
 
 

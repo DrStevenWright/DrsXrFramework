@@ -171,6 +171,18 @@ void UDrsXrManagerComponent::ConfigureLocalXrManager(bool isLocalPawn)
 	}
 }
 
+UDrsXrManagerComponent* UDrsXrManagerComponent::FindXrManager(const UActorComponent* component)
+{
+	if (const AActor* owner = component ? component->GetOwner() : nullptr)
+	{
+		UDrsXrManagerComponent* xrManager = owner->FindComponentByClass<UDrsXrManagerComponent>();
+		DRS_CLOG(!xrManager, LogDrsXrGame, Warning, "%s' owner class '%s' has no XR manager, which is needed to access the other XR components.", *component->GetName(), *GetNameSafe(owner ? owner->GetClass() : nullptr));
+		return xrManager;
+	}
+	
+	return nullptr;
+}
+
 UDrsXrManagerComponent* UDrsXrManagerComponent::GetLocalXrManager(const UObject* worldContext)
 {
 	if (LocalXrManager == nullptr)
@@ -283,37 +295,34 @@ void UDrsXrManagerComponent::HandleControllerTypeChanged(const FDrsXrControllerT
 
 void UDrsXrManagerComponent::ApplyMotionControllerConfig(EDrsHand hand)
 {
-	// The motion controller config needs the physical controller's profile. Until it is known, the hand keeps the
-	// transform the pawn gave it.
-	if (ControllerType.HasPhysicalControllerProfile(hand))
+	const FDrsXrHandComponents& handComponents = Components.GetHand(hand);
+
+	// The motion controller config needs the physical controller's profile. Until it is known, the hand uses the default
+	// config (the pawn's transform and detected sensors), rather than keeping a previous controller's.
+	bool isMirrored = false;
+	const FDrsMotionControllerConfig defaultConfig;
+	const FDrsMotionControllerConfig* config = ControllerType.HasPhysicalControllerProfile(hand) ? FindMotionControllerConfig(hand, isMirrored) : nullptr;
+	const FDrsMotionControllerConfig& usedConfig = config ? *config : defaultConfig;
+
+	FTransform controllerTransform = PawnHandMeshOffsets[static_cast<int32>(hand)];
+	if (usedConfig.HandMeshOffsetMode == EDrsHandMeshOffsetMode::Override)
 	{
-		const FDrsXrHandComponents& handComponents = Components.GetHand(hand);
-		
-		bool isMirrored = false;
-		const FDrsMotionControllerConfig defaultConfig;
-		const FDrsMotionControllerConfig* config = FindMotionControllerConfig(hand, isMirrored);
-		const FDrsMotionControllerConfig& usedConfig = config ? *config : defaultConfig;
-
-		FTransform controllerTransform = PawnHandMeshOffsets[static_cast<int32>(hand)];
-		if (usedConfig.HandMeshOffsetMode == EDrsHandMeshOffsetMode::Override)
-		{
-			const FTransform offset = usedConfig.HandMeshOffset.ToTransform();
-			controllerTransform = isMirrored ? Drs::XrGame::MirrorHandRelativeTransform(offset) : offset;
-		}
-		else if (usedConfig.HandMeshOffsetMode == EDrsHandMeshOffsetMode::PalmSocket)
-		{
-			// The mesh's own palm socket is mirrored already, so only the config's offset from that socket needs mirroring.
-			const FTransform palmRestTransform = handComponents.HandMesh->GetRestJointTransform(EDrsHandJoint::PalmSocket);
-			const FTransform palmSocketOffset = usedConfig.PalmSocketOffset.ToTransform();
-			const FTransform mirroredPalmSocketOffset = isMirrored ? Drs::XrGame::MirrorHandRelativeTransform(palmSocketOffset) : palmSocketOffset;
-			controllerTransform = palmRestTransform.Inverse() * mirroredPalmSocketOffset;
-		}
-
-		handComponents.HandMesh->SetControllerRelativeTransform(controllerTransform);
-		handComponents.MotionInput->SetTriggerSensorMode(usedConfig.TriggerSensorMode);
-		handComponents.MotionInput->SetThumbSensorMode(usedConfig.ThumbSensorMode);
-		handComponents.MotionInput->SetButtonSensorMode(usedConfig.ButtonSensorMode);
+		const FTransform offset = usedConfig.HandMeshOffset.ToTransform();
+		controllerTransform = isMirrored ? Drs::XrGame::MirrorHandRelativeTransform(offset) : offset;
 	}
+	else if (usedConfig.HandMeshOffsetMode == EDrsHandMeshOffsetMode::PalmSocket)
+	{
+		// The mesh's own palm socket is mirrored already, so only the config's offset from that socket needs mirroring.
+		const FTransform palmRestTransform = handComponents.HandMesh->GetRestJointTransform(EDrsHandJoint::PalmSocket);
+		const FTransform palmSocketOffset = usedConfig.PalmSocketOffset.ToTransform();
+		const FTransform mirroredPalmSocketOffset = isMirrored ? Drs::XrGame::MirrorHandRelativeTransform(palmSocketOffset) : palmSocketOffset;
+		controllerTransform = Drs::XrGame::GetPalmSocketControllerTransform(palmRestTransform, mirroredPalmSocketOffset);
+	}
+
+	handComponents.HandMesh->SetControllerRelativeTransform(controllerTransform);
+	handComponents.MotionInput->SetTriggerSensorMode(usedConfig.TriggerSensorMode);
+	handComponents.MotionInput->SetThumbSensorMode(usedConfig.ThumbSensorMode);
+	handComponents.MotionInput->SetButtonSensorMode(usedConfig.ButtonSensorMode);
 }
 
 void UDrsXrManagerComponent::ApplyTrackedHandConfig()
@@ -343,7 +352,7 @@ const FDrsMotionControllerConfig* UDrsXrManagerComponent::FindMotionControllerCo
 	query.InteractionProfile = ControllerType.GetHand(hand).PhysicalControllerProfilePath;
 	query.Hand = hand;
 
-	// If an entry cound not be found for the specified hand, then find one for the other hand and mirror it.
+	// If an entry could not be found for the specified hand, then find one for the other hand and mirror it.
 	const FDrsMotionControllerConfigEntry* entry = lookup->FindEntry(query);
 	if (!entry)
 	{

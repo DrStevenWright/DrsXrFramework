@@ -27,7 +27,6 @@ public:
 	/** USkinnedMeshComponent */
 	virtual void RefreshBoneTransforms(FActorComponentTickFunction* tickFunction) override {} // The pose comes from the target, so there is nothing to update.
 
-private:
-	/** Follows the target mesh's pose, or stops following one if the target is null. */
+	/** Copies the target's mesh and follows its pose, or stops following one if the target is null. Call it again when the target's mesh changes. */
 	void SetCullingTarget(USkinnedMeshComponent* target);
 };

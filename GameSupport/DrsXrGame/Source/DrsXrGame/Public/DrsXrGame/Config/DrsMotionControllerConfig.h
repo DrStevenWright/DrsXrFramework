@@ -98,7 +98,12 @@ struct DRSXRGAME_API FDrsMotionControllerConfigKey : public FDrsXrConfigLookupKe
 {
 	GENERATED_BODY()
 
-	/** The hand(s) that this config entry applies to. An entry for both hands is authored for the left hand and mirrored for the right. */
+	/**
+	 * The hand(s) that this config entry applies to. An entry for both hands is authored for the left hand and mirrored
+	 * for the right. An entry authored for a specific hand is mirrored only as a last resort, when no other entry matches
+	 * that hand (including the default). To make an entry avasilable to the other hand ahead of later entries, set this
+	 * property to 'Both'.
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DRS|XR Game")
 	EDrsHandMask Hands = EDrsHandMask::Both;
 

@@ -151,6 +151,7 @@ private:
 	
 	UFUNCTION()
 	void HandleControllerModeChanged(EDrsHand hand, EDrsXrControllerMode mode);
+	
 	UDrsPlaceholderLaserComponent* GetPointerLaser(EDrsHand hand) const;
 	
 	bool bMotionControllerContextAdded = false;

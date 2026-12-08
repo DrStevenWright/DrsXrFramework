@@ -15,7 +15,7 @@
 
 namespace
 {
-	void RequireComponent(const UObject* component, const TCHAR* name, FDrsXrComponentsErrors& outErrors)
+	void RequireComponent(const UObject* component, const TCHAR* name, Drs::XrGame::FXrComponentsErrors& outErrors)
 	{
 		if (!component)
 		{
@@ -23,7 +23,7 @@ namespace
 		}
 	}
 	
-	void RequireAttachment(const USceneComponent* component, const USceneComponent* parent, FDrsXrComponentsErrors& outErrors)
+	void RequireAttachment(const USceneComponent* component, const USceneComponent* parent, Drs::XrGame::FXrComponentsErrors& outErrors)
 	{
 		if (component && parent && component->GetAttachParent() != parent)
 		{
@@ -49,7 +49,7 @@ namespace
 	}
 }
 
-bool FDrsXrHandComponents::Validate(const EDrsHand hand, const USceneComponent* trackingOrigin, FDrsXrComponentsErrors& outErrors) const
+bool FDrsXrHandComponents::Validate(const EDrsHand hand, const USceneComponent* trackingOrigin, Drs::XrGame::FXrComponentsErrors& outErrors) const
 {
 	RequireComponent(MotionController, TEXT("motion controller"), outErrors);
 	RequireComponent(HandMesh, TEXT("hand mesh"), outErrors);
@@ -73,6 +73,11 @@ bool FDrsXrHandComponents::Validate(const EDrsHand hand, const USceneComponent* 
 		outErrors.BadHand.Add(*HandMesh->GetName());
 	}
 
+	if (PointerAim && PointerAim->GetHand() != hand)
+	{
+		outErrors.BadHand.Add(*PointerAim->GetName());
+	}
+	
 	if (MotionInput && MotionInput->GetHand() != hand)
 	{
 		outErrors.BadHand.Add(*MotionInput->GetName());
@@ -84,7 +89,7 @@ bool FDrsXrHandComponents::Validate(const EDrsHand hand, const USceneComponent* 
 bool FDrsXrComponents::Validate(FString& outErrors) const
 {
 	// Collect errors in the pawn configuration.
-	FDrsXrComponentsErrors errors;
+	Drs::XrGame::FXrComponentsErrors errors;
 	TArray<FString> missingComponentGroups;
 	TArray<FString> misattachedComponentGroups;
 	TArray<FString> wrongHandGroups;
@@ -101,7 +106,7 @@ bool FDrsXrComponents::Validate(FString& outErrors) const
 	// Per-hand components
 	for (const EDrsHand hand : { EDrsHand::Left, EDrsHand::Right })
 	{
-		FDrsXrComponentsErrors handErrors;
+		Drs::XrGame::FXrComponentsErrors handErrors;
 		if (!GetHand(hand).Validate(hand, TrackingOrigin, handErrors))
 		{
 			const FString handName = Drs::EnumToString(hand);

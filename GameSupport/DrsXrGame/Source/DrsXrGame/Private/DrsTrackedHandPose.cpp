@@ -109,10 +109,10 @@ namespace
 			rawLocalOffsets[joint] = inverseParentRotation.RotateVector(inOutJointLocations[joint] - inOutJointLocations[parent]);
 		}
 
-		if (!state.bIsPoseInitialized)
+		if (!state.bIsPoseInitialised)
 		{
 			state.LocalRotations = rawLocalRotations;
-			state.bIsPoseInitialized = true;
+			state.bIsPoseInitialised = true;
 			return;
 		}
 
@@ -142,10 +142,10 @@ namespace
 	{
 		const FTransform rawWrist(inOutJointRotations[WristIndex], inOutJointLocations[WristIndex]);
 		const FTransform rawRoot = rawWrist.GetRelativeTransform(trackingSpace);
-		if (!state.bIsRootInitialized)
+		if (!state.bIsRootInitialised)
 		{
 			state.TrackingSpaceRoot = rawRoot;
-			state.bIsRootInitialized = true;
+			state.bIsRootInitialised = true;
 			return;
 		}
 
@@ -255,7 +255,7 @@ namespace Drs::XrGame::TrackedHand
 		}
 		else
 		{
-			state.bIsPoseInitialized = false;
+			state.bIsPoseInitialised = false;
 		}
 
 		if (hasJoints && blend.RootBlendSpeed > 0.0f)
@@ -264,7 +264,7 @@ namespace Drs::XrGame::TrackedHand
 		}
 		else
 		{
-			state.bIsRootInitialized = false;
+			state.bIsRootInitialised = false;
 		}
 	}
 

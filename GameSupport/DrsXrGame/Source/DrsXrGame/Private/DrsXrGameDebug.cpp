@@ -11,9 +11,9 @@ namespace Drs::XrGame::Debug
 		TEXT("Draw the hand mesh joints, bones and sockets: Off, Left, Right or Both."));
 
 	FHandConsoleVar HandPoseCapture(TEXT("Drs.XrGame.HandPoseCapture"), EDrsHandMask::None,
-		TEXT("Hand pose capture tool: Off, Left, Right or Both.")
-		TEXT("For use in hand-tracking mode to capture the hand's pose as an anim sequence asset.")
-		TEXT("During capture mode, the tracked-hand pose will be modified in order to preview how the resulting animated pose will look.")
+		TEXT("Hand pose capture tool: Off, Left, Right or Both. ")
+		TEXT("For use in hand-tracking mode to capture the hand's pose as an anim sequence asset. ")
+		TEXT("During capture mode, the tracked-hand pose will be modified in order to preview how the resulting animated pose will look. ")
 		TEXT("Once enabled in PIE, press the space key to start the capture countdown."));
 }
 

@@ -25,6 +25,13 @@ class UMaterialInterface;
 class USkeletalMesh;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FDrsHandColourChanged, class UDrsHandMeshComponent*, handMesh, FName, reason, bool, isFinished);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDrsHandHiddenChanged, class UDrsHandMeshComponent*, handMesh, bool, isHidden);
+
+namespace Drs::XrGame
+{
+	// A component below a hand mesh with this tag is hidden and shown along with the hand.
+	const FName HideWithHandTag(TEXT("MatchHandHiddenState"));
+}
 
 namespace Drs::XrGame::HandHideReason
 {
@@ -154,9 +161,10 @@ public:
 	//------------------------------------------------------------------------------------------------------------------
 
 	/**
-	 * Hides or shows the hand for a reason. The hand stays hidden while any reason hides it, so show it again with the
-	 * same reason. It fades out or in over fadeTime seconds, or over DefaultFadeTime if fadeTime is negative, while its
-	 * collision changes straight away. Before play begins, it changes at once.
+	 * Hides or shows the hand for a specified reason. The hand stays hidden until all specified reasons have been withdrawn.
+	 * Hidden hands also have their collision disabled. Any child component tagged with "MatchHandHiddenState" will automatically
+	 * toggle its hidden state alongside the hand mesh.
+	 * @param fadeTime: The length of the fade transition (0.0 for instant transitions, a negative value uses DefaultFadeTime).
 	 */
 	UFUNCTION(BlueprintCallable, Category = "DRS|Hand", meta = (AdvancedDisplay = "fadeTime"))
 	void HideHand(bool hide, FName reason, float fadeTime = -1.0f);
@@ -171,6 +179,10 @@ public:
 	/** The reasons the hand is hidden, for debug output. */
 	UFUNCTION(BlueprintPure, Category = "DRS|Hand|Debug")
 	FString GetHandHiddenString() const { return HiddenState.GetVotesString(); }
+
+	/** Broadcast when the hand becomes hidden or shown, as the votes change: a hidden hand may still be fading out. */
+	UPROPERTY(BlueprintAssignable, Category = "DRS|Hand")
+	FDrsHandHiddenChanged OnHandHiddenChanged;
 
 	//------------------------------------------------------------------------------------------------------------------
 	// Translucency
@@ -279,6 +291,7 @@ public:
 #endif
 	virtual void TickComponent(float deltaTime, ELevelTick tickType, FActorComponentTickFunction* thisTickFunction) override;
 	virtual void CollectPSOPrecacheData(const FPSOPrecacheParams& basePrecachePSOParams, FMaterialInterfacePSOPrecacheParamsList& outParams) override;
+	virtual void SetSkeletalMesh(USkeletalMesh* newMesh, bool reinitPose = true) override;
 
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DRS|Hand")
@@ -362,6 +375,8 @@ private:
 	float GetFadeTarget() const;
 	void UpdateFade(float deltaTime);
 	void ApplyFade(float fade);
+	void SetMeshHidden(bool hidden);
+	void UpdateCullingMeshHidden();
 	void UpdateCollision();
 	void UpdateBodyScale(float deltaTime);
 	void UpdateTrackedPose(float deltaTime);
