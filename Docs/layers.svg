@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 734" width="720" height="734" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <title id="t">DrsXrFramework layers</title>
+  <desc id="d">Layers from lowest to highest: Base, Common, Platform, Game Support, Game and Content. Each layer depends only on the layers above it. Inside Game Support, DrsInteraction and DrsLocomotion depend on DrsXrGame.</desc>
+
+  <!-- backdrop -->
+  <rect width="720" height="734" fill="#e6e6e6"/>
+
+  <g fill="#cfe2f7" stroke="#000" stroke-width="1.5">
+    <rect x="20" y="20" width="680" height="84"/>
+    <rect x="20" y="128" width="680" height="84"/>
+    <rect x="20" y="236" width="680" height="84"/>
+    <rect x="20" y="344" width="680" height="160"/>
+    <rect x="20" y="528" width="680" height="100"/>
+    <rect x="20" y="652" width="680" height="62" stroke-dasharray="6 4"/>
+  </g>
+
+  <!-- plugin boxes (all 130 wide) -->
+  <g fill="#fff" stroke="#000" stroke-width="1.5">
+    <rect x="295" y="54" width="130" height="30"/>
+    <rect x="215" y="162" width="130" height="30"/>
+    <rect x="375" y="162" width="130" height="30"/>
+    <rect x="295" y="270" width="130" height="30"/>
+    <rect x="215" y="378" width="130" height="30"/>
+    <rect x="135" y="442" width="130" height="30"/>
+    <rect x="295" y="442" width="130" height="30"/>
+    <rect x="455" y="442" width="130" height="30"/>
+    <rect x="295" y="562" width="130" height="30"/>
+  </g>
+
+  <!-- layer titles -->
+  <g fill="#000" font-size="15" font-weight="bold" text-anchor="middle">
+    <text x="360" y="42">Base</text>
+    <text x="360" y="150">Common</text>
+    <text x="360" y="258">Platform</text>
+    <text x="360" y="366">Game Support</text>
+    <text x="360" y="550">Game</text>
+    <text x="360" y="674">Content (your project)</text>
+  </g>
+
+  <!-- plugin names -->
+  <g fill="#000" font-size="13" text-anchor="middle">
+    <text x="360" y="74">DrsBase</text>
+    <text x="280" y="182">DrsUtilities</text>
+    <text x="440" y="182">DrsInput</text>
+    <text x="360" y="290">DrsXrPlatform</text>
+    <text x="280" y="398">DrsXrGame</text>
+    <text x="200" y="462">DrsInteraction</text>
+    <text x="360" y="462">DrsLocomotion</text>
+    <text x="520" y="462">DrsSpawning</text>
+    <text x="360" y="582">DrsCore</text>
+  </g>
+
+  <!-- descriptions -->
+  <g fill="#000" font-size="12.5" text-anchor="middle">
+    <text x="360" y="494">Plugins may depend on each other but not cyclically.</text>
+    <text x="360" y="616">Hardcoded connections between independent plugins (e.g. suspending interactions while teleporting)</text>
+    <text x="360" y="698">Custom (project-specific) connections between plugins</text>
+  </g>
+
+  <!-- dependency arrows between layers: each points to what the layer below depends on -->
+  <g stroke="#000" stroke-width="2" fill="none">
+    <path d="M360 128V113M360 236V221M360 344V329M360 528V513M360 652V637"/>
+    <!-- inside Game Support: DrsInteraction and DrsLocomotion merge into one arrow to DrsXrGame -->
+    <path d="M200 442V430H280M360 442V430H280M280 430V417"/>
+  </g>
+  <g fill="#000">
+    <path d="M360 105l-6 9h12zM360 213l-6 9h12zM360 321l-6 9h12zM360 505l-6 9h12zM360 629l-6 9h12zM280 409l-5 8h10z"/>
+  </g>
+</svg>
