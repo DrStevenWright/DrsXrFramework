@@ -16,13 +16,13 @@
 // Proxy
 //----------------------------------------------------------------------------------------------------------------------
 
-void FDrsHandAnimInstanceProxy::Initialize(UAnimInstance* animInstance)
+void Drs::XrGame::FHandAnimInstanceProxy::Initialize(UAnimInstance* animInstance)
 {
 	FAnimInstanceProxy::Initialize(animInstance);
 	HandMesh = Cast<UDrsHandMeshComponent>(animInstance->GetSkelMeshComponent());
 }
 
-void FDrsHandAnimInstanceProxy::PreUpdate(UAnimInstance* animInstance, float deltaSeconds)
+void Drs::XrGame::FHandAnimInstanceProxy::PreUpdate(UAnimInstance* animInstance, float deltaSeconds)
 {
 	FAnimInstanceProxy::PreUpdate(animInstance, deltaSeconds);
 
@@ -41,7 +41,7 @@ void FDrsHandAnimInstanceProxy::PreUpdate(UAnimInstance* animInstance, float del
 	}
 }
 
-bool FDrsHandAnimInstanceProxy::Evaluate(FPoseContext& output)
+bool Drs::XrGame::FHandAnimInstanceProxy::Evaluate(FPoseContext& output)
 {
 	// Yield to the anim graph.
 	if (!bIsHandTracking)
@@ -196,7 +196,7 @@ void UDrsHandAnimInstance::UpdateControllerState(float deltaSeconds)
 
 FAnimInstanceProxy* UDrsHandAnimInstance::CreateAnimInstanceProxy()
 {
-	return new FDrsHandAnimInstanceProxy(this);
+	return new Drs::XrGame::FHandAnimInstanceProxy(this);
 }
 
 void UDrsHandAnimInstance::DestroyAnimInstanceProxy(FAnimInstanceProxy* proxy)

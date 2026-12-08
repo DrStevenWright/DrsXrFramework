@@ -30,31 +30,34 @@ enum class EDrsIndexFingerState : uint8
 };
 
 
-/**
- * Proxy object passed around during animation tree update in lieu of a UAnimInstance. This custom proxy either:
- * - Writes a tracked hand pose on the animation worker thread.
- * - Exposes controller state and leaves posing to the anim graph.
- */
-struct FDrsHandAnimInstanceProxy : public FAnimInstanceProxy
+namespace Drs::XrGame
 {
-	using FAnimInstanceProxy::FAnimInstanceProxy;
+	/**
+	 * Proxy object passed around during animation tree update in lieu of a UAnimInstance. This custom proxy either:
+	 * - Writes a tracked hand pose on the animation worker thread.
+	 * - Exposes controller state and leaves posing to the anim graph.
+	 */
+	struct FHandAnimInstanceProxy : public FAnimInstanceProxy
+	{
+		using FAnimInstanceProxy::FAnimInstanceProxy;
 
-protected:
-	virtual void Initialize(UAnimInstance* animInstance) override;
-	virtual void PreUpdate(UAnimInstance* animInstance, float deltaSeconds) override;
-	virtual bool Evaluate(FPoseContext& output) override;
+	protected:
+		virtual void Initialize(UAnimInstance* animInstance) override;
+		virtual void PreUpdate(UAnimInstance* animInstance, float deltaSeconds) override;
+		virtual bool Evaluate(FPoseContext& output) override;
 
-private:
-	// The hand mesh being posed, if it is one. It owns the anim instance, so it outlives this.
-	const UDrsHandMeshComponent* HandMesh = nullptr;
+	private:
+		// The hand mesh being posed, if it is one. It owns the anim instance, so it outlives this.
+		const UDrsHandMeshComponent* HandMesh = nullptr;
 
-	// Whether the hand should be posed from tracked hand data or from exposed controller data.
-	bool bIsHandTracking = false;
+		// Whether the hand should be posed from tracked hand data or from exposed controller data.
+		bool bIsHandTracking = false;
 
-	// A copy of the tracked hand pose, taken on the game thread.
-	bool bHasTrackedPose = false;
-	Drs::XrGame::TrackedHand::FPose TrackedPose;
-};
+		// A copy of the tracked hand pose, taken on the game thread.
+		bool bHasTrackedPose = false;
+		TrackedHand::FPose TrackedPose;
+	};
+}
 
 
 /**

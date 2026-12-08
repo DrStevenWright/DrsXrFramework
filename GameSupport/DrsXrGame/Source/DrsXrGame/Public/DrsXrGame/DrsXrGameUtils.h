@@ -38,6 +38,15 @@ namespace Drs::XrGame
 	}
 
 	/**
+	 * A hand mesh's transform relative to its motion controller, which follows the palm pose, that puts the mesh's palm
+	 * socket (its rest transform relative to the mesh) on the palm pose, moved by an offset in the palm pose's axes.
+	 */
+	inline FTransform GetPalmSocketControllerTransform(const FTransform& restPalmSocket, const FTransform& palmSocketOffset)
+	{
+		return restPalmSocket.Inverse() * palmSocketOffset;
+	}
+
+	/**
 	 * Mirrors one hand mesh's pose onto the other hand's mesh. Poses are local bone transforms, in each skeleton's bone
 	 * order. Each target bone that follows a tracked joint, as its joint lookup names it, takes the matching source bone's
 	 * rotation, mirrored, and keeps its own rest location and scale. Other target bones keep their rest pose.

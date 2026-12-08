@@ -176,7 +176,7 @@ private:
 	FDrsXrComponents Components;
 
 	UPROPERTY(Transient)
-	APawn* OwningPawn = nullptr;
+	TObjectPtr<APawn> OwningPawn = nullptr;
 	
 	// The hand transforms relative to a physical controller that the pawn set, used when a config doesn't override them.
 	FTransform PawnHandMeshOffsets[2];

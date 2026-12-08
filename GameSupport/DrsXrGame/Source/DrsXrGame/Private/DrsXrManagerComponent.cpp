@@ -316,7 +316,7 @@ void UDrsXrManagerComponent::ApplyMotionControllerConfig(EDrsHand hand)
 		const FTransform palmRestTransform = handComponents.HandMesh->GetRestJointTransform(EDrsHandJoint::PalmSocket);
 		const FTransform palmSocketOffset = usedConfig.PalmSocketOffset.ToTransform();
 		const FTransform mirroredPalmSocketOffset = isMirrored ? Drs::XrGame::MirrorHandRelativeTransform(palmSocketOffset) : palmSocketOffset;
-		controllerTransform = palmRestTransform.Inverse() * mirroredPalmSocketOffset;
+		controllerTransform = Drs::XrGame::GetPalmSocketControllerTransform(palmRestTransform, mirroredPalmSocketOffset);
 	}
 
 	handComponents.HandMesh->SetControllerRelativeTransform(controllerTransform);
@@ -352,7 +352,7 @@ const FDrsMotionControllerConfig* UDrsXrManagerComponent::FindMotionControllerCo
 	query.InteractionProfile = ControllerType.GetHand(hand).PhysicalControllerProfilePath;
 	query.Hand = hand;
 
-	// If an entry cound not be found for the specified hand, then find one for the other hand and mirror it.
+	// If an entry could not be found for the specified hand, then find one for the other hand and mirror it.
 	const FDrsMotionControllerConfigEntry* entry = lookup->FindEntry(query);
 	if (!entry)
 	{

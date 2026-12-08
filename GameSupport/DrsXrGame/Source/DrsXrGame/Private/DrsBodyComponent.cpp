@@ -149,9 +149,9 @@ void UDrsBodyComponent::UpdateDebug() const
 		FVector shoulder;
 		if (Drs::Contains(DebugHands, hand) && handMesh && handMesh->IsVisible() && GetShoulderLocation(hand, shoulder))
 		{
-			constexpr float ForwardDebugLength = 30.0f;
+			constexpr float forwardDebugLength = 30.0f;
 			DrawDebugSphere(world, shoulder, 3.0f, 8, FColor::White, false, -1.0f, 0, 0.2f);
-			DrawDebugLine(world, shoulder, shoulder + GetForwardVector() * ForwardDebugLength, FColor::Yellow, false, -1.0f, 0, 0.2f);
+			DrawDebugLine(world, shoulder, shoulder + GetForwardVector() * forwardDebugLength, FColor::Yellow, false, -1.0f, 0, 0.2f);
 		}
 	}
 }

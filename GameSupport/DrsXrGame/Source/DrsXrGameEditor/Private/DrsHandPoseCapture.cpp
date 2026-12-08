@@ -2,14 +2,14 @@
 
 #include "DrsHandPoseCapture.h"
 
+#include "Camera/PlayerCameraManager.h"
+#include "Components/TextRenderComponent.h"
+#include "DrawDebugHelpers.h"
 #include "DrsBase/DrsLog.h"
 #include "DrsHandPoseAssetUtils.h"
 #include "DrsXrGame/DrsHandMeshComponent.h"
 #include "DrsXrGame/DrsXrGame.h"
 #include "DrsXrGame/DrsXrGameDebug.h"
-#include "Camera/PlayerCameraManager.h"
-#include "Components/TextRenderComponent.h"
-#include "DrawDebugHelpers.h"
 #include "DrsXrGameEditor/DrsXrGameEditorSettings.h"
 #include "Editor.h"
 #include "Engine/Console.h"
@@ -19,9 +19,9 @@
 #include "Framework/Application/IInputProcessor.h"
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/Pawn.h"
+#include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
-#include "InputCoreTypes.h"
 #include "UObject/UObjectIterator.h"
 
 namespace

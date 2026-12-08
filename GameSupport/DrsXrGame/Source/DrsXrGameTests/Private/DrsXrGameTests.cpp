@@ -203,7 +203,7 @@ bool FDrsXrGameLookupMirroredHandTest::RunTest(const FString& parameters)
 	rightKey.Hands = EDrsHandMask::Right;
 	TestEqual(TEXT("A right-only entry is authored for the right"), rightKey.GetAuthoredHand(), EDrsHand::Right);
 
-	// The phase 0 controller transforms are mirror images of each other.
+	// A pair of controller transforms that are mirror images of each other.
 	const FTransform left(FRotator(0.0, 0.0, -90.0), FVector(-6.64, -1.83, 0.0));
 	const FTransform right(FRotator(0.0, 0.0, 90.0), FVector(-6.64, 1.83, 0.0));
 	const FTransform mirrored = Drs::XrGame::MirrorHandRelativeTransform(left);
@@ -225,12 +225,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDrsXrGamePalmSocketOffsetTest, "Drs.XrGame.Loo
 
 bool FDrsXrGamePalmSocketOffsetTest::RunTest(const FString& parameters)
 {
+	using Drs::XrGame::GetPalmSocketControllerTransform;
 	using Drs::XrGame::MirrorHandRelativeTransform;
-	
-	auto GetPalmSocketControllerTransform = [](const FTransform& restPalmSocket, const FTransform& palmSocketOffset)
-	{
-		return restPalmSocket.Inverse() * palmSocketOffset;
-	};
 
 	// With no offset, the palm socket lands on the controller: a socket below the palm bone, with the palm pose's axes.
 	const FTransform socket(FRotator(0.0, 0.0, 90.0), FVector(4.75, 0.0, -1.67));
@@ -468,20 +464,20 @@ bool FDrsXrGameXrComponentsValidateTest::RunTest(const FString& parameters)
 
 	// A hand: each problem is reported once, in its own category.
 	components = makeComponents();
-	FDrsXrComponentsErrors handErrors;
+	Drs::XrGame::FXrComponentsErrors handErrors;
 	TestTrue(TEXT("A complete hand is valid"), components.Left.Validate(EDrsHand::Left, components.TrackingOrigin, handErrors) && handErrors.IsEmpty());
 
 	FDrsXrHandComponents hand = makeHand(EDrsHand::Left, components.TrackingOrigin);
 	hand.MotionInput = nullptr;
 	hand.Palm = nullptr;
 	hand.Fingertip = nullptr;
-	handErrors = FDrsXrComponentsErrors();
+	handErrors = Drs::XrGame::FXrComponentsErrors();
 	TestFalse(TEXT("A hand with components missing is invalid"), hand.Validate(EDrsHand::Left, components.TrackingOrigin, handErrors));
 	TestEqual(TEXT("Each missing component is reported"), handErrors.Missing.Num(), 3);
 	TestTrue(TEXT("Only as missing"), handErrors.BadAttachment.IsEmpty() && handErrors.BadHand.IsEmpty());
 
 	hand = makeHand(EDrsHand::Right, components.TrackingOrigin);
-	handErrors = FDrsXrComponentsErrors();
+	handErrors = Drs::XrGame::FXrComponentsErrors();
 	TestFalse(TEXT("A hand set for the other hand is invalid"), hand.Validate(EDrsHand::Left, components.TrackingOrigin, handErrors));
 	TestEqual(TEXT("Each component with a hand is reported"), handErrors.BadHand.Num(), 4);
 	TestTrue(TEXT("Only as set for the other hand"), handErrors.Missing.IsEmpty() && handErrors.BadAttachment.IsEmpty());
@@ -491,7 +487,7 @@ bool FDrsXrGameXrComponentsValidateTest::RunTest(const FString& parameters)
 	hand.HandMesh = NewObject<UDrsHandMeshComponent>();
 	hand.HandMesh->SetHand(EDrsHand::Left);
 	hand.HandMesh->SetupAttachment(components.TrackingOrigin);
-	handErrors = FDrsXrComponentsErrors();
+	handErrors = Drs::XrGame::FXrComponentsErrors();
 	TestFalse(TEXT("A hand attached wrongly is invalid"), hand.Validate(EDrsHand::Left, components.TrackingOrigin, handErrors));
 	TestEqual(TEXT("Each wrong attachment is reported"), handErrors.BadAttachment.Num(), 2);
 	TestTrue(TEXT("Only as attached wrongly"), handErrors.Missing.IsEmpty() && handErrors.BadHand.IsEmpty());
@@ -499,7 +495,7 @@ bool FDrsXrGameXrComponentsValidateTest::RunTest(const FString& parameters)
 	// A missing component's attachment isn't also reported.
 	hand = makeHand(EDrsHand::Left, components.TrackingOrigin);
 	hand.MotionController = nullptr;
-	handErrors = FDrsXrComponentsErrors();
+	handErrors = Drs::XrGame::FXrComponentsErrors();
 	hand.Validate(EDrsHand::Left, components.TrackingOrigin, handErrors);
 	TestTrue(TEXT("A missing parent is reported only as missing"), handErrors.Missing.Num() == 1 && handErrors.BadAttachment.IsEmpty());
 
@@ -583,7 +579,7 @@ bool FDrsXrGameHandPoseTest::RunTest(const FString& parameters)
 	blend.PoseBlendGainFactor = 0.0f;
 	Drs::XrGame::TrackedHand::FBlendState state;
 	Drs::XrGame::TrackedHand::BlendPose(blend, state, FTransform::Identity, rotations, locations, 1.0f / 72.0f);
-	TestTrue(TEXT("First frame passes through"), locations[10].Equals(restLocations[10]) && state.bIsPoseInitialized);
+	TestTrue(TEXT("First frame passes through"), locations[10].Equals(restLocations[10]) && state.bIsPoseInitialised);
 
 	const int32 indexProximal = static_cast<int32>(EHandKeypoint::IndexProximal);
 	TArray<FQuat> bentRotations;

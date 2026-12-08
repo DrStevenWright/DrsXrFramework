@@ -26,7 +26,7 @@ class DRSXRGAME_API UDrsXrMotionControllerComponent : public UMotionControllerCo
 public:
 	UDrsXrMotionControllerComponent();
 	
-	/** Assigns this mesh to a specific hand during setup (e.g. owning pawn's constructor). The hand can't change once play has begun. */
+	/** Assigns this motion controller to a specific hand during setup (e.g. owning pawn's constructor). The hand can't change once play has begun. */
 	void SetHand(EDrsHand hand);
 
 	UFUNCTION(BlueprintPure, Category = "DRS|Motion Controller")

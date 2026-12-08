@@ -160,14 +160,14 @@ void UDrsAimPoseComponent::UpdateDebugDraw(const FVector& origin, const FVector&
 		return;
 	}
 
-	constexpr float AimRayDebugLength = 500.0f;
-	constexpr float AimAxesDebugLength = 5.0f;
-	DrawDebugLine(world, origin, origin + GetForwardVector() * AimRayDebugLength, FColor::Cyan, false, -1.0f, 0, 0.3f);
-	DrawDebugCoordinateSystem(world, origin, GetComponentRotation(), AimAxesDebugLength, false, -1.0f, 0, 0.2f);
+	constexpr float aimRayDebugLength = 500.0f;
+	constexpr float aimAxesDebugLength = 5.0f;
+	DrawDebugLine(world, origin, origin + GetForwardVector() * aimRayDebugLength, FColor::Cyan, false, -1.0f, 0, 0.3f);
+	DrawDebugCoordinateSystem(world, origin, GetComponentRotation(), aimAxesDebugLength, false, -1.0f, 0, 0.2f);
 
 	// The two directions that are blended.
-	constexpr float DirectionDebugLength = 30.0f;
+	constexpr float directionDebugLength = 30.0f;
 	DrawDebugLine(world, shoulder, origin, FColor(128, 128, 128), false, -1.0f, 0, 0.1f);
-	DrawDebugLine(world, origin, origin + shoulderRay * DirectionDebugLength, FColor::Green, false, -1.0f, 0, 0.2f);
-	DrawDebugLine(world, origin, origin + handForward * DirectionDebugLength, FColor::Magenta, false, -1.0f, 0, 0.2f);
+	DrawDebugLine(world, origin, origin + shoulderRay * directionDebugLength, FColor::Green, false, -1.0f, 0, 0.2f);
+	DrawDebugLine(world, origin, origin + handForward * directionDebugLength, FColor::Magenta, false, -1.0f, 0, 0.2f);
 }
