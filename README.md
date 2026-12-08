@@ -20,11 +20,11 @@ For full documentation, including the mission statement, roadmap and architectur
 
 ### Try it in the test project
 
-[DrsTestProject](https://github.com/DrStevenWright/DrsTestProject) is the host project for development and tests. A clean, production-ready host project will be provided when the framework is more advanced.
+[DrsXrTestProject](https://github.com/DrStevenWright/DrsXrTestProject) is the host project for development and tests. A clean, production-ready host project will be provided when the framework is more advanced.
 
 ```
-git clone --recurse-submodules https://github.com/DrStevenWright/DrsTestProject.git
-cd DrsTestProject
+git clone --recurse-submodules https://github.com/DrStevenWright/DrsXrTestProject.git
+cd DrsXrTestProject
 powershell -ExecutionPolicy Bypass -File Plugins/DrsXrFramework/Tools/Bootstrap.ps1 -Build
 ```
 

@@ -61,7 +61,7 @@ A rough list of milestones to follow:
 | DrsXrGame: Replication | | TBD |
 | DrsXrGame: Avatar | | TBD |
 | DrsCore: Desktop mode | | TBD |
-| DrsTestProject: Showrooms | | TBD |
+| DrsXrTestProject: Showrooms | | TBD |
 | DrsSpawn | | TBD |
 | DrsXrGame: Laser pointer | | TBD |
 | DrsLocomotion: First implementation | | TBD |
