@@ -12,7 +12,7 @@ DrsXrFramework follows [`Conventions/UnrealCpp.md`](Conventions/UnrealCpp.md), w
 
 ## Enums
 
-- Convert an enum value to text with `Drs::EnumToString` (`DrsBase/DrsEnumToString.h`), such as `*Drs::EnumToString(Hand)` in a log, rather than writing out the names, as in `(Hand == EDrsHand::Left) ? TEXT("left") : TEXT("right")`.
+- Convert an enum value to text with `Drs::EnumToString` (`DrsBase/Utils/DrsEnumToString.h`), such as `*Drs::EnumToString(Hand)` in a log, rather than writing out the names, as in `(Hand == EDrsHand::Left) ? TEXT("left") : TEXT("right")`.
 
 ## Logging
 

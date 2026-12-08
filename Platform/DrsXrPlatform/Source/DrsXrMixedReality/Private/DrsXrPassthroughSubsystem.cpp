@@ -3,7 +3,7 @@
 #include "DrsXrMixedReality/DrsXrPassthroughSubsystem.h"
 
 #include "DrsBase/DrsLog.h"
-#include "DrsGraphicsUtils/DrsViewFadeLibrary.h"
+#include "DrsGraphicsUtils/ViewFade/DrsViewFadeLibrary.h"
 #include "DrsXrPassthroughBackend.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"

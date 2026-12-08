@@ -30,8 +30,8 @@ function Get-RelativePath([string]$Path) {
 $skip = '/(Platform/External|Intermediate|Binaries|Saved)/'
 $testModule = '/Source/\w+Tests/'
 $allowed = @(
-    'Base/DrsBase/Source/DrsBase/Public/DrsBase/DrsBadge.h',
-    'Base/DrsBase/Source/DrsBase/Public/DrsBase/DrsCounterfeitBadge.h'
+    'Base/DrsBase/Source/DrsBase/Public/DrsBase/Patterns/DrsBadge.h',
+    'Base/DrsBase/Source/DrsBase/Public/DrsBase/Patterns/DrsCounterfeitBadge.h'
 )
 $files = Get-ChildItem -Path $FrameworkRoot -Recurse -File -Include *.h, *.cpp |
     Where-Object {

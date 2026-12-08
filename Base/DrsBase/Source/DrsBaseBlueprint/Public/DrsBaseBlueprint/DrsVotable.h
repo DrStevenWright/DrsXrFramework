@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 
-#include "DrsBase/DrsVotableState.h"
+#include "DrsBase/Patterns/DrsVotableState.h"
 #include "UObject/Object.h"
 
 #include "DrsVotable.generated.h"

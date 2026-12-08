@@ -2,7 +2,7 @@
 
 #include "DrsCore/DrsCoreLibrary.h"
 
-#include "DrsGraphicsUtils/DrsViewFadeLibrary.h"
+#include "DrsGraphicsUtils/ViewFade/DrsViewFadeLibrary.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/KismetSystemLibrary.h"

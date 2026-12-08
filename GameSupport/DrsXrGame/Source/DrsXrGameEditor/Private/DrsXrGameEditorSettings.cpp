@@ -2,7 +2,7 @@
 
 #include "DrsXrGameEditor/DrsXrGameEditorSettings.h"
 
-#include "DrsXrGame/DrsHandJointLookup.h"
+#include "DrsXrGame/Hand/DrsHandJointLookup.h"
 #include "Sound/SoundBase.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(DrsXrGameEditorSettings)

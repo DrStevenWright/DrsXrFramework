@@ -2,10 +2,10 @@
 
 #include "DrsXrPlatform/DrsXrPlatform.h"
 
+#include "Controller/DrsXrControllerTracker.h"
+#include "Controller/DrsXrHandExtensions.h"
 #include "DrsBase/DrsLog.h"
-#include "DrsXrControllerTracker.h"
 #include "DrsXrDeviceExtensions.h"
-#include "DrsXrHandExtensions.h"
 #include "DrsXrPlatform/DrsXrDelegates.h"
 #include "DrsXrPlatform/DrsXrMode.h"
 #include "Engine/Engine.h"

@@ -3,6 +3,7 @@
 #include "DrsInput/MotionController/DrsMotionControllerInputComponent.h"
 
 #include "DrsBase/DrsLog.h"
+#include "DrsBase/Utils/DrsEnumToString.h"
 #include "DrsInput/DrsEnhancedInputComponent.h"
 #include "DrsInput/DrsInputLog.h"
 #include "DrsInput/DrsInputMappingContext.h"
@@ -12,7 +13,6 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "InputActionValue.h"
-#include "DrsBase/DrsEnumToString.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(DrsMotionControllerInputComponent)
 

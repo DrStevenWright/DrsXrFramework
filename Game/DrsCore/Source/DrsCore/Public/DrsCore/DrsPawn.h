@@ -5,8 +5,8 @@
 #include "CoreMinimal.h"
 
 #include "DrsBase/DrsHand.h"
-#include "DrsXrGame/DrsXrComponentsInterface.h"
-#include "DrsXrPlatform/DrsXrControllerType.h"
+#include "DrsXrGame/XrComponents/DrsXrComponentsInterface.h"
+#include "DrsXrPlatform/Controller/DrsXrControllerType.h"
 #include "GameFramework/Pawn.h"
 
 #include "DrsPawn.generated.h"

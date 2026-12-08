@@ -5,7 +5,7 @@
 #include "CoreMinimal.h"
 
 #include "DrsBase/DrsHand.h"
-#include "DrsXrPlatform/DrsXrControllerType.h"
+#include "DrsXrPlatform/Controller/DrsXrControllerType.h"
 #include "HeadMountedDisplayTypes.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
 
