@@ -127,12 +127,9 @@ void UDrsHandAnimInstance::NativeBeginPlay()
 	Super::NativeBeginPlay();
 
 	// Cache a handle to motion controller input component. Without one, the hand rests on the controller.
-	if (const AActor* owner = HandMesh ? HandMesh->GetOwner() : nullptr)
+	if (const UDrsXrManagerComponent* xrManager = UDrsXrManagerComponent::FindXrManager(HandMesh))
 	{
-		if (const UDrsXrManagerComponent* xrManager = owner->FindComponentByClass<UDrsXrManagerComponent>())
-		{
-			MotionInput = xrManager->GetMotionInput(HandMesh->GetHand());
-		}
+		MotionInput = xrManager->GetMotionInput(HandMesh->GetHand());
 	}
 }
 

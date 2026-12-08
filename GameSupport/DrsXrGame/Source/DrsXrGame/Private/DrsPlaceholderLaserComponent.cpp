@@ -3,6 +3,10 @@
 #include "DrsXrGame/DrsPlaceholderLaserComponent.h"
 
 #include "Components/StaticMeshComponent.h"
+#include "DrsBase/DrsLog.h"
+#include "DrsXrGame/DrsHandMeshComponent.h"
+#include "DrsXrGame/DrsXrGame.h"
+#include "DrsXrGame/DrsXrManagerComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -13,6 +17,7 @@
 namespace
 {
 	const FName LaserColourParameterName(TEXT("Color"));
+	const FName HideReason_HandHidden(TEXT("DRS: Hand hidden"));
 
 	// The engine's basic shapes are 100 cm across. The cylinder's axis is Z, so a pitch of -90 turns it onto X.
 	constexpr float LaserBasicShapeSize = 100.0f;
@@ -51,6 +56,14 @@ void UDrsPlaceholderLaserComponent::BeginPlay()
 		AddTickPrerequisiteComponent(parent);
 	}
 
+	// Hide with the hand mesh, taking its current state too.
+	XrManager = UDrsXrManagerComponent::FindXrManager(this);
+	if (UDrsHandMeshComponent* handMesh = XrManager.IsValid() ? XrManager->GetHandMesh(Hand) : nullptr)
+	{
+		handMesh->OnHandHiddenChanged.AddDynamic(this, &UDrsPlaceholderLaserComponent::OnHandHiddenChanged);
+		SetLaserHidden(handMesh->IsHandHidden(), HideReason_HandHidden);
+	}
+
 	if (Material)
 	{
 		MaterialInstance = UMaterialInstanceDynamic::Create(Material, this);
@@ -65,6 +78,12 @@ void UDrsPlaceholderLaserComponent::BeginPlay()
 
 void UDrsPlaceholderLaserComponent::EndPlay(const EEndPlayReason::Type endPlayReason)
 {
+	if (UDrsHandMeshComponent* handMesh = XrManager.IsValid() ? XrManager->GetHandMesh(Hand) : nullptr)
+	{
+		handMesh->OnHandHiddenChanged.RemoveDynamic(this, &UDrsPlaceholderLaserComponent::OnHandHiddenChanged);
+	}
+
+	XrManager = nullptr;
 	for (UStaticMeshComponent* part : { Beam.Get(), Dot.Get() })
 	{
 		if (part)
@@ -76,6 +95,22 @@ void UDrsPlaceholderLaserComponent::EndPlay(const EEndPlayReason::Type endPlayRe
 	Beam = nullptr;
 	Dot = nullptr;
 	Super::EndPlay(endPlayReason);
+}
+
+void UDrsPlaceholderLaserComponent::OnHandHiddenChanged(UDrsHandMeshComponent* handMesh, bool isHidden)
+{
+	SetLaserHidden(isHidden, HideReason_HandHidden);
+}
+
+void UDrsPlaceholderLaserComponent::SetHand(EDrsHand hand)
+{
+	if (HasBegunPlay())
+	{
+		DRS_LOG(LogDrsXrGame, Error, "UDrsPlaceholderLaserComponent: Hand cannot be changed after BeginPlay.");
+		return;
+	}
+
+	Hand = hand;
 }
 
 UStaticMeshComponent* UDrsPlaceholderLaserComponent::CreatePart(const TCHAR* name, UStaticMesh* mesh)
@@ -92,9 +127,6 @@ UStaticMeshComponent* UDrsPlaceholderLaserComponent::CreatePart(const TCHAR* nam
 	part->bReceivesDecals = false;
 	part->SetupAttachment(this);
 	part->RegisterComponent();
-
-	// A part made while the parent is hidden starts hidden too. After that, visibility propagates from the parent.
-	part->SetVisibility(IsVisible());
 	return part;
 }
 
@@ -131,7 +163,7 @@ void UDrsPlaceholderLaserComponent::TickComponent(float deltaTime, ELevelTick ti
 {
 	Super::TickComponent(deltaTime, tickType, thisTickFunction);
 
-	if (IsLaserVisible() && IsVisible())
+	if (IsLaserVisible())
 	{
 		UpdateLaser();
 	}

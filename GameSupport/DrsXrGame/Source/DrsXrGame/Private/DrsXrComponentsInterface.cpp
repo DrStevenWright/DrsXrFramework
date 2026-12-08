@@ -73,6 +73,11 @@ bool FDrsXrHandComponents::Validate(const EDrsHand hand, const USceneComponent* 
 		outErrors.BadHand.Add(*HandMesh->GetName());
 	}
 
+	if (PointerAim && PointerAim->GetHand() != hand)
+	{
+		outErrors.BadHand.Add(*PointerAim->GetName());
+	}
+	
 	if (MotionInput && MotionInput->GetHand() != hand)
 	{
 		outErrors.BadHand.Add(*MotionInput->GetName());

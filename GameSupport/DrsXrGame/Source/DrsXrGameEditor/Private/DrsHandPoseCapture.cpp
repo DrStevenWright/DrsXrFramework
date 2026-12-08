@@ -12,7 +12,9 @@
 #include "DrawDebugHelpers.h"
 #include "DrsXrGameEditor/DrsXrGameEditorSettings.h"
 #include "Editor.h"
+#include "Engine/Console.h"
 #include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/SkeletalMesh.h"
 #include "Framework/Application/IInputProcessor.h"
 #include "Framework/Application/SlateApplication.h"
@@ -36,6 +38,23 @@ namespace
 	constexpr float CueResultTime = 1.5f;
 
 	// Starts a countdown when the spacebar is pressed in capture mode, whatever the game binds to it.
+	// Whether a space typed now is text: a Slate text box has keyboard focus, or the play world's console is open.
+	bool IsTypingText(const FSlateApplication& slateApp, const UWorld* playWorld)
+	{
+		static const FName EditableTextType(TEXT("SEditableText"));
+		static const FName MultiLineEditableTextType(TEXT("SMultiLineEditableText"));
+		if (const TSharedPtr<SWidget> focused = slateApp.GetKeyboardFocusedWidget())
+		{
+			if (focused->GetType() == EditableTextType || focused->GetType() == MultiLineEditableTextType)
+			{
+				return true;
+			}
+		}
+
+		const UGameViewportClient* viewport = playWorld->GetGameViewport();
+		return viewport && viewport->ViewportConsole && viewport->ViewportConsole->ConsoleState != NAME_None;
+	}
+
 	class FHandPoseCaptureInputProcessor : public IInputProcessor
 	{
 	public:
@@ -52,6 +71,11 @@ namespace
 		{
 			const TSharedPtr<Drs::XrGame::Editor::FHandPoseCapture> capture = Capture.Pin();
 			if (!capture || !capture->IsCaptureModeOn() || keyEvent.GetKey() != EKeys::SpaceBar || keyEvent.IsRepeat() || !GEditor || !GEditor->PlayWorld)
+			{
+				return false;
+			}
+
+			if (IsTypingText(slateApp, GEditor->PlayWorld))
 			{
 				return false;
 			}

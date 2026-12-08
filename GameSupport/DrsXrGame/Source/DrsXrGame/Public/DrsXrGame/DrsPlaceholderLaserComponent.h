@@ -5,21 +5,21 @@
 #include "CoreMinimal.h"
 
 #include "Components/SceneComponent.h"
+#include "DrsBase/DrsHand.h"
 #include "DrsBase/DrsVotableState.h"
 #include "Engine/EngineTypes.h"
 
 #include "DrsPlaceholderLaserComponent.generated.h"
 
+class UDrsHandMeshComponent;
+class UDrsXrManagerComponent;
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class UStaticMesh;
 class UStaticMeshComponent;
 
 /**
- * A stand-in laser pointer, to be replaced by a real one. Attach it to an aim component: it draws a thin beam along its
- * forward axis to the first hit, or to MaxLength, with a dot at the hit. It ticks after its parent, so it follows the
- * aim pose of the same frame. It shows while at least one reason asks to show it and no reason asks to hide it, and
- * it also hides with its parent (such as a hidden hand).
+ * A stand-in laser pointer, to be replaced by a real one.
  */
 UCLASS(ClassGroup = (DRS), meta = (BlueprintSpawnableComponent))
 class DRSXRGAME_API UDrsPlaceholderLaserComponent : public USceneComponent
@@ -28,6 +28,17 @@ class DRSXRGAME_API UDrsPlaceholderLaserComponent : public USceneComponent
 
 public:
 	UDrsPlaceholderLaserComponent();
+
+	// ## Engine overrides ##
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type endPlayReason) override;
+	virtual void TickComponent(float deltaTime, ELevelTick tickType, FActorComponentTickFunction* thisTickFunction) override;
+	
+	/** Assigns this laser to a specific hand during setup (e.g. owning pawn's constructor). The hand can't change once play has begun. */
+	void SetHand(EDrsHand hand);
+
+	UFUNCTION(BlueprintPure, Category = "DRS|Laser")
+	EDrsHand GetHand() const { return Hand; }
 
 	/** Asks to show the laser for a reason, or withdraws that request. Without a request to show it, the laser is off. */
 	UFUNCTION(BlueprintCallable, Category = "DRS|Laser")
@@ -47,7 +58,7 @@ public:
 	UFUNCTION(BlueprintPure, Category = "DRS|Laser")
 	bool IsLaserHiddenFor(FName reason) const { return HideVotes.WasVoteCast(reason); }
 
-	/** Whether the laser's own votes show it: at least one reason shows it and none hides it. It also hides with its parent. */
+	/** Whether the votes show the laser: at least one reason shows it and none hides it. Its hand mesh being hidden is one. */
 	UFUNCTION(BlueprintPure, Category = "DRS|Laser")
 	bool IsLaserVisible() const { return ShowVotes.IsVoted() && !HideVotes.IsVoted(); }
 
@@ -59,11 +70,11 @@ public:
 	UFUNCTION(BlueprintPure, Category = "DRS|Laser")
 	const FHitResult& GetHit() const { return Hit; }
 
-	virtual void BeginPlay() override;
-	virtual void EndPlay(const EEndPlayReason::Type endPlayReason) override;
-	virtual void TickComponent(float deltaTime, ELevelTick tickType, FActorComponentTickFunction* thisTickFunction) override;
-
 protected:
+	/** The hand this laser pointer is attached to. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DRS|Laser")
+	EDrsHand Hand = EDrsHand::Left;
+
 	/** How far the laser reaches without a hit, in cm. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DRS|Laser", meta = (ClampMin = "1.0", Units = "cm"))
 	float MaxLength = 1000.0f;
@@ -93,6 +104,9 @@ private:
 	void UpdateLaser();
 	void UpdatePartsHidden();
 
+	UFUNCTION()
+	void OnHandHiddenChanged(UDrsHandMeshComponent* handMesh, bool isHidden);
+
 	UPROPERTY(Transient)
 	TObjectPtr<UStaticMesh> BeamMesh;
 
@@ -107,6 +121,8 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> MaterialInstance;
+
+	TWeakObjectPtr<const UDrsXrManagerComponent> XrManager;
 
 	Drs::TVotableState<FName> ShowVotes;
 	Drs::TVotableState<FName> HideVotes;

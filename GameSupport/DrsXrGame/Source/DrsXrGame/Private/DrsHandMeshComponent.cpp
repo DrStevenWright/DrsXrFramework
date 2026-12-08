@@ -125,6 +125,13 @@ void UDrsHandMeshComponent::EndPlay(const EEndPlayReason::Type endPlayReason)
 {
 	Drs::XrGame::TranslucencyFeaturesSupported.OnChanged().RemoveAll(this);
 
+	// The culling mesh belongs to the owner, so it would outlive a hand destroyed on its own.
+	if (CullingMesh)
+	{
+		CullingMesh->DestroyComponent();
+		CullingMesh = nullptr;
+	}
+
 	Super::EndPlay(endPlayReason);
 }
 
@@ -157,8 +164,7 @@ void UDrsHandMeshComponent::SetUpTranslucentMaterial()
 
 	// The culling mesh is made now too, hidden in game until the hand is translucent, so that switching doesn't create
 	// a component (and its PSOs) mid-play, unless translucency features are turned on during play. It keeps the mesh's own material: it is only drawn into custom depth, which
-	// the translucent material compares against to hide the hand's inside surfaces. Hidden in game, not by visibility,
-	// since hiding the hand changes its children's visibility.
+	// the translucent material compares against to hide the hand's inside surfaces (see UpdateCullingMeshHidden).
 	// Named after this hand, since both hands' culling meshes share an owner, and NewObject with a name already in use
 	// would reuse the other hand's component instead of creating one.
 	const FName name = MakeUniqueObjectName(GetOwner(), UDrsCullingMeshComponent::StaticClass(), *FString::Printf(TEXT("%s_CullingMesh"), *GetName()));
@@ -166,6 +172,17 @@ void UDrsHandMeshComponent::SetUpTranslucentMaterial()
 	CullingMesh->SetupAttachment(this);
 	CullingMesh->SetHiddenInGame(true);
 	CullingMesh->RegisterComponent();
+}
+
+void UDrsHandMeshComponent::SetSkeletalMesh(USkeletalMesh* newMesh, bool reinitPose)
+{
+	Super::SetSkeletalMesh(newMesh, reinitPose);
+
+	// The culling mesh is a copy of this mesh, so it follows a change. The rest shape follows on its own (UpdateRestShape).
+	if (CullingMesh)
+	{
+		CullingMesh->SetCullingTarget(this);
+	}
 }
 
 void UDrsHandMeshComponent::CollectPSOPrecacheData(const FPSOPrecacheParams& basePrecachePSOParams, FMaterialInterfacePSOPrecacheParamsList& outParams)
@@ -509,21 +526,52 @@ void UDrsHandMeshComponent::HideHand(bool hide, FName reason, float fadeTime)
 	FadeTarget = GetFadeTarget();
 	fadeTime = fadeTime < 0.0f ? DefaultFadeTime : fadeTime;
 
-	// Children such as the culling mesh and the aim components follow the hand's visibility. A shown hand is visible at
-	// once and fades in; a hidden one stays visible until it has faded out (see UpdateFade).
+	// A shown mesh appears at once and fades in; a hidden one stays until it has faded out (see UpdateFade). A fade
+	// already under way turns round from where it is.
 	if (fadeTime <= 0.0f || !HasBegunPlay())
 	{
 		FadeRate = 0.0f;
 		ApplyFade(FadeTarget);
-		SetVisibility(!isHidden, true);
-		return;
+		SetMeshHidden(isHidden);
+	}
+	else
+	{
+		FadeRate = 1.0f / fadeTime;
+		if (!isHidden)
+		{
+			SetMeshHidden(false);
+		}
 	}
 
-	// A fade already under way turns round from where it is.
-	FadeRate = 1.0f / fadeTime;
-	if (!isHidden)
+	// Broadcast as the votes change, when the hand stops or starts interacting, rather than when a fade finishes.
+	OnHandHiddenChanged.Broadcast(this, isHidden);
+}
+
+void UDrsHandMeshComponent::SetMeshHidden(bool hidden)
+{
+	// Only the hand itself, its culling mesh and the children tagged to follow it: game code decides how its own
+	// attachments respond, through OnHandHiddenChanged.
+	SetHiddenInGame(hidden);
+	UpdateCullingMeshHidden();
+
+	TArray<USceneComponent*> children;
+	GetChildrenComponents(true, children);
+	for (USceneComponent* child : children)
 	{
-		SetVisibility(true, true);
+		if (child && child->ComponentHasTag(Drs::XrGame::HideWithHandTag))
+		{
+			child->SetHiddenInGame(hidden);
+		}
+	}
+}
+
+void UDrsHandMeshComponent::UpdateCullingMeshHidden()
+{
+	// Drawn only while the translucent material shows, and hidden with the mesh rather than with the votes, so that a
+	// translucent hand's fingers don't show through each other while it fades out.
+	if (CullingMesh)
+	{
+		CullingMesh->SetHiddenInGame(!bShowsTranslucentMaterial || bHiddenInGame);
 	}
 }
 
@@ -552,9 +600,9 @@ void UDrsHandMeshComponent::UpdateFade(float deltaTime)
 		UpdateMaterial();
 		FadeTarget = GetFadeTarget();
 	}
-	else if (HiddenState.IsVoted() && IsVisible())
+	else if (HiddenState.IsVoted() && !bHiddenInGame)
 	{
-		SetVisibility(false, true);
+		SetMeshHidden(true);
 	}
 }
 
@@ -657,10 +705,7 @@ void UDrsHandMeshComponent::UpdateMaterial()
 	}
 
 	bShowsTranslucentMaterial = isTranslucent;
-	if (CullingMesh)
-	{
-		CullingMesh->SetHiddenInGame(!isTranslucent);
-	}
+	UpdateCullingMeshHidden();
 
 	SetMaterial(0, material);
 	material->SetScalarParameterValue(FadeParameterName, Fade);

@@ -54,9 +54,12 @@ public:
 	// Components
 	//------------------------------------------------------------------------------------------------------------------
 	
+	/** Finds the XR manager from a given component's owner. */
+	static UDrsXrManagerComponent* FindXrManager(const UActorComponent* component);
+	
 	UFUNCTION(BlueprintPure, Category = "DRS|XR Game", meta = (WorldContext = "worldContext"))
 	static UDrsXrManagerComponent* GetLocalXrManager(const UObject* worldContext);
-	
+
 	UFUNCTION(BlueprintCallable, Category = "DRS|XR Game")
 	USceneComponent* GetTrackingOrigin() const;
 	

@@ -94,7 +94,7 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Transient, Category = "DRS|Hand")
 	float GripCurl = 0.0f;
 	
-	/** How far the grip is pulled before the hand counts as closed. */
+	/** Without a trusted trigger sensor, how far the grip is squeezed, with the trigger released, before the index finger counts as pointing. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "DRS|Hand", meta = (ClampMin = "0.0", ClampMax = "1.0"))
 	float GripCurledThreshold = 0.5f;
 

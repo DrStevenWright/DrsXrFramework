@@ -81,7 +81,7 @@ private:
 	// Handle to the owning pawn's XR manager, which holds the camera and hand meshes.
 	TWeakObjectPtr<const UDrsXrManagerComponent> XrManager;
 
-	// The body's direction while it is held by the dead zone.
+	// The body's direction while it is held by the dead zone, relative to the tracking origin.
 	FVector DeadZoneForward = FVector::ZeroVector;
 	EDrsHandMask DebugHands = EDrsHandMask::None;
 	bool bHasEstimate = false;

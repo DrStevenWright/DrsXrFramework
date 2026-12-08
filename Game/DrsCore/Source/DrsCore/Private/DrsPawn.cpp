@@ -114,21 +114,27 @@ ADrsPawn::ADrsPawn()
 
 	LeftPointerAim = CreateDefaultSubobject<UDrsAimPoseComponent>(TEXT("LeftPointerAim"));
 	LeftPointerAim->SetupAttachment(LeftHand);
+	LeftPointerAim->SetHand(EDrsHand::Left);
 
 	RightPointerAim = CreateDefaultSubobject<UDrsAimPoseComponent>(TEXT("RightPointerAim"));
 	RightPointerAim->SetupAttachment(RightHand);
+	RightPointerAim->SetHand(EDrsHand::Right);
 
 	LeftPointerLaser = CreateDefaultSubobject<UDrsPlaceholderLaserComponent>(TEXT("LeftPointerLaser"));
 	LeftPointerLaser->SetupAttachment(LeftPointerAim);
+	LeftPointerLaser->SetHand(EDrsHand::Left);
 
 	RightPointerLaser = CreateDefaultSubobject<UDrsPlaceholderLaserComponent>(TEXT("RightPointerLaser"));
 	RightPointerLaser->SetupAttachment(RightPointerAim);
+	RightPointerLaser->SetHand(EDrsHand::Right);
 
 	LeftTeleportAim = CreateDefaultSubobject<UDrsAimPoseComponent>(TEXT("LeftTeleportAim"));
 	LeftTeleportAim->SetupAttachment(LeftHand);
+	LeftTeleportAim->SetHand(EDrsHand::Left);
 
 	RightTeleportAim = CreateDefaultSubobject<UDrsAimPoseComponent>(TEXT("RightTeleportAim"));
 	RightTeleportAim->SetupAttachment(RightHand);
+	RightTeleportAim->SetHand(EDrsHand::Right);
 
 	LeftMotionInput = CreateDefaultSubobject<UDrsMotionControllerInputComponent>(TEXT("LeftMotionInput"));
 	LeftMotionInput->SetHand(EDrsHand::Left);

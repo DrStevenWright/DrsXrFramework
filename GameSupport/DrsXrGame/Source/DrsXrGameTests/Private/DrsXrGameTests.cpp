@@ -17,6 +17,7 @@
 #include "DrsXrGame/DrsXrGameUtils.h"
 #include "DrsXrGame/DrsXrManagerComponent.h"
 #include "DrsXrGame/DrsXrMotionControllerComponent.h"
+#include "DrsXrGameTestTypes.h"
 #include "HeadMountedDisplayTypes.h"
 #include "Misc/AutomationTest.h"
 #include "Modules/ModuleManager.h"
@@ -303,66 +304,90 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDrsXrGameHandMeshVotesTest, "Drs.XrGame.HandMe
 
 bool FDrsXrGameHandMeshVotesTest::RunTest(const FString& parameters)
 {
-	UDrsHandMeshComponent* hand = NewObject<UDrsHandMeshComponent>();
-	hand->SetHand(EDrsHand::Right);
+	UDrsHandMeshComponent* handMesh = NewObject<UDrsHandMeshComponent>();
+	handMesh->SetHand(EDrsHand::Right);
 
-	// Hiding lasts while any reason hides the hand.
-	hand->HideHand(true, TEXT("A"));
-	hand->HideHand(true, TEXT("B"));
-	hand->HideHand(false, TEXT("A"));
-	TestTrue(TEXT("Still hidden by B"), hand->IsHandHidden() && hand->IsHandHiddenForReason(TEXT("B")) && !hand->IsHandHiddenForReason(TEXT("A")));
-	TestFalse(TEXT("Hidden hands aren't visible"), hand->IsVisible());
-	hand->HideHand(false, TEXT("B"));
-	TestTrue(TEXT("Shown once no reason hides it"), !hand->IsHandHidden() && hand->IsVisible());
+	// Hiding lasts while any reason hides the handMesh.
+	handMesh->HideHand(true, TEXT("A"));
+	handMesh->HideHand(true, TEXT("B"));
+	handMesh->HideHand(false, TEXT("A"));
+	TestTrue(TEXT("Still hidden by B"), handMesh->IsHandHidden() && handMesh->IsHandHiddenForReason(TEXT("B")) && !handMesh->IsHandHiddenForReason(TEXT("A")));
+	TestFalse(TEXT("Hidden hands aren't visible"), handMesh->IsVisible());
+	handMesh->HideHand(false, TEXT("B"));
+	TestTrue(TEXT("Shown once no reason hides it"), !handMesh->IsHandHidden() && handMesh->IsVisible());
 
 	// Hiding fades only once play has begun; before then it is instant, whatever the fade time.
-	hand->HideHand(true, TEXT("A"), 1.0f);
-	TestFalse(TEXT("Hidden at once before play"), hand->IsVisible());
-	hand->HideHand(false, TEXT("A"), 1.0f);
-	TestTrue(TEXT("Shown at once before play"), hand->IsVisible());
+	handMesh->HideHand(true, TEXT("A"), 1.0f);
+	TestFalse(TEXT("Hidden at once before play"), handMesh->IsVisible());
+	handMesh->HideHand(false, TEXT("A"), 1.0f);
+	TestTrue(TEXT("Shown at once before play"), handMesh->IsVisible());
 
-	// A hidden hand has no collision, and gets back what it had, or what was set meanwhile, when shown.
-	TestEqual(TEXT("Hands collide by default"), hand->GetCollisionEnabled(), ECollisionEnabled::QueryAndPhysics);
-	hand->HideHand(true, TEXT("A"));
-	TestEqual(TEXT("Hidden hands don't collide"), hand->GetCollisionEnabled(), ECollisionEnabled::NoCollision);
-	hand->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-	TestEqual(TEXT("Still none while hidden"), hand->GetCollisionEnabled(), ECollisionEnabled::NoCollision);
-	TestTrue(TEXT("But it will collide when shown"), hand->IsHandCollisionEnabled());
-	hand->HideHand(false, TEXT("A"));
-	TestEqual(TEXT("Shown with the collision set while hidden"), hand->GetCollisionEnabled(), ECollisionEnabled::QueryOnly);
+	// The hidden event follows the votes, once per change of the handMesh's hidden state.
+	UDrsXrGameTestHiddenListener* listener = NewObject<UDrsXrGameTestHiddenListener>();
+	handMesh->OnHandHiddenChanged.AddDynamic(listener, &UDrsXrGameTestHiddenListener::HandleHandHiddenChanged);
+	handMesh->HideHand(true, TEXT("A"));
+	handMesh->HideHand(true, TEXT("B"));
+	handMesh->HideHand(false, TEXT("A"));
+	handMesh->HideHand(false, TEXT("B"));
+	TestEqual(TEXT("One event per change"), listener->Events, TArray<bool>({ true, false }));
+	handMesh->OnHandHiddenChanged.RemoveAll(listener);
 
-	// The newest colour wins, and withdrawing it falls back to the next newest, then the hand's default.
-	TestEqual(TEXT("No colour reason by default"), hand->GetReasonForCurrentHandColour(), FName());
-	hand->SetHandColour(FLinearColor::Red, TEXT("A"));
-	hand->SetHandColour(FLinearColor::Green, TEXT("B"));
-	TestEqual(TEXT("The newest reason's colour"), hand->GetReasonForCurrentHandColour(), FName(TEXT("B")));
-	hand->UnsetHandColour(TEXT("B"));
-	TestEqual(TEXT("Back to the older reason"), hand->GetReasonForCurrentHandColour(), FName(TEXT("A")));
-	hand->UnsetHandColour(TEXT("A"));
-	TestEqual(TEXT("Back to the default"), hand->GetReasonForCurrentHandColour(), FName());
+	// Hiding doesn't propagate: only children tagged to hide with the handMesh do.
+	USceneComponent* tagged = NewObject<USceneComponent>();
+	tagged->ComponentTags.Add(Drs::XrGame::HideWithHandTag);
+	tagged->AttachToComponent(handMesh, FAttachmentTransformRules::KeepRelativeTransform);
+	USceneComponent* untagged = NewObject<USceneComponent>();
+	untagged->AttachToComponent(handMesh, FAttachmentTransformRules::KeepRelativeTransform);
+	handMesh->HideHand(true, TEXT("A"));
+	TestTrue(TEXT("A tagged child hides with the hand"), tagged->bHiddenInGame);
+	TestTrue(TEXT("An untagged child doesn't"), !untagged->bHiddenInGame && untagged->IsVisible());
+	handMesh->HideHand(false, TEXT("A"));
+	TestFalse(TEXT("A tagged child shows with the hand"), tagged->bHiddenInGame);
+	tagged->DetachFromComponent(FDetachmentTransformRules::KeepRelativeTransform);
+	untagged->DetachFromComponent(FDetachmentTransformRules::KeepRelativeTransform);
+
+	// A hidden handMesh has no collision, and gets back what it had, or what was set meanwhile, when shown.
+	TestEqual(TEXT("Hands collide by default"), handMesh->GetCollisionEnabled(), ECollisionEnabled::QueryAndPhysics);
+	handMesh->HideHand(true, TEXT("A"));
+	TestEqual(TEXT("Hidden hands don't collide"), handMesh->GetCollisionEnabled(), ECollisionEnabled::NoCollision);
+	handMesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	TestEqual(TEXT("Still none while hidden"), handMesh->GetCollisionEnabled(), ECollisionEnabled::NoCollision);
+	TestTrue(TEXT("But it will collide when shown"), handMesh->IsHandCollisionEnabled());
+	handMesh->HideHand(false, TEXT("A"));
+	TestEqual(TEXT("Shown with the collision set while hidden"), handMesh->GetCollisionEnabled(), ECollisionEnabled::QueryOnly);
+
+	// The newest colour wins, and withdrawing it falls back to the next newest, then the handMesh's default.
+	TestEqual(TEXT("No colour reason by default"), handMesh->GetReasonForCurrentHandColour(), FName());
+	handMesh->SetHandColour(FLinearColor::Red, TEXT("A"));
+	handMesh->SetHandColour(FLinearColor::Green, TEXT("B"));
+	TestEqual(TEXT("The newest reason's colour"), handMesh->GetReasonForCurrentHandColour(), FName(TEXT("B")));
+	handMesh->UnsetHandColour(TEXT("B"));
+	TestEqual(TEXT("Back to the older reason"), handMesh->GetReasonForCurrentHandColour(), FName(TEXT("A")));
+	handMesh->UnsetHandColour(TEXT("A"));
+	TestEqual(TEXT("Back to the default"), handMesh->GetReasonForCurrentHandColour(), FName());
 
 	// Each mode has its own default transform, which a mode change applies unless code controls the transform.
-	const auto setMode = [hand](EDrsXrControllerMode mode) { hand->SetControllerMode(Drs::CounterfeitBadge<UDrsXrManagerComponent>(), mode); };
+	const auto setMode = [handMesh](EDrsXrControllerMode mode) { handMesh->SetControllerMode(Drs::CounterfeitBadge<UDrsXrManagerComponent>(), mode); };
 	const FTransform controllerTransform(FRotator(0.0, 0.0, 90.0), FVector(-6.64, 1.83, 0.0));
-	hand->SetModeRelativeTransforms(controllerTransform, FTransform::Identity);
-	TestTrue(TEXT("Controller mode transform"), hand->GetRelativeTransform().Equals(controllerTransform));
+	handMesh->SetModeRelativeTransforms(controllerTransform, FTransform::Identity);
+	TestTrue(TEXT("Controller mode transform"), handMesh->GetRelativeTransform().Equals(controllerTransform));
 	setMode(EDrsXrControllerMode::TrackedHand);
-	TestTrue(TEXT("Tracked mode transform"), hand->IsHandTracking() && hand->GetRelativeTransform().Equals(FTransform::Identity));
+	TestTrue(TEXT("Tracked mode transform"), handMesh->IsHandTracking() && handMesh->GetRelativeTransform().Equals(FTransform::Identity));
 	setMode(EDrsXrControllerMode::Unknown);
-	TestTrue(TEXT("Unknown keeps the mode"), hand->IsHandTracking());
+	TestTrue(TEXT("Unknown keeps the mode"), handMesh->IsHandTracking());
 
-	hand->RequestControlOfHandTransform(TEXT("Grab"));
+	handMesh->RequestControlOfHandTransform(TEXT("Grab"));
 	const FTransform moved(FVector(10.0, 0.0, 0.0));
-	hand->SetRelativeTransform(moved);
+	handMesh->SetRelativeTransform(moved);
 	setMode(EDrsXrControllerMode::PhysicalController);
-	TestTrue(TEXT("Controlled hands keep their transform"), hand->IsHandTransformOverridden() && hand->GetRelativeTransform().Equals(moved));
-	TestTrue(TEXT("Error from the default"), hand->GetLocalErrorTransform().Equals(moved.GetRelativeTransform(controllerTransform)));
-	hand->ReleaseControlOfHandTransform(TEXT("Grab"), 0.0f);
-	TestTrue(TEXT("An instant release snaps back"), !hand->IsHandTransformOverridden() && hand->GetRelativeTransform().Equals(controllerTransform));
+	TestTrue(TEXT("Controlled hands keep their transform"), handMesh->IsHandTransformOverridden() && handMesh->GetRelativeTransform().Equals(moved));
+	TestTrue(TEXT("Error from the default"), handMesh->GetLocalErrorTransform().Equals(moved.GetRelativeTransform(controllerTransform)));
+	handMesh->ReleaseControlOfHandTransform(TEXT("Grab"), 0.0f);
+	TestTrue(TEXT("An instant release snaps back"), !handMesh->IsHandTransformOverridden() && handMesh->GetRelativeTransform().Equals(controllerTransform));
 
-	hand->RequestControlOfHandTransform(TEXT("Grab"));
-	hand->ReleaseControlOfHandTransform(TEXT("Grab"), 0.5f);
-	TestTrue(TEXT("A timed release is still overridden while it returns"), hand->IsHandTransformOverridden());
+	handMesh->RequestControlOfHandTransform(TEXT("Grab"));
+	handMesh->ReleaseControlOfHandTransform(TEXT("Grab"), 0.5f);
+	TestTrue(TEXT("A timed release is still overridden while it returns"), handMesh->IsHandTransformOverridden());
 
 	return true;
 }
@@ -384,6 +409,7 @@ bool FDrsXrGameXrComponentsValidateTest::RunTest(const FString& parameters)
 		components.MotionInput = NewObject<UDrsMotionControllerInputComponent>();
 		components.MotionInput->SetHand(hand);
 		components.PointerAim = NewObject<UDrsAimPoseComponent>();
+		components.PointerAim->SetHand(hand);
 		components.PointerAim->SetupAttachment(components.HandMesh);
 		components.Palm = NewObject<USceneComponent>();
 		components.Wrist = NewObject<USceneComponent>();
@@ -457,7 +483,7 @@ bool FDrsXrGameXrComponentsValidateTest::RunTest(const FString& parameters)
 	hand = makeHand(EDrsHand::Right, components.TrackingOrigin);
 	handErrors = FDrsXrComponentsErrors();
 	TestFalse(TEXT("A hand set for the other hand is invalid"), hand.Validate(EDrsHand::Left, components.TrackingOrigin, handErrors));
-	TestEqual(TEXT("Each component with a hand is reported"), handErrors.BadHand.Num(), 3);
+	TestEqual(TEXT("Each component with a hand is reported"), handErrors.BadHand.Num(), 4);
 	TestTrue(TEXT("Only as set for the other hand"), handErrors.Missing.IsEmpty() && handErrors.BadAttachment.IsEmpty());
 
 	// A hand mesh attached elsewhere is reported, and so is the pointer aim still attached to the old one.
