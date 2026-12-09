@@ -9,6 +9,7 @@ DrsXrFramework is an XR framework for Unreal Engine 5.8, built as layered plugin
 - **`DrsCore` is the entry point.** Its `.uplugin` lists every other framework plugin, so a project enables only `DrsCore`. When you add a plugin, add it to `Game/DrsCore/DrsCore.uplugin`.
 - The framework must not depend on any host project or on the host's dev-only plugins (`Plugins/Dev/` in DrsXrTestProject, e.g. MCP tooling).
 - **No vendor plugins in this repo.** Vendor XR plugins (such as the private MetaXR fork) live in host projects and may be absent. The framework calls OpenXR directly, and never links a vendor plugin or lists one in a `.uplugin`. The XR arbiter starts an integrated vendor plugin's modules only when they fit the device (see `Platform/DrsXrPlatform/CLAUDE.md`).
+- **The engine settings a host project needs** for XR rendering and Android/Quest packaging are in [`Docs/ProjectSettings.md`](Docs/ProjectSettings.md). When a change makes the framework depend on another project setting, add it there.
 
 ## Commands
 

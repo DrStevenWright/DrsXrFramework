@@ -46,6 +46,7 @@ powershell -ExecutionPolicy Bypass -File Plugins/DrsXrFramework/Tools/Bootstrap.
 4. Set up your project's config:
    - [Input classes and mapping context](Common/DrsInput/CLAUDE.md#what-a-project-must-set-up)
    - [Game mode and game instance](Game/DrsCore/CLAUDE.md)
+   - [XR rendering and Android/Quest packaging](Docs/ProjectSettings.md)
 
 ## Licence
 
