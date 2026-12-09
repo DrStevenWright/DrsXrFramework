@@ -1,8 +1,6 @@
 # DRS XR Framework overview
 
-The DRS XR Framework is an (in development) cross-platform multiplayer XR framework and development API based upon the Unreal Engine. This is essentially a personal hobby project, but if it is of some use to people for their own projects, then so much the better.
-
-I am also using this project to explore ways in which AI can assist with system development and validation. Therefore much of the code may be AI-generated or AI-formatted, but ultimately the technology is all designed and reviewed by humans.
+The DRS XR Framework is an (in development) cross-platform multiplayer XR framework and development API based upon the Unreal Engine. This is essentially a personal hobby project, but if it is of some use to people for their own projects, then so much the better. I am also using this project to explore ways in which AI can assist with system development and validation. Therefore much of the code may be AI-generated or AI-formatted, but ultimately the technology is all designed and signed off by humans.
 
 ## Development pillars
 
@@ -92,9 +90,7 @@ TBD
 
 TBD
 
-### Tools
 
-TBD
 
 ### Layers
 
@@ -116,7 +112,8 @@ The rules for each layer and plugin are in its `CLAUDE.md`, starting with the ro
 
 DrsXrFramework follows [DevConventions](https://github.com/DrStevenWright/DevConventions), included at `Docs/Conventions/`, with its own additions for [code](CodingConventions.md), [Git](GitWorkflow.md) and [testing](Testing.md), and its brand values in [`Branding.json`](../Branding.json).
 
-### More details
+### Tools
 
 TBD
+
 
