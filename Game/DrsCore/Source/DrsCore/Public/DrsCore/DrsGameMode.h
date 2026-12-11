@@ -16,4 +16,11 @@ class DRSCORE_API ADrsGameMode : public AGameModeBase
 
 public:
 	ADrsGameMode();
+
+protected:
+	/**
+	 * Spawns the pawn on the floor under the start spot. An XR pawn's origin is the user's floor, so spawning it at the
+	 * centre of a player start's capsule, as the engine does, would put the floor half a capsule below the user's.
+	 */
+	virtual APawn* SpawnDefaultPawnFor_Implementation(AController* newPlayer, AActor* startSpot) override;
 };
