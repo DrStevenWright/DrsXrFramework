@@ -10,7 +10,9 @@ Five modules with different load rules. Startup order matters: `DrsXrArbiter` st
 | `DrsXrPlatformEditor` | Editor | | Per-user editor setting for the vendor plugin |
 | `DrsXrPlatformTests` | DeveloperTool | | `Drs.XrPlatform.*` tests |
 
-**No vendor plugin is needed** (see the root CLAUDE.md): the framework calls the OpenXR extensions it needs directly, so it works the same with a vendor plugin running or absent. Projects keep a vendor plugin for vendor-only features (for Meta: anchors, scene, MRUK). There is no Pico vendor plugin yet, but the Pico vendor entry and runtimes stay in config, so one can be added without code changes.
+**No vendor plugin is needed** (see the root CLAUDE.md): the framework calls the OpenXR extensions it needs directly, so it works the same with a vendor plugin running or absent. Projects keep a vendor plugin for vendor-only features (for Meta: anchors, scene, MRUK). For Pico, a host project's PICOOpenXR fork integrates through the Pico vendor entry and runtimes in config, with no code changes here.
+
+- **Pico controllers** come from the engine's own PICO Controller plugin (`XR_BD_controller_interaction`), which the `.uplugin` enables. It is not a vendor plugin: on a runtime without the extension, OpenXR loads it but ignores it.
 
 - **Running alongside a vendor plugin.** The native code checks `GetXrPluginType()` and skips only what a vendor plugin may also do with side effects: the hand interaction bindings while `XR_META_hand_tracking_microgestures` is enabled. A second `xrSuggestInteractionProfileBindings` call for a profile replaces the first, and MetaXR suggests its microgestures there only with that extension; without it nobody else suggests the profile. Extension requests and reads (GPU utilisation, hand aim) always run, since duplicates are harmless. Simultaneous hands and controllers is still resumed, because MetaXR pauses it at session start and nothing else resumes it.
 - **Check the extension, not the plugin.** Over SteamVR a Meta headset still makes the arbiter pick Meta, but no Meta extension is offered. Check `IsExtensionEnabled` and the system properties.

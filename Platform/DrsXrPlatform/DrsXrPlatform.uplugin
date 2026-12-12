@@ -66,6 +66,10 @@
 			"Enabled": true
 		},
 		{
+			"Name": "PICOController",
+			"Enabled": true
+		},
+		{
 			"Name": "XRBase",
 			"Enabled": true
 		}
