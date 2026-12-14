@@ -2,6 +2,7 @@
 
 #include "DrsInput/DrsInputLog.h"
 #include "DrsInput/MotionController/DrsMotionControllerKeys.h"
+#include "DrsInput/TrackedHand/DrsTrackedHandKeys.h"
 #include "Modules/ModuleInterface.h"
 #include "Modules/ModuleManager.h"
 
@@ -14,10 +15,12 @@ public:
 	virtual void StartupModule() override
 	{
 		Drs::Input::RegisterMotionControllerKeys();
+		Drs::Input::RegisterTrackedHandKeys();
 	}
 
 	virtual void ShutdownModule() override
 	{
+		Drs::Input::UnregisterTrackedHandKeys();
 		Drs::Input::UnregisterMotionControllerKeys();
 	}
 };

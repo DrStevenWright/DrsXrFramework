@@ -56,6 +56,15 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Hand Tracking")
 	EDrsXrHandTrackingFrequency HandTrackingFrequency = EDrsXrHandTrackingFrequency::High;
 
+	/** The axis value (0 to 1) above which a tracked-hand gesture (e.g. pinch) counts as pressed. */
+	UPROPERTY(Config, EditAnywhere, Category = "Hand Gestures", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float GesturePressThreshold = 0.9f;
+
+	/** The value (0 to 1) below which a pressed gesture is released. (This needs to blower than the press threshold
+	 * to reduce instability oin the press state. */
+	UPROPERTY(Config, EditAnywhere, Category = "Hand Gestures", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float GestureReleaseThreshold = 0.7f;
+
 	/** Whether the project uses passthrough. */
 	UPROPERTY(Config, EditAnywhere, Category = "Passthrough")
 	bool bEnablePassthrough = true;

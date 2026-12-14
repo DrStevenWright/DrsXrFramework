@@ -3,7 +3,6 @@
 #include "Controller/DrsXrHandExtensions.h"
 
 #include "DrsBase/DrsLog.h"
-#include "DrsXrArbiter/DrsXrArbiter.h"
 #include "DrsXrPlatform/DrsXrMode.h"
 #include "DrsXrPlatform/DrsXrPlatform.h"
 #include "DrsXrPlatform/DrsXrPlatformSettings.h"
@@ -15,12 +14,12 @@
 #include "IXRTrackingSystem.h"
 #include "OpenXRCore.h"
 
+// XR_META_simultaneous_hands_and_controllers, which the engine's OpenXR header doesn't declare. The name and the
+// structs below follow the OpenXR registry. The structs have Drs names so they can't clash with MetaXR's copy.
+#define XR_META_SIMULTANEOUS_HANDS_AND_CONTROLLERS_EXTENSION_NAME "XR_META_simultaneous_hands_and_controllers"
+
 namespace
 {
-	// XR_META_simultaneous_hands_and_controllers, which the engine's OpenXR header doesn't declare. These follow the
-	// OpenXR registry, under Drs names so they can't clash with MetaXR's copy when both are in a build.
-	const ANSICHAR* SimultaneousHandsAndControllersExtensionName = "XR_META_simultaneous_hands_and_controllers";
-
 	/** XrSystemSimultaneousHandsAndControllersPropertiesMETA. */
 	struct FXrSystemSimultaneousHandsAndControllersProperties
 	{
@@ -39,14 +38,6 @@ namespace
 	/** PFN_xrResumeSimultaneousHandsAndControllersTrackingMETA. */
 	using FResumeSimultaneousHandsAndControllersFunction = XrResult(XRAPI_PTR*)(XrSession session, const FXrSimultaneousHandsAndControllersResumeInfo* resumeInfo);
 	FResumeSimultaneousHandsAndControllersFunction ResumeSimultaneousHandsAndControllers = nullptr;
-
-	/** The path for a string, through the new instance (FOpenXRPath needs the engine's instance, which may not be set yet). */
-	XrPath ToPath(XrInstance instance, const char* pathString)
-	{
-		XrPath path = XR_NULL_PATH;
-		XR_ENSURE(xrStringToPath(instance, pathString, &path));
-		return path;
-	}
 }
 
 
@@ -88,7 +79,8 @@ namespace Drs::XrPlatform
 	{
 		outExtensions.Add(XR_EXT_HAND_INTERACTION_EXTENSION_NAME);
 		outExtensions.Add(XR_FB_HAND_TRACKING_AIM_EXTENSION_NAME);
-		outExtensions.Add(SimultaneousHandsAndControllersExtensionName);
+		outExtensions.Add(XR_META_SIMULTANEOUS_HANDS_AND_CONTROLLERS_EXTENSION_NAME);
+		outExtensions.Add(XR_META_HAND_TRACKING_MICROGESTURES_EXTENSION_NAME);
 
 		return true;
 	}
@@ -107,82 +99,20 @@ namespace Drs::XrPlatform
 
 		DRS_LOG(LogDrsXrPlatform, Log, "OpenXR hand aim extension (XR_FB_hand_tracking_aim) enabled: %s.", *LexToString(bIsAimEnabled));
 		
-		bIsSimultaneousHandsAndControllersEnabled = openXr.IsExtensionEnabled(ANSI_TO_TCHAR(SimultaneousHandsAndControllersExtensionName))
+		bIsSimultaneousHandsAndControllersEnabled = openXr.IsExtensionEnabled(XR_META_SIMULTANEOUS_HANDS_AND_CONTROLLERS_EXTENSION_NAME)
 			&& XR_ENSURE(xrGetInstanceProcAddr(inInstance, "xrResumeSimultaneousHandsAndControllersTrackingMETA", reinterpret_cast<PFN_xrVoidFunction*>(&ResumeSimultaneousHandsAndControllers)));
 
 		DRS_LOG(LogDrsXrPlatform, Log, "Simultaneous hands and controllers extension (XR_META_simultaneous_hands_and_controllers) enabled: %s.", *LexToString(bIsSimultaneousHandsAndControllersEnabled));
 
-		SuggestHandInteractionBindings(inInstance);
+		DRS_LOG(LogDrsXrPlatform, Log, "OpenXR hand interaction profile (XR_EXT_hand_interaction) enabled: %s.", *LexToString(openXr.IsExtensionEnabled(XR_EXT_HAND_INTERACTION_EXTENSION_NAME)));
+		
+		HandGestures.OnInstanceCreated(inInstance);
 	}
 
-	void FXrHandExtensions::SuggestHandInteractionBindings(XrInstance instance)
+	bool FXrHandExtensions::UsesHandInteraction() const
 	{
-		HandInteractionActionSet = XR_NULL_HANDLE; // Any earlier set went with the earlier instance.
-
-		if (!IOpenXRHMDModule::Get().IsExtensionEnabled(XR_EXT_HAND_INTERACTION_EXTENSION_NAME))
-		{
-			DRS_LOG(LogDrsXrPlatform, Log, "OpenXR hand interaction profile (XR_EXT_hand_interaction) not supported.");
-			return;
-		}
-
-		if (UDrsXrPlatformSettings::ParseHandTrackingSupport() == EDrsXrHandTrackingSupport::ControllersOnly)
-		{
-			return;
-		}
-
-		// A later xrSuggestInteractionProfileBindings call for the same profile replaces this one. For example, MetaXR
-		// suggests its own bindings for this profile, for microgestures, but only when XR_META_hand_tracking_microgestures
-		// is enabled. So, in that case, leave the profile to the running vendor plugin.
-		// TO DO: Consider not suggesting tracked-hand profile bindings in favour of custom tracked-hand input keys based
-		// on a custom gesture recognition system.
-		const FName vendorPlugin = Drs::XrArbiter::GetXrPluginType();
-		if (!vendorPlugin.IsNone() && IOpenXRHMDModule::Get().IsExtensionEnabled(TEXT("XR_META_hand_tracking_microgestures")))
-		{
-			DRS_LOG(LogDrsXrPlatform, Log, "Hand interaction bindings left to the %s plugin, which suggests microgestures for the profile.", *vendorPlugin.ToString());
-			return;
-		}
-
-		XrActionSetCreateInfo actionSetInfo = { XR_TYPE_ACTION_SET_CREATE_INFO };
-		FCStringAnsi::Strncpy(actionSetInfo.actionSetName, "drshandinteraction", XR_MAX_ACTION_SET_NAME_SIZE);
-		FCStringAnsi::Strncpy(actionSetInfo.localizedActionSetName, "DRS Hand Interaction", XR_MAX_LOCALIZED_ACTION_SET_NAME_SIZE);
-		XrActionSet actionSet = XR_NULL_HANDLE;
-		if (!XR_ENSURE(xrCreateActionSet(instance, &actionSetInfo, &actionSet)))
-		{
-			return;
-		}
-
-		// One action is enough for the runtime to report the profile. The pinch value is the one input every hand has.
-		const XrPath handPaths[] = { ToPath(instance, "/user/hand/left"), ToPath(instance, "/user/hand/right") };
-		XrActionCreateInfo actionInfo = { XR_TYPE_ACTION_CREATE_INFO };
-		actionInfo.actionType = XR_ACTION_TYPE_FLOAT_INPUT;
-		actionInfo.countSubactionPaths = UE_ARRAY_COUNT(handPaths);
-		actionInfo.subactionPaths = handPaths;
-		FCStringAnsi::Strncpy(actionInfo.actionName, "pinch", XR_MAX_ACTION_NAME_SIZE);
-		FCStringAnsi::Strncpy(actionInfo.localizedActionName, "Pinch", XR_MAX_LOCALIZED_ACTION_NAME_SIZE);
-		XrAction pinchAction = XR_NULL_HANDLE;
-		if (!XR_ENSURE(xrCreateAction(actionSet, &actionInfo, &pinchAction)))
-		{
-			xrDestroyActionSet(actionSet);
-			return;
-		}
-
-		const XrActionSuggestedBinding bindings[] = {
-			{ pinchAction, ToPath(instance, "/user/hand/left/input/pinch_ext/value") },
-			{ pinchAction, ToPath(instance, "/user/hand/right/input/pinch_ext/value") },
-		};
-
-		XrInteractionProfileSuggestedBinding suggestedBindings = { XR_TYPE_INTERACTION_PROFILE_SUGGESTED_BINDING };
-		suggestedBindings.interactionProfile = ToPath(instance, "/interaction_profiles/ext/hand_interaction_ext");
-		suggestedBindings.countSuggestedBindings = UE_ARRAY_COUNT(bindings);
-		suggestedBindings.suggestedBindings = bindings;
-		if (!XR_ENSURE(xrSuggestInteractionProfileBindings(instance, &suggestedBindings)))
-		{
-			xrDestroyActionSet(actionSet);
-			return;
-		}
-
-		HandInteractionActionSet = actionSet;
-		DRS_LOG(LogDrsXrPlatform, Log, "Suggested hand interaction bindings (XR_EXT_hand_interaction).");
+		return IOpenXRHMDModule::Get().IsExtensionEnabled(XR_EXT_HAND_INTERACTION_EXTENSION_NAME)
+			&& UDrsXrPlatformSettings::ParseHandTrackingSupport() != EDrsXrHandTrackingSupport::ControllersOnly;
 	}
 
 	const void* FXrHandExtensions::OnCreateSession(XrInstance inInstance, XrSystemId inSystem, const void* inNext)
@@ -227,6 +157,7 @@ namespace Drs::XrPlatform
 
 	void FXrHandExtensions::OnDestroySession(XrSession inSession)
 	{
+		HandGestures.DestroyActions();
 		DestroyHandAimTrackers();
 		Session = XR_NULL_HANDLE;
 		MixedControllerModesEnabled.Reset();
@@ -244,6 +175,12 @@ namespace Drs::XrPlatform
 			if (state == XR_SESSION_STATE_SYNCHRONIZED || state == XR_SESSION_STATE_FOCUSED)
 			{
 				EnableMixedControllerModes();
+			}
+
+			// Actions are synced only while focused, so release the gestures rather than leave them held.
+			if (state != XR_SESSION_STATE_FOCUSED)
+			{
+				HandGestures.ReleaseAll();
 			}
 		}
 		else if (inHeader->type == XR_TYPE_EVENT_DATA_INTERACTION_PROFILE_CHANGED)
@@ -283,18 +220,37 @@ namespace Drs::XrPlatform
 
 	void FXrHandExtensions::AttachActionSets(TSet<XrActionSet>& outActionSets)
 	{
-		if (HandInteractionActionSet != XR_NULL_HANDLE)
+		// Called once per session, before OnActionSetAttach.
+		if (UsesHandInteraction())
 		{
-			outActionSets.Add(HandInteractionActionSet);
+			const XrActionSet actionSet = HandGestures.CreateActions();
+			if (actionSet != XR_NULL_HANDLE)
+			{
+				outActionSets.Add(actionSet);
+			}
 		}
+	}
+
+	const void* FXrHandExtensions::OnActionSetAttach(XrSessionActionSetsAttachInfo inAttachInfo, const void* inNext)
+	{
+		// Guaranteed to run after all other plugins' AttachActionSets, meaning that bindings suggested here take precedence
+		// over those from vendor plugins.
+		HandGestures.SuggestBindings();
+
+		return inNext;
 	}
 
 	void FXrHandExtensions::GetActiveActionSetsForSync(TArray<XrActiveActionSet>& outActiveSets)
 	{
-		if (HandInteractionActionSet != XR_NULL_HANDLE)
+		if (HandGestures.GetActionSet() != XR_NULL_HANDLE)
 		{
-			outActiveSets.Add({ HandInteractionActionSet, XR_NULL_PATH });
+			outActiveSets.Add({ HandGestures.GetActionSet(), XR_NULL_PATH });
 		}
+	}
+
+	void FXrHandExtensions::PostSyncActions(XrSession inSession)
+	{
+		HandGestures.Update(inSession);
 	}
 
 	//------------------------------------------------------------------

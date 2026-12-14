@@ -23,9 +23,13 @@ public class DrsXrPlatform : ModuleRules
 
 		PrivateDependencyModuleNames.AddRange(
 		[
+			"ApplicationCore",
+			"DrsInput",
 			"OpenXRHandTracking",
 			"OpenXRHMD",
 			"Projects",
+			"Slate",
+			"SlateCore",
 			"XRBase",
 		]);
 
