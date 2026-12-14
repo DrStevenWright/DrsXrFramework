@@ -44,7 +44,7 @@ From lowest to highest; a module may depend only on lower layers. `Tools/CheckLa
 | Layer | Folder | Contents |
 |---|---|---|
 | Base | `Base/` | `DrsBase`: logging, the framework version, generic helpers and the hand enums |
-| Common | `Common/` | `DrsInput` (Enhanced Input wrapper) and `DrsUtilities` (maths and graphics helpers): plugins that need only the engine and `DrsBase` |
+| Common | `Common/` | `DrsInput` (Enhanced Input wrapper), `DrsUtilities` (maths and graphics helpers) and `DrsCommonAssets` (shared content): plugins that need only the engine and `DrsBase` |
 | Platform | `Platform/` | `DrsXrPlatform`: the XR platform API over OpenXR, the XR arbiter and passthrough |
 | GameSupport | `GameSupport/` | `DrsXrGame` (hand meshes, aim poses and XR config lookups), `DrsInteraction`, `DrsLocomotion`, `DrsSpawning`: game systems built on the layers below |
 | Game | `Game/` | `DrsCore`: the game classes, and where otherwise independent GameSupport plugins talk to each other |

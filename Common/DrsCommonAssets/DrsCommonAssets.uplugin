@@ -1,0 +1,17 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "0.1.0",
+	"FriendlyName": "DRS Common Assets",
+	"Description": "Common layer: content-only plugin for assets that framework plugins and projects share, such as fade curves.",
+	"Category": "DRS",
+	"CreatedBy": "Steven Wright",
+	"CreatedByURL": "https://github.com/DrStevenWright/DrsXrFramework",
+	"DocsURL": "",
+	"MarketplaceURL": "",
+	"SupportURL": "",
+	"CanContainContent": true,
+	"IsBetaVersion": false,
+	"IsExperimentalVersion": true,
+	"Installed": false
+}
