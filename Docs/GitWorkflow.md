@@ -9,6 +9,7 @@ DrsXrFramework follows [`Conventions/GitWorkflow.md`](Conventions/GitWorkflow.md
 | `base` | `Base/DrsBase` (logging, version, generic helpers) |
 | `utilities` | `Common/DrsUtilities` |
 | `input` | `Common/DrsInput` |
+| `commonassets` | `Common/DrsCommonAssets` |
 | `xrplatform` | `Platform/DrsXrPlatform`, including `DrsXrArbiter` |
 | `xrgame` | `GameSupport/DrsXrGame` |
 | `interaction` | `GameSupport/DrsInteraction` |
