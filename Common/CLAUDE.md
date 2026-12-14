@@ -3,7 +3,7 @@
 Code for one area each, such as maths, graphics or input. Modules here depend only on Base (`DrsBase`) and engine modules.
 
 **Belongs here:** stateless helpers and utilities, and low-level systems the GameSupport systems rely on. Today:
-- `DrsInput`: a wrapper around Enhanced Input (custom triggers and modifiers, mapping contexts, the device-agnostic motion controller keys and input component);
+- `DrsInput`: a wrapper around Enhanced Input (custom triggers and modifiers, mapping contexts, the device-agnostic motion controller keys and input component, and the tracked-hand gesture keys);
 - `DrsUtilities`: `DrsMathUtils` (`Drs::Math`) and `DrsGraphicsUtils` (e.g. `DrsDebugColours`, and `UDrsViewFadeLibrary`, a full-screen fade and passthrough holdout drawn by a scene view extension, which unlike the other helpers keeps global state).
 
 **Doesn't belong here:** code that needs XR or platform APIs, or builds on other framework layers. Put it in `Platform/` or `GameSupport/`.

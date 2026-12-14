@@ -9,6 +9,7 @@
 #include "DrsInput/MotionController/DrsMotionControllerInputComponent.h"
 #include "DrsInput/MotionController/DrsMotionControllerKeys.h"
 #include "DrsInput/MotionController/DrsMotionControllerVectorInput.h"
+#include "DrsInput/TrackedHand/DrsTrackedHandKeys.h"
 #include "Engine/LocalPlayer.h"
 #include "InputCoreTypes.h"
 #include "InputMappingContext.h"
@@ -82,6 +83,47 @@ bool FDrsInputMotionControllerKeysTest::RunTest(const FString& parameters)
 	}
 
 	TestNotEqual(TEXT("Hands have different keys"), Drs::Input::GetMotionControllerKeysForHand(EDrsHand::Left).Trigger.InputKey, Drs::Input::GetMotionControllerKeysForHand(EDrsHand::Right).Trigger.InputKey);
+
+	return true;
+}
+
+// The key names are serialised into mapping context assets, so they must not change.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDrsInputTrackedHandKeysTest, "Drs.Input.TrackedHandKeys", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FDrsInputTrackedHandKeysTest::RunTest(const FString& parameters)
+{
+	for (const EDrsHand hand : { EDrsHand::Left, EDrsHand::Right })
+	{
+		const FString side = *Drs::EnumToString(hand);
+		const Drs::Input::FTrackedHandKeys& keys = Drs::Input::GetTrackedHandKeysForHand(hand);
+
+		const TPair<const FKey*, const TCHAR*> expectedKeys[] =
+		{
+			{ &keys.Pinch.Axis, TEXT("Pinch_Axis") },
+			{ &keys.Pinch.Press, TEXT("Pinch_Press") },
+			{ &keys.Pinch.Ready, TEXT("Pinch_Ready") },
+			{ &keys.AimActivate.Axis, TEXT("AimActivate_Axis") },
+			{ &keys.AimActivate.Press, TEXT("AimActivate_Press") },
+			{ &keys.AimActivate.Ready, TEXT("AimActivate_Ready") },
+			{ &keys.Grasp.Axis, TEXT("Grasp_Axis") },
+			{ &keys.Grasp.Press, TEXT("Grasp_Press") },
+			{ &keys.Grasp.Ready, TEXT("Grasp_Ready") },
+			{ &keys.SwipeLeft, TEXT("SwipeLeft") },
+			{ &keys.SwipeRight, TEXT("SwipeRight") },
+			{ &keys.SwipeForward, TEXT("SwipeForward") },
+			{ &keys.SwipeBackward, TEXT("SwipeBackward") },
+			{ &keys.ThumbTap, TEXT("ThumbTap") },
+		};
+
+		for (const TPair<const FKey*, const TCHAR*>& expected : expectedKeys)
+		{
+			const FString name = side + TEXT("_Hand_") + expected.Value;
+			TestEqual(*FString::Printf(TEXT("%s key name"), *name), expected.Key->GetFName(), FName(*name));
+			TestTrue(*FString::Printf(TEXT("%s is registered with the engine"), *name), EKeys::GetKeyDetails(*expected.Key).IsValid());
+		}
+
+		TestTrue(*FString::Printf(TEXT("%s pinch axis is a 1D axis"), *side), keys.Pinch.Axis.IsAxis1D());
+	}
 
 	return true;
 }

@@ -1,6 +1,6 @@
 # DrsInput
 
-A wrapper around Enhanced Input: custom triggers and modifiers, input action and mapping context classes, helpers for adding and removing contexts, and the device-agnostic motion controller keys. One module, `DrsInput`, with content.
+A wrapper around Enhanced Input: custom triggers and modifiers, input action and mapping context classes, helpers for adding and removing contexts, the device-agnostic motion controller keys and the tracked-hand gesture keys. One module, `DrsInput`, with content.
 
 ## What a project must set up
 
@@ -30,8 +30,15 @@ DrsInput works fully only when the host project's config uses its classes. These
   - The touch keys are forwarded only through this touch state. `IsTriggerTouched`, `IsThumbTouched`, `IsButton1Touched` and `IsButton2Touched` report it; `Drs.Input.TouchSensors` tests it.
 - **`GetGripAxis` and `GetTriggerAxis`** report the latest axis values (0 once released); `Drs.Input.AxisValues` tests them. `IsMenuPressed` reports the menu button, which has no touch sensor. DrsXrGame poses a controller hand from these and the touch state.
 
+## Tracked-hand keys
+
+`FTrackedHandKeys` (`TrackedHand/DrsTrackedHandKeys.h`) defines the tracked-hand gesture keys, in their own category ("DRS Tracked Hand"), such as `Left_Hand_Pinch_Axis`: an axis, a press and a ready key for pinch, aim activate and grasp, and one key per microgesture (swipes and thumb tap). DrsXrPlatform raises them from the OpenXR hand interaction profile; DRS's own gesture recognition will later raise the same keys, so mappings to them don't change.
+
+- They are raw keys that gameplay contexts map directly, not part of the motion controller flow above, and have no input actions. Mapping them in `IMC_MotionController` onto the device-agnostic keys is left for later.
+- Registered in `StartupModule` beside the motion controller keys, and their names are serialised into assets in the same way; `Drs.Input.TrackedHandKeys` tests them.
+
 ## Conventions
 
-- **Layout:** module-wide headers in `Public/DrsInput/`, the motion controller area in `MotionController/`, mirrored in `Private/` (see "Files and folders" in `Docs/Conventions/UnrealCpp.md`).
+- **Layout:** module-wide headers in `Public/DrsInput/`, the motion controller area in `MotionController/` and the tracked-hand keys in `TrackedHand/`, mirrored in `Private/` (see "Files and folders" in `Docs/Conventions/UnrealCpp.md`).
 - **Triggers and modifiers live in `Private/`.** Reflection finds them, so they need no exports.
 - **Add and remove contexts through the `Drs::Input` helpers (`DrsInputUtils.h`),** never Enhanced Input's local player subsystem directly. The helpers record why each context was added in the local player's `UDrsInputContextSubsystem` (per player, independent of any pawn or input component), and release inputs the change would otherwise leave stuck.

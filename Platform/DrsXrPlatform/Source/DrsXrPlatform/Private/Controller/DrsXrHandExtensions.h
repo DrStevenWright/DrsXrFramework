@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 
+#include "Controller/DrsXrHandGestures.h"
 #include "DrsBase/DrsHand.h"
 #include "IOpenXRExtensionPlugin.h"
 #include <openxr/openxr.h>
@@ -18,7 +19,8 @@ namespace Drs::XrPlatform
 	 * FXrControllerTracker builds the controller state upon it, through its API and delegates.
 	 * Owned by FDrsXrPlatformModule and registered as an OpenXR extension plugin.
 	 * Supported OpenXR extensions:
-	 * - XR_EXT_hand_interaction: bindings for tracked-hand interaction profile.
+	 * - XR_EXT_hand_interaction: the tracked-hand interaction profile and its gestures
+	 * - XR_META_hand_tracking_microgestures: adds Meta's microgestures to the tracked-hand interaction profile.
 	 * - XR_FB_hand_tracking_aim: the runtime's stabilised aim pose for tracked hands.
 	 * - XR_META_simultaneous_hands_and_controllers: allows one hand to use a controller while the other is tracked.
 	 */
@@ -53,12 +55,14 @@ namespace Drs::XrPlatform
 		virtual void OnEvent(XrSession inSession, const XrEventDataBaseHeader* inHeader) override;
 		virtual void UpdateDeviceLocations(XrSession inSession, XrTime displayTime, XrSpace trackingSpace) override;
 		virtual void AttachActionSets(TSet<XrActionSet>& outActionSets) override;
+		virtual const void* OnActionSetAttach(XrSessionActionSetsAttachInfo inAttachInfo, const void* inNext) override;
 		virtual void GetActiveActionSetsForSync(TArray<XrActiveActionSet>& outActiveSets) override;
+		virtual void PostSyncActions(XrSession inSession) override;
 
 	private:
 		TOptional<bool> DetermineHandTrackingAvailability() const;
 		TOptional<bool> IsHandTrackingSupportedForDevice() const; // Unset until the OpenXR session exists.
-		void SuggestHandInteractionBindings(XrInstance instance);
+		bool UsesHandInteraction() const;
 		void EnableMixedControllerModes();
 		void DestroyHandAimTrackers();
 
@@ -67,9 +71,8 @@ namespace Drs::XrPlatform
 		bool bIsHandTrackingSupported = false; // From the system properties, for the aim hand trackers.
 		mutable const IHandTracker* EngineHandTracker = nullptr;
 
-		// Hand interaction profile (XR_EXT_hand_interaction). Null when no bindings were suggested. Destroyed with the
-		// instance.
-		XrActionSet HandInteractionActionSet = XR_NULL_HANDLE;
+		// Hand interaction profile (XR_EXT_hand_interaction) and its gestures.
+		FXrHandGestures HandGestures;
 
 		// Hand aim (XR_FB_hand_tracking_aim). The trackers exist only while it is usable. Index 0 is left, 1 is right.
 		bool bIsAimEnabled = false;
@@ -81,8 +84,7 @@ namespace Drs::XrPlatform
 		PFN_xrDestroyHandTrackerEXT DestroyHandTracker = nullptr;
 		PFN_xrLocateHandJointsEXT LocateHandJoints = nullptr;
 
-		// Simultaneous hands and controllers (XR_META_simultaneous_hands_and_controllers). The resume function is in
-		// the .cpp.
+		// Simultaneous hands and controllers (XR_META_simultaneous_hands_and_controllers).
 		bool bIsSimultaneousHandsAndControllersEnabled = false;
 		bool bSimultaneousHandsAndControllersSupported = false;
 		TOptional<bool> MixedControllerModesEnabled; // Unset until decided for the session (also after a failed attempt, which is retried).
