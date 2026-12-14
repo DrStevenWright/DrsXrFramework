@@ -38,8 +38,6 @@ namespace
 
 	/** PFN_xrResumeSimultaneousHandsAndControllersTrackingMETA. */
 	using FResumeSimultaneousHandsAndControllersFunction = XrResult(XRAPI_PTR*)(XrSession session, const FXrSimultaneousHandsAndControllersResumeInfo* resumeInfo);
-
-	// Here rather than in FXrHandExtensions, whose header can't name the type. There is only one instance.
 	FResumeSimultaneousHandsAndControllersFunction ResumeSimultaneousHandsAndControllers = nullptr;
 
 	/** The path for a string, through the new instance (FOpenXRPath needs the engine's instance, which may not be set yet). */
@@ -50,6 +48,7 @@ namespace
 		return path;
 	}
 }
+
 
 namespace Drs::XrPlatform
 {

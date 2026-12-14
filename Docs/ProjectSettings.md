@@ -8,8 +8,8 @@ The framework is built and tested only with these, and some features depend on t
 
 - **Forward shading with MSAA** (`r.ForwardShading=True`, `r.AntiAliasingMethod=3` with `r.MSAACount=4`, and `r.Mobile.AntiAliasing=3`). DrsXrGame's hand materials are set up for them, not for TAA (see `GameSupport/DrsXrGame/CLAUDE.md`).
 - **Instanced stereo and mobile multi-view** (`vr.InstancedStereo=True`, `vr.MobileMultiView=True`). The view fade in DrsGraphicsUtils handles multi-view.
-- **Passthrough** needs `r.Mobile.PropagateAlpha=True` in `DefaultEngine.ini` (`[/Script/Engine.RendererSettings]`, where UBT reads it when packaging) and `xr.OpenXRInvertAlpha=True`; without both it is reported as unsupported (see `Platform/DrsXrPlatform/CLAUDE.md`).
-- **Android packaging for Quest:** Package for Meta Quest (`bPackageForMetaQuest=True`), since DrsXrPlatform's manifest entries for Quest depend on it, and Package for OpenXR Immersive, arm64 only, Vulkan only (no ES 3.1), and minimum and target SDK 32.
+- **Passthrough** needs `r.Mobile.PropagateAlpha=True` in `DefaultEngine.ini` (`[/Script/Engine.RendererSettings]`, where UBT reads it when packaging) and `xr.OpenXRInvertAlpha=True`; without both it is reported as unsupported (see `Platform/DrsXrPlatform/CLAUDE.md`). A project that doesn't use it can turn off Enable Passthrough (Project Settings > DRS > XR Platform), which also leaves it out of the Android manifest.
+- **Android packaging for Quest:** Package for Meta Quest (`bPackageForMetaQuest=True`), since DrsXrPlatform's manifest entries for Quest depend on it, and Package for OpenXR Immersive, which its entries for PICO depend on, arm64 only, Vulkan only (no ES 3.1), and minimum and target SDK 32.
 
 ## Recommended defaults
 
