@@ -7,6 +7,7 @@
 #include "DrsXrMixedReality/DrsXrPassthroughSubsystem.h"
 #include "DrsXrPlatform/DrsXrMode.h"
 #include "DrsXrPlatform/DrsXrPlatformLibrary.h"
+#include "DrsXrPlatform/DrsXrPlatformSettings.h"
 #include "Engine/Engine.h"
 #include "Features/IModularFeatures.h"
 #include "HAL/IConsoleManager.h"
@@ -60,6 +61,12 @@ namespace Drs::XrMixedReality
 
 	bool FXrPassthroughBackend::DetermineSupport()
 	{
+		if (!GetDefault<UDrsXrPlatformSettings>()->bEnablePassthrough)
+		{
+			DRS_LOG(LogDrsXrMixedReality, Log, "Passthrough not supported: it is turned off in the XR Platform project settings.");
+			return false;
+		}
+
 		IOpenXRHMD* openXrHmd = GetOpenXrHmd();
 		if (!openXrHmd)
 		{

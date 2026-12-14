@@ -28,6 +28,7 @@ enum class EDrsXrHandTrackingFrequency : uint8
 	High,
 };
 
+
 /**
  * Project settings for the XR platform on every device, and for how Android packages declare its features.
  * Config = Engine because DrsXrPlatform_UPL.xml reads these settings and UPL can only read the fixed config hierarchies.
@@ -54,4 +55,8 @@ public:
 	/** Tracking frequency for hand-tracking. Higher responsiveness comes at the cost of performance. */
 	UPROPERTY(Config, EditAnywhere, Category = "Hand Tracking")
 	EDrsXrHandTrackingFrequency HandTrackingFrequency = EDrsXrHandTrackingFrequency::High;
+
+	/** Whether the project uses passthrough. */
+	UPROPERTY(Config, EditAnywhere, Category = "Passthrough")
+	bool bEnablePassthrough = true;
 };

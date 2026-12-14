@@ -1,20 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Copyright (c) 2026 Steven Wright. Licensed under the MIT License. -->
 <!--
-	DRS's Android manifest entries, for any vendor. Each entry is set from DRS settings or a framework decision, inside a
-	condition for the platform it applies to. addFeature and addPermission skip a name that already exists, so each entry
-	this file sets is removed first, in case the engine or a vendor plugin added it.
+	DRS's cross-platform Android manifest entries. Each entry is set from DRS project settings or from a framework decision,
+	inside a condition for the platform it applies to. UPL files run in an order DRS doesn't control, so each entry this
+	file sets is removed first, in case the engine or an earlier plugin added it. A later plugin's attempt to add the
+	same features and permissions will be skipped. A later plugin that adds the same meta-data name will fail the build,
+	though, so a vendor plugin must not set the same meta-data as this file. (For MetaXR, this is achieved by leaving the
+	hand-tracking setting off. For PICOOpenXR, the PICOMobile_APL.xml must be patched.)
 
 	Meta Quest (Package for Meta Quest):
-		- Enables FrameSync
-		- Hand-tracking permission, feature and frequency, from UDrsXrPlatformSettings. (The hand-tracking version is
-		  left to the system's default.)
+		- Enables FrameSync.
+		- Hand-tracking permission, feature and frequency, from UDrsXrPlatformSettings. The hand-tracking version is left
+		  to the system's default.
+		- Passthrough feature, from UDrsXrPlatformSettings.
+
+	PICO (Package for OpenXR Immersive):
+		- Marks the game activity as a VR app.
+		- Hand-tracking permission, meta-data and frequency, from UDrsXrPlatformSettings.
+		- Passthrough (enable_vst), from UDrsXrPlatformSettings.
 -->
 <root xmlns:android="http://schemas.android.com/apk/res/android">
 	<init>
 		<setBoolFromProperty result="bPackageForMetaQuest" ini="Engine" section="/Script/AndroidRuntimeSettings.AndroidRuntimeSettings" property="bPackageForMetaQuest" default="false"/>
+		<setBoolFromProperty result="bPackageForOpenXRImmersive" ini="Engine" section="/Script/AndroidRuntimeSettings.AndroidRuntimeSettings" property="bPackageForOpenXRImmersive" default="false"/>
 		<setStringFromProperty result="HandTrackingSupport" ini="Engine" section="/Script/DrsXrPlatform.DrsXrPlatformSettings" property="HandTrackingSupport" default="ControllersAndHands"/>
 		<setStringFromProperty result="HandTrackingFrequency" ini="Engine" section="/Script/DrsXrPlatform.DrsXrPlatformSettings" property="HandTrackingFrequency" default="High"/>
+		<setBoolFromProperty result="bEnablePassthrough" ini="Engine" section="/Script/DrsXrPlatform.DrsXrPlatformSettings" property="bEnablePassthrough" default="true"/>
 
 		<setBoolIsEqual result="bControllersOnly" arg1="$S(HandTrackingSupport)" arg2="ControllersOnly"/>
 		<setBoolIsEqual result="bHandsOnly" arg1="$S(HandTrackingSupport)" arg2="HandsOnly"/>
@@ -24,33 +35,38 @@
 	<androidManifestUpdates>
 		<if condition="bPackageForMetaQuest">
 			<true>
-				<!-- Remove the hand-tracking entries the engine adds, and the meta-data this file sets, then add them as configured. -->
+				<!-- Clear any Meta entries that are owned by DRS and then add them as configured by the DRS project. -->
 				<loopElements tag="uses-feature">
 					<setStringFromAttribute result="featureName" tag="$" name="android:name"/>
 					<setBoolIsEqual result="bIsHandTrackingFeature" arg1="$S(featureName)" arg2="oculus.software.handtracking"/>
-					<if condition="bIsHandTrackingFeature">
+					<setBoolIsEqual result="bIsPassthroughFeature" arg1="$S(featureName)" arg2="com.oculus.feature.PASSTHROUGH"/>
+					<setBoolOr result="bIsOwnedFeature" arg1="$B(bIsHandTrackingFeature)" arg2="$B(bIsPassthroughFeature)"/>
+					<if condition="bIsOwnedFeature">
 						<true>
 							<removeElement tag="$"/>
 						</true>
 					</if>
 				</loopElements>
+				
 				<loopElements tag="uses-permission">
 					<setStringFromAttribute result="permissionName" tag="$" name="android:name"/>
 					<setBoolIsEqual result="bIsHandTrackingPermission" arg1="$S(permissionName)" arg2="com.oculus.permission.HAND_TRACKING"/>
-					<if condition="bIsHandTrackingPermission">
+					<setBool result="bIsOwnedPermission" value="$B(bIsHandTrackingPermission)"/>
+					<if condition="bIsOwnedPermission">
 						<true>
 							<removeElement tag="$"/>
 						</true>
 					</if>
 				</loopElements>
+				
 				<loopElements tag="meta-data">
 					<setStringFromAttribute result="metaDataName" tag="$" name="android:name"/>
 					<setBoolIsEqual result="bIsFrequency" arg1="$S(metaDataName)" arg2="com.oculus.handtracking.frequency"/>
 					<setBoolIsEqual result="bIsVersion" arg1="$S(metaDataName)" arg2="com.oculus.handtracking.version"/>
 					<setBoolIsEqual result="bIsFrameSync" arg1="$S(metaDataName)" arg2="com.oculus.enable_frame_sync"/>
-					<setBoolOr result="bIsOwnMetaData" arg1="$B(bIsFrequency)" arg2="$B(bIsVersion)"/>
-					<setBoolOr result="bIsOwnMetaData" arg1="$B(bIsOwnMetaData)" arg2="$B(bIsFrameSync)"/>
-					<if condition="bIsOwnMetaData">
+					<setBoolOr result="bIsOwnedMetaData" arg1="$B(bIsFrequency)" arg2="$B(bIsVersion)"/>
+					<setBoolOr result="bIsOwnedMetaData" arg1="$B(bIsOwnedMetaData)" arg2="$B(bIsFrameSync)"/>
+					<if condition="bIsOwnedMetaData">
 						<true>
 							<removeElement tag="$"/>
 						</true>
@@ -76,11 +92,97 @@
 					</false>
 				</if>
 
+				<if condition="bEnablePassthrough">
+					<true>
+						<addFeature android:name="com.oculus.feature.PASSTHROUGH" android:required="false"/>
+					</true>
+				</if>
+
 				<!-- FrameSync is on by default from Horizon OS v203, but only for Store apps by one account, so set it for sideloaded builds too. -->
 				<setElement result="frameSync" value="meta-data"/>
 				<addAttribute tag="$frameSync" name="android:name" value="com.oculus.enable_frame_sync"/>
 				<addAttribute tag="$frameSync" name="android:value" value="true"/>
 				<addElement tag="application" name="frameSync"/>
+			</true>
+		</if>
+		<if condition="bPackageForOpenXRImmersive">
+			<true>
+				<!-- Clear any OpenXR immersive entries that are owned by DRS and then add them as configured by the DRS project. -->
+				<loopElements tag="uses-permission">
+					<setStringFromAttribute result="permissionName" tag="$" name="android:name"/>
+					<setBoolIsEqual result="bIsPicoHandTrackingPermission" arg1="$S(permissionName)" arg2="com.picovr.permission.HAND_TRACKING"/>
+					<setBool result="bIsOwnedPermission" value="$B(bIsPicoHandTrackingPermission)"/>
+					<if condition="bIsOwnedPermission">
+						<true>
+							<removeElement tag="$"/>
+						</true>
+					</if>
+				</loopElements>
+				
+				<loopElements tag="meta-data">
+					<setStringFromAttribute result="metaDataName" tag="$" name="android:name"/>
+					<setBoolIsEqual result="bIsAppType" arg1="$S(metaDataName)" arg2="pvr.app.type"/>
+					<setBoolIsEqual result="bIsHandTracking" arg1="$S(metaDataName)" arg2="handtracking"/>
+					<setBoolIsEqual result="bIsHighFrequency" arg1="$S(metaDataName)" arg2="Hand_Tracking_HighFrequency"/>
+					<setBoolIsEqual result="bIsVst" arg1="$S(metaDataName)" arg2="enable_vst"/>
+					<setBoolOr result="bIsOwnedMetaData" arg1="$B(bIsAppType)" arg2="$B(bIsHandTracking)"/>
+					<setBoolOr result="bIsOwnedMetaData" arg1="$B(bIsOwnedMetaData)" arg2="$B(bIsHighFrequency)"/>
+					<setBoolOr result="bIsOwnedMetaData" arg1="$B(bIsOwnedMetaData)" arg2="$B(bIsVst)"/>
+					<if condition="bIsOwnedMetaData">
+						<true>
+							<removeElement tag="$"/>
+						</true>
+					</if>
+				</loopElements>
+
+				<!-- PICO's runtime reads this to launch the app in VR, and PICO's own plugin always sets it. The engine's
+				IMMERSIVE_HMD category may be enough on newer PICO OS versions, but that hasn't been tested. -->
+				<loopElements tag="activity">
+					<setStringFromAttribute result="activityName" tag="$" name="android:name"/>
+					<setBoolIsEqual result="bIsGameActivity" arg1="$S(activityName)" arg2="com.epicgames.unreal.GameActivity"/>
+					<if condition="bIsGameActivity">
+						<true>
+							<setElement result="appType" value="meta-data"/>
+							<addAttribute tag="$appType" name="android:name" value="pvr.app.type"/>
+							<addAttribute tag="$appType" name="android:value" value="vr"/>
+							<addElement tag="$" name="appType"/>
+						</true>
+					</if>
+				</loopElements>
+
+				<if condition="bControllersOnly">
+					<false>
+						<addPermission android:name="com.picovr.permission.HAND_TRACKING"/>
+						<setElement result="picoHandTracking" value="meta-data"/>
+						<addAttribute tag="$picoHandTracking" name="android:name" value="handtracking"/>
+						<addAttribute tag="$picoHandTracking" name="android:value" value="1"/>
+						<addElement tag="application" name="picoHandTracking"/>
+						<setElement result="picoFrequency" value="meta-data"/>
+						<addAttribute tag="$picoFrequency" name="android:name" value="Hand_Tracking_HighFrequency"/>
+						
+						<if condition="bHighFrequency">
+							<true>
+								<addAttribute tag="$picoFrequency" name="android:value" value="1"/>
+							</true>
+							<false>
+								<addAttribute tag="$picoFrequency" name="android:value" value="0"/>
+							</false>
+						</if>
+						<addElement tag="application" name="picoFrequency"/>
+					</false>
+				</if>
+
+				<setElement result="vst" value="meta-data"/>
+				<addAttribute tag="$vst" name="android:name" value="enable_vst"/>
+				<if condition="bEnablePassthrough">
+					<true>
+						<addAttribute tag="$vst" name="android:value" value="1"/>
+					</true>
+					<false>
+						<addAttribute tag="$vst" name="android:value" value="0"/>
+					</false>
+				</if>
+				<addElement tag="application" name="vst"/>
 			</true>
 		</if>
 	</androidManifestUpdates>
