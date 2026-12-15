@@ -6,6 +6,7 @@
 
 #include "Components/ActorComponent.h"
 #include "DrsBase/DrsHand.h"
+#include "DrsBase/Patterns/DrsBadge.h"
 #include "DrsXrGame/Config/DrsTrackedHandConfig.h"
 #include "DrsXrGame/Hand/DrsHandJoint.h"
 #include "DrsXrGame/XrComponents/DrsXrComponentsInterface.h"
@@ -36,6 +37,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDrsXrUserIdleChanged, bool, isIdle)
  * - Handling controller type changes.
  * - Handling controller mode changes (e.g. hand-tracking).
  * - Detecting and handling the user going idle.
+ * - Relaying replication requests via RPC.
  */
 UCLASS(ClassGroup = (DRS), meta = (BlueprintSpawnableComponent))
 class DRSXRGAME_API UDrsXrManagerComponent : public UActorComponent
@@ -132,6 +134,16 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "DRS|XR Game")
 	FDrsXrUserIdleChanged OnUserIdleChanged;
 
+	//------------------------------------------------------------------------------------------------------------------
+	// Replication
+	//------------------------------------------------------------------------------------------------------------------
+
+	// Replication of hand mesh operations from local to remote clients.
+	void ReplicateHideHand(Drs::TBadge<UDrsHandMeshComponent>, EDrsHand hand, bool hide, FName reason, float fadeTime);
+	void ReplicateSetHandTranslucent(Drs::TBadge<UDrsHandMeshComponent>, EDrsHand hand, bool translucent, FName reason);
+	void ReplicateSetHandColour(Drs::TBadge<UDrsHandMeshComponent>, EDrsHand hand, const FLinearColor& colour, FName reason, float duration);
+	void ReplicateUnsetHandColour(Drs::TBadge<UDrsHandMeshComponent>, EDrsHand hand, FName reason, float duration);
+
 protected:
 	//------------------------------------------------------------------------------------------------------------------
 	// Properties
@@ -168,6 +180,30 @@ private:
 	void SetUserIdleState(bool isIdle);
 	void UpdateUserIdleState();
 	void ResetUserIdleState();
+	
+	UFUNCTION(Server, Reliable)
+	void ServerHideHand(EDrsHand hand, bool hide, FName reason, float fadeTime);
+
+	UFUNCTION(NetMulticast, Reliable)
+	void MulticastHideHand(EDrsHand hand, bool hide, FName reason, float fadeTime);
+
+	UFUNCTION(Server, Reliable)
+	void ServerSetHandTranslucent(EDrsHand hand, bool translucent, FName reason);
+
+	UFUNCTION(NetMulticast, Reliable)
+	void MulticastSetHandTranslucent(EDrsHand hand, bool translucent, FName reason);
+
+	UFUNCTION(Server, Reliable)
+	void ServerSetHandColour(EDrsHand hand, FLinearColor colour, FName reason, float duration);
+
+	UFUNCTION(NetMulticast, Reliable)
+	void MulticastSetHandColour(EDrsHand hand, FLinearColor colour, FName reason, float duration);
+
+	UFUNCTION(Server, Reliable)
+	void ServerUnsetHandColour(EDrsHand hand, FName reason, float duration);
+
+	UFUNCTION(NetMulticast, Reliable)
+	void MulticastUnsetHandColour(EDrsHand hand, FName reason, float duration);
 
 	// Cached handle to local user's XR manager for fast access.
 	static UDrsXrManagerComponent* LocalXrManager;

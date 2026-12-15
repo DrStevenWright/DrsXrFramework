@@ -12,6 +12,7 @@
 #include "DrsXrGame/DrsXrGameDebug.h"
 #include "DrsXrGame/Hand/DrsHandAnimInstance.h"
 #include "DrsXrGame/Hand/DrsHandJointLookup.h"
+#include "DrsXrGame/XrComponents/DrsXrManagerComponent.h"
 #include "DrsXrPlatform/DrsXrPlatformLibrary.h"
 #include "Engine/SkeletalMesh.h"
 #include "HeadMountedDisplayTypes.h"
@@ -60,7 +61,7 @@ UDrsHandMeshComponent::UDrsHandMeshComponent()
 	BodyInstance.SetResponseToChannel(ECC_Visibility, ECR_Ignore);
 	BodyInstance.SetResponseToChannel(ECC_Camera, ECR_Ignore);
 	BodyInstance.SetInstanceNotifyRBCollision(false);
-	SetGenerateOverlapEvents(false);
+	SetGenerateOverlapEvents(true); // Allow touch detection.
 	CanCharacterStepUpOn = ECB_No;
 	CastShadow = true;
 }
@@ -512,8 +513,16 @@ void UDrsHandMeshComponent::SetControllerRelativeTransform(const FTransform& con
 //----------------------------------------------------------------------------------------------------------------------
 // Hiding
 
-void UDrsHandMeshComponent::HideHand(bool hide, FName reason, float fadeTime)
+void UDrsHandMeshComponent::HideHand(bool hide, FName reason, float fadeTime, bool replicate)
 {
+	if (replicate)
+	{
+		if (UDrsXrManagerComponent* xrManager = GetReplicationManager())
+		{
+			xrManager->ReplicateHideHand({}, Hand, hide, reason, fadeTime);
+		}
+	}
+
 	if (!HiddenState.SetVoteCast(reason, hide))
 	{
 		return;
@@ -618,8 +627,16 @@ void UDrsHandMeshComponent::ApplyFade(float fade)
 //----------------------------------------------------------------------------------------------------------------------
 // Translucency
 
-void UDrsHandMeshComponent::SetHandTranslucent(bool translucent, FName reason)
+void UDrsHandMeshComponent::SetHandTranslucent(bool translucent, FName reason, bool replicate)
 {
+	if (replicate)
+	{
+		if (UDrsXrManagerComponent* xrManager = GetReplicationManager())
+		{
+			xrManager->ReplicateSetHandTranslucent({}, Hand, translucent, reason);
+		}
+	}
+
 	if (translucent)
 	{
 		LogIfTranslucencyUnavailable();
@@ -924,8 +941,16 @@ FLinearColor UDrsHandMeshComponent::GetDefaultHandColour(bool isTranslucent)
 	return isTranslucent ? FLinearColor(0.1f, 0.35f, 1.0f) : FLinearColor(0.36f, 0.20f, 0.16f);
 }
 
-void UDrsHandMeshComponent::SetHandColour(const FLinearColor& colour, FName reason, float duration)
+void UDrsHandMeshComponent::SetHandColour(const FLinearColor& colour, FName reason, float duration, bool replicate)
 {
+	if (replicate)
+	{
+		if (UDrsXrManagerComponent* xrManager = GetReplicationManager())
+		{
+			xrManager->ReplicateSetHandColour({}, Hand, colour, reason, duration);
+		}
+	}
+
 	// A vote that doesn't change the result leaves any transition under way alone.
 	const FLinearColor previousColour = ColourVotes.GetVoteResult();
 	const FLinearColor& newColour = ColourVotes.CastVote(reason, colour);
@@ -935,8 +960,16 @@ void UDrsHandMeshComponent::SetHandColour(const FLinearColor& colour, FName reas
 	}
 }
 
-void UDrsHandMeshComponent::UnsetHandColour(FName reason, float duration)
+void UDrsHandMeshComponent::UnsetHandColour(FName reason, float duration, bool replicate)
 {
+	if (replicate)
+	{
+		if (UDrsXrManagerComponent* xrManager = GetReplicationManager())
+		{
+			xrManager->ReplicateUnsetHandColour({}, Hand, reason, duration);
+		}
+	}
+
 	if (ColourVotes.WasVoteCast(reason))
 	{
 		const FLinearColor previousColour = ColourVotes.GetVoteResult();
@@ -1011,4 +1044,14 @@ void UDrsHandMeshComponent::ApplyColour(const FLinearColor& colour)
 FLinearColor UDrsHandMeshComponent::GetAppliedColour() const
 {
 	return AppliedColour;
+}
+
+UDrsXrManagerComponent* UDrsHandMeshComponent::GetReplicationManager()
+{
+	if (!ReplicationManager.IsValid())
+	{
+		ReplicationManager = UDrsXrManagerComponent::FindXrManager(this);
+	}
+
+	return ReplicationManager.Get();
 }

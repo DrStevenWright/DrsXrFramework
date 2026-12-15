@@ -165,9 +165,10 @@ public:
 	 * Hidden hands also have their collision disabled. Any child component tagged with "MatchHandHiddenState" will automatically
 	 * toggle its hidden state alongside the hand mesh.
 	 * @param fadeTime: The length of the fade transition (0.0 for instant transitions, a negative value uses DefaultFadeTime).
+	 * @param replicate: Optionally replicates the hide call to other clients.
 	 */
-	UFUNCTION(BlueprintCallable, Category = "DRS|Hand", meta = (AdvancedDisplay = "fadeTime"))
-	void HideHand(bool hide, FName reason, float fadeTime = -1.0f);
+	UFUNCTION(BlueprintCallable, Category = "DRS|Hand", meta = (AdvancedDisplay = "fadeTime,replicate"))
+	void HideHand(bool hide, FName reason, float fadeTime = -1.0f, bool replicate = false);
 
 	/** Whether any reason hides the hand. It may still be fading out. */
 	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
@@ -194,9 +195,10 @@ public:
 	 * back in: a fade-out under way finishes first, a fade-in turns round, and otherwise it fades over DefaultFadeTime.
 	 * A hidden hand just swaps. Safe to call at any time, including before play begins and while the hand is hidden or
 	 * fading.
+	 * @param replicate: Optionally replicates the translucency change to other clients.
 	 */
-	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
-	void SetHandTranslucent(bool translucent, FName reason);
+	UFUNCTION(BlueprintCallable, Category = "DRS|Hand", meta = (AdvancedDisplay = "replicate"))
+	void SetHandTranslucent(bool translucent, FName reason, bool replicate = false);
 
 	/**
 	 * Whether the hand is translucent: a reason asks for it, the hand has a TranslucentMaterial, and the device supports
@@ -264,13 +266,17 @@ public:
 	/**
 	 * Asks for the hand to be a colour, for a reason. When several reasons ask for colours, the newest reason's colour
 	 * wins, and when it is withdrawn the next newest takes over. duration is how long the change takes, in seconds.
+	 * @param replicate: Optionally replicates the colour change to other clients.
 	 */
-	UFUNCTION(BlueprintCallable, Category = "DRS|Hand", meta = (AdvancedDisplay = "duration"))
-	void SetHandColour(const FLinearColor& colour, FName reason, float duration = 0.0f);
+	UFUNCTION(BlueprintCallable, Category = "DRS|Hand", meta = (AdvancedDisplay = "duration,replicate"))
+	void SetHandColour(const FLinearColor& colour, FName reason, float duration = 0.0f, bool replicate = false);
 
-	/** Withdraws a reason's colour. duration is how long the change to the next colour takes, if this colour was showing. */
-	UFUNCTION(BlueprintCallable, Category = "DRS|Hand", meta = (AdvancedDisplay = "duration"))
-	void UnsetHandColour(FName reason, float duration = 0.0f);
+	/**
+	 * Withdraws a reason's colour. duration is how long the change to the next colour takes, if this colour was showing.
+	 * With replicate, the call is also made on the other machines' copies of this hand (see the XR manager).
+	 */
+	UFUNCTION(BlueprintCallable, Category = "DRS|Hand", meta = (AdvancedDisplay = "duration,replicate"))
+	void UnsetHandColour(FName reason, float duration = 0.0f, bool replicate = false);
 
 	/** The reason whose colour the hand shows, or None for the default colour. */
 	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
@@ -387,6 +393,10 @@ private:
 	void ChangeColour(const FLinearColor& colour, float duration);
 	void ApplyColour(const FLinearColor& colour);
 	FLinearColor GetAppliedColour() const;
+	UDrsXrManagerComponent* GetReplicationManager();
+
+	// The XR manager that relays replication via RPCs.
+	TWeakObjectPtr<UDrsXrManagerComponent> ReplicationManager;
 
 	// Translucency: the culling mesh, and an instance of each material, made at BeginPlay and swapped into slot 0. The
 	// translucent ones wait until the device supports translucency features.

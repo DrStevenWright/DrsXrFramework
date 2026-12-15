@@ -29,6 +29,7 @@ UDrsXrManagerComponent::UDrsXrManagerComponent()
 {
 	bWantsInitializeComponent = true;
 	PrimaryComponentTick.bCanEverTick = false;
+	SetIsReplicatedByDefault(true);
 }
 
 void UDrsXrManagerComponent::InitializeComponent()
@@ -459,4 +460,108 @@ void UDrsXrManagerComponent::UpdateUserIdleState()
 void UDrsXrManagerComponent::ResetUserIdleState()
 {
 	SetUserIdleState(false);
+}
+
+void UDrsXrManagerComponent::ReplicateHideHand(Drs::TBadge<UDrsHandMeshComponent>, EDrsHand hand, bool hide, FName reason, float fadeTime)
+{
+	if (OwningPawn->IsLocallyControlled())
+	{
+		ServerHideHand(hand, hide, reason, fadeTime);
+	}
+	else
+	{
+		DRS_LOG(LogDrsXrGame, Warning, "UDrsXrManagerComponent: Invalid call to ReplicateHideHand. Must be called from local pawn.");
+	}
+}
+
+void UDrsXrManagerComponent::ServerHideHand_Implementation(EDrsHand hand, bool hide, FName reason, float fadeTime)
+{
+	MulticastHideHand(hand, hide, reason, fadeTime);
+}
+
+void UDrsXrManagerComponent::MulticastHideHand_Implementation(EDrsHand hand, bool hide, FName reason, float fadeTime)
+{
+	UDrsHandMeshComponent* handMesh = GetHandMesh(hand);
+	if (handMesh && !OwningPawn->IsLocallyControlled())
+	{
+		handMesh->HideHand(hide, reason, fadeTime);
+	}
+}
+
+void UDrsXrManagerComponent::ReplicateSetHandTranslucent(Drs::TBadge<UDrsHandMeshComponent>, EDrsHand hand, bool translucent, FName reason)
+{
+	if (OwningPawn->IsLocallyControlled())
+	{
+		ServerSetHandTranslucent(hand, translucent, reason);
+	}
+	else
+	{
+		DRS_LOG(LogDrsXrGame, Warning, "UDrsXrManagerComponent: Invalid call to ReplicateSetHandTranslucent. Must be called from local pawn.");
+	}
+}
+
+void UDrsXrManagerComponent::ServerSetHandTranslucent_Implementation(EDrsHand hand, bool translucent, FName reason)
+{
+	MulticastSetHandTranslucent(hand, translucent, reason);
+}
+
+void UDrsXrManagerComponent::MulticastSetHandTranslucent_Implementation(EDrsHand hand, bool translucent, FName reason)
+{
+	UDrsHandMeshComponent* handMesh = GetHandMesh(hand);
+	if (handMesh && !OwningPawn->IsLocallyControlled())
+	{
+		handMesh->SetHandTranslucent(translucent, reason);
+	}
+}
+
+void UDrsXrManagerComponent::ReplicateSetHandColour(Drs::TBadge<UDrsHandMeshComponent>, EDrsHand hand, const FLinearColor& colour, FName reason, float duration)
+{
+	if (OwningPawn->IsLocallyControlled())
+	{
+		ServerSetHandColour(hand, colour, reason, duration);
+	}
+	else
+	{
+		DRS_LOG(LogDrsXrGame, Warning, "UDrsXrManagerComponent: Invalid call to ReplicateSetHandColour. Must be called from local pawn.");
+	}
+}
+
+void UDrsXrManagerComponent::ServerSetHandColour_Implementation(EDrsHand hand, FLinearColor colour, FName reason, float duration)
+{
+	MulticastSetHandColour(hand, colour, reason, duration);
+}
+
+void UDrsXrManagerComponent::MulticastSetHandColour_Implementation(EDrsHand hand, FLinearColor colour, FName reason, float duration)
+{
+	UDrsHandMeshComponent* handMesh = GetHandMesh(hand);
+	if (handMesh && !OwningPawn->IsLocallyControlled())
+	{
+		handMesh->SetHandColour(colour, reason, duration);
+	}
+}
+
+void UDrsXrManagerComponent::ReplicateUnsetHandColour(Drs::TBadge<UDrsHandMeshComponent>, EDrsHand hand, FName reason, float duration)
+{
+	if (OwningPawn->IsLocallyControlled())
+	{
+		ServerUnsetHandColour(hand, reason, duration);
+	}
+	else
+	{
+		DRS_LOG(LogDrsXrGame, Warning, "UDrsXrManagerComponent: Invalid call to ReplicateUnsetHandColour. Must be called from local pawn.");
+	}
+}
+
+void UDrsXrManagerComponent::ServerUnsetHandColour_Implementation(EDrsHand hand, FName reason, float duration)
+{
+	MulticastUnsetHandColour(hand, reason, duration);
+}
+
+void UDrsXrManagerComponent::MulticastUnsetHandColour_Implementation(EDrsHand hand, FName reason, float duration)
+{
+	UDrsHandMeshComponent* handMesh = GetHandMesh(hand);
+	if (handMesh && !OwningPawn->IsLocallyControlled())
+	{
+		handMesh->UnsetHandColour(reason, duration);
+	}
 }
