@@ -45,7 +45,7 @@ namespace
 	const TCHAR* VendorsProperty = TEXT("Vendors");
 	const TCHAR* RuntimesProperty = TEXT("Runtimes");
 	const TCHAR* RuntimePriorityProperty = TEXT("RuntimePriority");
-	const TCHAR* EditorSettingsSection = TEXT("/Script/DrsXrPlatformEditor.DrsXrPlatformEditorSettings");
+	const TCHAR* EditorSettingsSection = TEXT("/Script/DrsXrPlatformEditor.DrsXrArbiterEditorSettings");
 	const TCHAR* XrArbiterEditorOverrideProperty = TEXT("XrArbiterEditorOverride");
 	const TCHAR* ArbitratedLoadingPhaseKey = TEXT("ArbitratedLoadingPhase");
 	const TCHAR* ArbitratedXrPluginKey = TEXT("ArbitratedXrPlugin");
