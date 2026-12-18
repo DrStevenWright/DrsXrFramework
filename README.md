@@ -13,8 +13,7 @@ A cross-platform multiplayer XR framework for Unreal Engine 5.8, built as a coll
 
 ## Documentation
 
-For full documentation, including the mission statement, roadmap and architectural details, see the DRS XR Framework overview:
-- [Overview](Docs/Overview.md)
+For full documentation, see the [DrsXrFramework documentation](Docs/Documentation.md).
 
 ## Using the DRS XR Framework
 

@@ -6,18 +6,18 @@
 
 #include "Engine/DeveloperSettings.h"
 
-#include "DrsXrPlatformEditorSettings.generated.h"
+#include "DrsXrArbiterEditorSettings.generated.h"
 
-/** Editor preferences pertaining to DRS's platform-level XR support. */
-UCLASS(Config = EditorSettings, DisplayName = "XR Platform")
-class DRSXRPLATFORMEDITOR_API UDrsXrPlatformEditorSettings : public UDeveloperSettings
+/** Editor preferences for the DRS XR arbiter. */
+UCLASS(Config = EditorSettings, DisplayName = "XR Arbiter")
+class DRSXRPLATFORMEDITOR_API UDrsXrArbiterEditorSettings : public UDeveloperSettings
 {
 	GENERATED_BODY()
 
 public:
-	UDrsXrPlatformEditorSettings()
+	UDrsXrArbiterEditorSettings()
 	{
-		// Editor Preferences > DRS > XR Platform.
+		// Editor Preferences > DRS > XR Arbiter.
 		CategoryName = TEXT("DRS");
 	}
 
