@@ -19,4 +19,5 @@ Choices for frame rate on standalone headsets, which a project may change:
 - No Lumen (`r.DynamicGlobalIlluminationMethod=0`, `r.ReflectionMethod=0`), no virtual shadow maps (`r.Shadow.Virtual.Enable=0`) and no Nanite; static lighting allowed.
 - Auto exposure, ambient occlusion, motion blur, bloom and lens flare off by default.
 - No hardware occlusion queries (`r.AllowOcclusionQueries=False`); a software occlusion feature will replace them.
+- Hands start opaque on standalone headsets: `Drs.XrGame.HandTranslucencyMode=OpaqueByDefault` in the `Android` device profile (`DefaultDeviceProfiles.ini`), since translucent hands cost an extra custom depth pass. Elsewhere they start translucent (see `GameSupport/DrsXrGame/CLAUDE.md`).
 - Fewer shader permutations (`r.DiscardUnusedQuality=True`), and PSO precaching and fixed foveated rendering on Android.
