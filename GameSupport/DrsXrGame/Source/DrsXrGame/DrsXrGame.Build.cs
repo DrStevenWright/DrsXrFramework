@@ -19,5 +19,7 @@ public class DrsXrGame : ModuleRules
 			"Engine",
 			"HeadMountedDisplay",
 		]);
+
+		PrivateDependencyModuleNames.Add("DrsGameUtils");
 	}
 }

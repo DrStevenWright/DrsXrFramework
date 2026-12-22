@@ -8,6 +8,7 @@
 #include "DrawDebugHelpers.h"
 #include "DrsBase/DrsDebug.h"
 #include "DrsBase/DrsLog.h"
+#include "DrsGameUtils/DrsUserName.h"
 #include "DrsXrGame/DrsCullingMeshComponent.h"
 #include "DrsXrGame/DrsXrGame.h"
 #include "DrsXrGame/DrsXrGameDebug.h"
@@ -537,14 +538,14 @@ void UDrsHandMeshComponent::SetFixedPose(UAnimSequence* pose)
 {
 	if (pose && bIsHandTracking)
 	{
-		DRS_LOG(LogDrsXrGame, Verbose, "%s ignores fixed pose %s: a tracked hand follows the user's own hand.", *GetName(), *pose->GetName());
+		DRS_LOG(LogDrsXrGame, Verbose, "%s of user '%s' ignores fixed pose %s: a tracked hand follows the user's own hand.", *GetName(), *Drs::GetUserName(GetOwner<APawn>()), *pose->GetName());
 		return;
 	}
 
 	const USkeletalMesh* mesh = GetSkeletalMeshAsset();
 	if (pose && (!mesh || pose->GetSkeleton() != mesh->GetSkeleton()))
 	{
-		DRS_LOG(LogDrsXrGame, Warning, "%s ignores fixed pose %s: it is for another skeleton.", *GetName(), *pose->GetName());
+		DRS_LOG(LogDrsXrGame, Warning, "%s of user '%s' ignores fixed pose %s: it is for another skeleton.", *GetName(), *Drs::GetUserName(GetOwner<APawn>()), *pose->GetName());
 		return;
 	}
 
