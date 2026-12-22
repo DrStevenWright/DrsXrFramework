@@ -4,11 +4,37 @@
 
 #include "DrsXrGame/Hand/DrsHandJoint.h"
 #include "DrsXrGame/Hand/DrsHandJointLookup.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerState.h"
 #include "HeadMountedDisplayTypes.h"
 #include "ReferenceSkeleton.h"
 
 namespace Drs::XrGame
 {
+	bool IsLocalPlayerPawn(const APawn* pawn)
+	{
+		return pawn && pawn->IsLocallyControlled() && pawn->GetController<APlayerController>();
+	}
+
+	bool IsRemotePlayerPawn(const APawn* pawn)
+	{
+		if (!pawn || pawn->IsLocallyControlled())
+		{
+			return false;
+		}
+
+		// The server has all player controllers and so needn't wait for the player state.
+		if (const AController* controller = pawn->GetController())
+		{
+			return controller->IsPlayerController();
+		}
+
+		// Other clients must rely on the player state.
+		const APlayerState* playerState = pawn->GetPlayerState();
+		return playerState && !playerState->IsABot();
+	}
+
 	TArray<FTransform> MirrorHandLocalPose(const FReferenceSkeleton& source, const UDrsHandJointLookup& sourceJoints, TArrayView<const FTransform> sourcePose,
 		const FReferenceSkeleton& target, const UDrsHandJointLookup& targetJoints)
 	{

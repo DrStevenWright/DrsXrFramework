@@ -4,25 +4,32 @@
 
 #include "Animation/AnimBlueprintGeneratedClass.h"
 #include "Animation/AnimSequence.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "DrawDebugHelpers.h"
 #include "DrsBase/DrsDebug.h"
 #include "DrsBase/DrsLog.h"
 #include "DrsXrGame/DrsCullingMeshComponent.h"
 #include "DrsXrGame/DrsXrGame.h"
 #include "DrsXrGame/DrsXrGameDebug.h"
+#include "DrsXrGame/DrsXrGameUtils.h"
 #include "DrsXrGame/Hand/DrsHandAnimInstance.h"
 #include "DrsXrGame/Hand/DrsHandJointLookup.h"
+#include "DrsXrGame/Hand/DrsHandTranslucencyMode.h"
 #include "DrsXrGame/XrComponents/DrsXrManagerComponent.h"
 #include "DrsXrPlatform/DrsXrPlatformLibrary.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
+#include "GameFramework/Pawn.h"
 #include "HeadMountedDisplayTypes.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "MotionControllerComponent.h"
 #include "PhysicsEngine/BodyInstance.h"
+#include "PhysicsEngine/BodySetup.h"
 #include "PhysicsEngine/PhysicsAsset.h"
 #include "PhysicsEngine/SkeletalBodySetup.h"
 #include "PSOPrecache.h"
+#include "UObject/ConstructorHelpers.h"
 
 #if WITH_EDITOR
 #include "Misc/DataValidation.h"
@@ -40,6 +47,9 @@ namespace
 	constexpr float BodyScaleTolerance = 0.05f;
 	constexpr float BodyResizeDelay = 0.5f;
 	constexpr float MaxBodyResizeStep = 0.1f;
+
+	// The engine's basic cylinder and sphere are 100 cm across (and the cylinder 100 cm tall, along Z), centred.
+	constexpr float BasicShapeSize = 100.0f;
 }
 
 UDrsHandMeshComponent::UDrsHandMeshComponent()
@@ -64,6 +74,13 @@ UDrsHandMeshComponent::UDrsHandMeshComponent()
 	SetGenerateOverlapEvents(true); // Allow touch detection.
 	CanCharacterStepUpOn = ECB_No;
 	CastShadow = true;
+
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> cylinderMesh(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> sphereMesh(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+	static ConstructorHelpers::FObjectFinder<UMaterialInterface> collisionViewMaterial(TEXT("/DrsXrGame/Hands/M_DrsHandCollision.M_DrsHandCollision"));
+	CollisionViewCylinderMesh = cylinderMesh.Object;
+	CollisionViewSphereMesh = sphereMesh.Object;
+	CollisionViewMaterial = collisionViewMaterial.Object;
 }
 
 void UDrsHandMeshComponent::SetHand(EDrsHand hand)
@@ -94,6 +111,10 @@ void UDrsHandMeshComponent::OnRegister()
 		}
 	}
 
+	// The translucency with no votes follows the device's mode. It is a default rather than a vote, so nothing can
+	// withdraw it and it is never replicated: each machine's copy of the hand starts as its own device's mode says.
+	TranslucentVotes.SetDefaultResult(Drs::XrGame::GetHandTranslucencyMode() == EDrsHandTranslucencyMode::TranslucentByDefault);
+
 	Super::OnRegister();
 }
 
@@ -112,25 +133,44 @@ void UDrsHandMeshComponent::BeginPlay()
 		AddTickPrerequisiteComponent(parent);
 	}
 
-	if (bStartTranslucent)
+	if (TranslucentVotes.GetVoteResult())
 	{
 		LogIfTranslucencyUnavailable();
-		TranslucentState.CastVote(Drs::XrGame::HandTranslucentReason::StartTranslucent);
 	}
 
 	SetUpMaterials();
-	Drs::XrGame::TranslucencyFeaturesSupported.OnChanged().AddUObject(this, &UDrsHandMeshComponent::HandleTranslucencySupportedChanged);
+
+	// Only the local player's hands collide, so a remote hand doesn't push objects or set off triggers on this machine.
+	if (APawn* pawn = Cast<APawn>(GetOwner()))
+	{
+		pawn->ReceiveControllerChangedDelegate.AddUniqueDynamic(this, &UDrsHandMeshComponent::HandlePawnControllerChanged);
+	}
+
+	UpdateIsRemote();
 }
 
 void UDrsHandMeshComponent::EndPlay(const EEndPlayReason::Type endPlayReason)
 {
-	Drs::XrGame::TranslucencyFeaturesSupported.OnChanged().RemoveAll(this);
+	if (APawn* pawn = Cast<APawn>(GetOwner()))
+	{
+		pawn->ReceiveControllerChangedDelegate.RemoveDynamic(this, &UDrsHandMeshComponent::HandlePawnControllerChanged);
+	}
 
 	// The culling mesh belongs to the owner, so it would outlive a hand destroyed on its own.
 	if (CullingMesh)
 	{
 		CullingMesh->DestroyComponent();
 		CullingMesh = nullptr;
+	}
+
+	// So are the collision view's shapes.
+	for (TObjectPtr<UInstancedStaticMeshComponent>* part : { &CollisionViewCylinders, &CollisionViewSpheres })
+	{
+		if (*part)
+		{
+			(*part)->DestroyComponent();
+			*part = nullptr;
+		}
 	}
 
 	Super::EndPlay(endPlayReason);
@@ -144,7 +184,7 @@ void UDrsHandMeshComponent::SetUpMaterials()
 	}
 
 	// Both instances are made now and kept, so switching modes keeps the colour and fade, and costs only a material swap.
-	// The translucent one waits while the device doesn't support translucency features.
+	// The translucent one isn't made with the OpaqueOnly hand translucency mode.
 	if (UMaterialInterface* ownMaterial = GetMaterial(0))
 	{
 		OpaqueMaterialInstance = UMaterialInstanceDynamic::Create(ownMaterial, this);
@@ -156,7 +196,7 @@ void UDrsHandMeshComponent::SetUpMaterials()
 
 void UDrsHandMeshComponent::SetUpTranslucentMaterial()
 {
-	if (!TranslucentMaterial || TranslucentMaterialInstance || !Drs::XrGame::TranslucencyFeaturesSupported.Get() || IsNetMode(NM_DedicatedServer))
+	if (!TranslucentMaterial || TranslucentMaterialInstance || Drs::XrGame::GetHandTranslucencyMode() == EDrsHandTranslucencyMode::OpaqueOnly || IsNetMode(NM_DedicatedServer))
 	{
 		return;
 	}
@@ -164,8 +204,8 @@ void UDrsHandMeshComponent::SetUpTranslucentMaterial()
 	TranslucentMaterialInstance = UMaterialInstanceDynamic::Create(TranslucentMaterial, this);
 
 	// The culling mesh is made now too, hidden in game until the hand is translucent, so that switching doesn't create
-	// a component (and its PSOs) mid-play, unless translucency features are turned on during play. It keeps the mesh's own material: it is only drawn into custom depth, which
-	// the translucent material compares against to hide the hand's inside surfaces (see UpdateCullingMeshHidden).
+	// a component mid-play. It keeps the mesh's own material: it is only drawn into custom depth, which the translucent
+	// material compares against to hide the hand's inside surfaces (see UpdateCullingMeshHidden).
 	// Named after this hand, since both hands' culling meshes share an owner, and NewObject with a name already in use
 	// would reuse the other hand's component instead of creating one.
 	const FName name = MakeUniqueObjectName(GetOwner(), UDrsCullingMeshComponent::StaticClass(), *FString::Printf(TEXT("%s_CullingMesh"), *GetName()));
@@ -204,8 +244,9 @@ void UDrsHandMeshComponent::CollectPSOPrecacheData(const FPSOPrecacheParams& bas
 	}
 
 	const FMaterialInterfacePSOPrecacheParams slotParamsCopy = *slotParams;
-	// Without translucency features, the translucent material isn't precached: the device won't use it.
-	UMaterialInterface* translucentMaterial = Drs::XrGame::TranslucencyFeaturesSupported.Get() ? TranslucentMaterial.Get() : nullptr;
+	// With the OpaqueOnly hand translucency mode, the translucent material isn't precached: the device won't use it.
+	const bool canBeTranslucent = Drs::XrGame::GetHandTranslucencyMode() != EDrsHandTranslucencyMode::OpaqueOnly && TranslucentMaterial;
+	UMaterialInterface* translucentMaterial = canBeTranslucent ? TranslucentMaterial.Get() : nullptr;
 	for (UMaterialInterface* material : { translucentMaterial, OpaqueMaterialInstance ? OpaqueMaterialInstance->Parent.Get() : nullptr })
 	{
 		if (material && material != slotMaterial)
@@ -214,6 +255,22 @@ void UDrsHandMeshComponent::CollectPSOPrecacheData(const FPSOPrecacheParams& bas
 			params.MaterialInterface = material;
 			AddMaterialInterfacePSOPrecacheParamsToList(params, outParams);
 		}
+	}
+
+	// The culling mesh's custom depth pass too, so that it is requested with the hand rather than when the culling mesh
+	// is made at BeginPlay. The culling mesh draws this mesh, with the mesh's own material, only into custom depth (see
+	// UDrsCullingMeshComponent).
+	if (canBeTranslucent)
+	{
+		const USkeletalMesh* mesh = GetSkeletalMeshAsset();
+		UMaterialInterface* meshMaterial = mesh && mesh->GetMaterials().IsValidIndex(0) ? mesh->GetMaterials()[0].MaterialInterface.Get() : nullptr;
+		FMaterialInterfacePSOPrecacheParams params = slotParamsCopy;
+		params.MaterialInterface = meshMaterial ? meshMaterial : slotMaterial;
+		params.PSOPrecacheParams.bRenderInMainPass = false;
+		params.PSOPrecacheParams.bRenderInDepthPass = false;
+		params.PSOPrecacheParams.bCastShadow = false;
+		params.PSOPrecacheParams.bRenderCustomDepth = true;
+		AddMaterialInterfacePSOPrecacheParamsToList(params, outParams);
 	}
 }
 
@@ -519,7 +576,7 @@ void UDrsHandMeshComponent::HideHand(bool hide, FName reason, float fadeTime, bo
 	{
 		if (UDrsXrManagerComponent* xrManager = GetReplicationManager())
 		{
-			xrManager->ReplicateHideHand({}, Hand, hide, reason, fadeTime);
+			xrManager->ReplicateHandHiddenState({}, Hand, hide, reason, fadeTime);
 		}
 	}
 
@@ -633,19 +690,66 @@ void UDrsHandMeshComponent::SetHandTranslucent(bool translucent, FName reason, b
 	{
 		if (UDrsXrManagerComponent* xrManager = GetReplicationManager())
 		{
-			xrManager->ReplicateSetHandTranslucent({}, Hand, translucent, reason);
+			xrManager->ReplicateHandTranslucency({}, Hand, translucent, reason);
 		}
 	}
 
-	if (translucent)
+	const bool wasTranslucent = TranslucentVotes.GetVoteResult();
+	const bool isTranslucent = TranslucentVotes.CastVote(reason, translucent);
+	if (isTranslucent)
 	{
 		LogIfTranslucencyUnavailable();
 	}
 
-	if (TranslucentState.SetVoteCast(reason, translucent))
+	if (isTranslucent != wasTranslucent)
 	{
 		SwitchMaterial();
 	}
+}
+
+void UDrsHandMeshComponent::UnsetHandTranslucent(FName reason, bool replicate)
+{
+	if (replicate)
+	{
+		if (UDrsXrManagerComponent* xrManager = GetReplicationManager())
+		{
+			xrManager->ReplicateHandTranslucency({}, Hand, {}, reason);
+		}
+	}
+
+	if (!TranslucentVotes.WasVoteCast(reason))
+	{
+		return;
+	}
+
+	const bool wasTranslucent = TranslucentVotes.GetVoteResult();
+	const bool isTranslucent = TranslucentVotes.WithdrawVote(reason);
+	if (isTranslucent)
+	{
+		LogIfTranslucencyUnavailable();
+	}
+
+	if (isTranslucent != wasTranslucent)
+	{
+		SwitchMaterial();
+	}
+}
+
+FString UDrsHandMeshComponent::GetHandTranslucentString() const
+{
+	TArray<FName> reasons;
+	TranslucentVotes.GetVoteIds(reasons);
+	if (reasons.IsEmpty())
+	{
+		return TEXT("...");
+	}
+
+	// The vote system gives the reasons, not each one's vote, so mark the reason that decides.
+	const FName winner = GetReasonForCurrentHandTranslucency();
+	return FString::JoinBy(reasons, TEXT(", "), [&winner](const FName& reason)
+	{
+		return reason == winner ? FString::Printf(TEXT("%s (deciding)"), *reason.ToString()) : reason.ToString();
+	});
 }
 
 void UDrsHandMeshComponent::LogIfTranslucencyUnavailable() const
@@ -654,29 +758,16 @@ void UDrsHandMeshComponent::LogIfTranslucencyUnavailable() const
 	{
 		DRS_LOG_ONCE(LogDrsXrGame, Warning, "UDrsHandMeshComponent: owner class %s has no TranslucentMaterial, therefore the hand stays opaque.", *GetNameSafe(GetOwner() ? GetOwner()->GetClass() : nullptr));
 	}
-	else if (!Drs::XrGame::TranslucencyFeaturesSupported.Get())
+	else if (Drs::XrGame::GetHandTranslucencyMode() == EDrsHandTranslucencyMode::OpaqueOnly)
 	{
 		// Expected on devices that can't afford translucency, so not a warning. It tells a project that sees opaque hands why.
-		DRS_LOG_ONCE(LogDrsXrGame, Display, "UDrsHandMeshComponent: a hand was asked to be translucent, but %s is off on this device, therefore the hand stays opaque. Turn it on in the device profiles of devices that can afford it.", *Drs::XrGame::TranslucencyFeaturesSupported.GetName());
+		DRS_LOG_ONCE(LogDrsXrGame, Display, "UDrsHandMeshComponent: a hand was asked to be translucent, but %s is OpaqueOnly on this device, therefore the hand stays opaque. Set it in the device profiles of devices that can afford it.", *Drs::XrGame::HandTranslucencyMode.GetName());
 	}
 }
 
 bool UDrsHandMeshComponent::IsHandTranslucent() const
 {
-	return TranslucentState.IsVoted() && TranslucentMaterial && Drs::XrGame::TranslucencyFeaturesSupported.Get();
-}
-
-void UDrsHandMeshComponent::HandleTranslucencySupportedChanged(const bool& supported)
-{
-	if (supported)
-	{
-		SetUpTranslucentMaterial();
-	}
-
-	if (TranslucentState.IsVoted())
-	{
-		SwitchMaterial();
-	}
+	return TranslucentVotes.GetVoteResult() && TranslucentMaterial && Drs::XrGame::GetHandTranslucencyMode() != EDrsHandTranslucencyMode::OpaqueOnly;
 }
 
 void UDrsHandMeshComponent::SwitchMaterial()
@@ -835,7 +926,7 @@ void UDrsHandMeshComponent::WarnAboutScaledBodies() const
 
 bool UDrsHandMeshComponent::IsHandCollisionEnabled() const
 {
-	return ShownCollision.Get(BodyInstance.GetCollisionEnabled(false)) != ECollisionEnabled::NoCollision;
+	return !bIsRemote && ShownCollision.Get(BodyInstance.GetCollisionEnabled(false)) != ECollisionEnabled::NoCollision;
 }
 
 void UDrsHandMeshComponent::UpdateCollision()
@@ -846,7 +937,25 @@ void UDrsHandMeshComponent::UpdateCollision()
 		ShownCollision = BodyInstance.GetCollisionEnabled(false);
 	}
 
-	Super::SetCollisionEnabled(HiddenState.IsVoted() ? ECollisionEnabled::NoCollision : ShownCollision.GetValue());
+	Super::SetCollisionEnabled(HiddenState.IsVoted() || bIsRemote ? ECollisionEnabled::NoCollision : ShownCollision.GetValue());
+}
+
+void UDrsHandMeshComponent::UpdateIsRemote()
+{
+	// A hand without a pawn, such as in an editor preview or a test, is never remote. A pawn not yet possessed counts as
+	// remote until its controller arrives, as on a client whose controller hasn't replicated yet.
+	const APawn* pawn = Cast<APawn>(GetOwner());
+	const bool isRemote = pawn && !Drs::XrGame::IsLocalPlayerPawn(pawn);
+	if (isRemote != bIsRemote)
+	{
+		bIsRemote = isRemote;
+		UpdateCollision();
+	}
+}
+
+void UDrsHandMeshComponent::HandlePawnControllerChanged(APawn* pawn, AController* oldController, AController* newController)
+{
+	UpdateIsRemote();
 }
 
 void UDrsHandMeshComponent::UpdateHiding()
@@ -855,6 +964,147 @@ void UDrsHandMeshComponent::UpdateHiding()
 
 	const UMotionControllerComponent* controller = Cast<UMotionControllerComponent>(GetAttachParent());
 	HideHand(bHideWhenUntracked && !(controller && controller->IsTracked()), HandHideReason::Untracked);
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+// Collision view
+
+void UDrsHandMeshComponent::SetShowCollision(bool show)
+{
+	if (show == bShowCollision || IsNetMode(NM_DedicatedServer))
+	{
+		return;
+	}
+
+	bShowCollision = show;
+	if (show)
+	{
+		SetUpCollisionView();
+		UpdateCollisionView();
+	}
+
+	for (UInstancedStaticMeshComponent* part : { CollisionViewCylinders.Get(), CollisionViewSpheres.Get() })
+	{
+		if (part)
+		{
+			part->SetHiddenInGame(!show);
+		}
+	}
+}
+
+void UDrsHandMeshComponent::SetUpCollisionView()
+{
+	if (!CollisionViewCylinders)
+	{
+		CollisionViewCylinders = CreateCollisionViewPart(TEXT("Cylinders"), CollisionViewCylinderMesh);
+	}
+
+	if (!CollisionViewSpheres)
+	{
+		CollisionViewSpheres = CreateCollisionViewPart(TEXT("Spheres"), CollisionViewSphereMesh);
+	}
+}
+
+UInstancedStaticMeshComponent* UDrsHandMeshComponent::CreateCollisionViewPart(const TCHAR* suffix, UStaticMesh* mesh)
+{
+	// Like the culling mesh, it belongs to the owner and is named after this hand. It is only drawn: it has no collision
+	// of its own, so it doesn't block objects or traces, and it isn't tagged to hide with the hand, which hides only the
+	// mesh. Its instances are placed in world space each frame.
+	const FName name = MakeUniqueObjectName(GetOwner(), UInstancedStaticMeshComponent::StaticClass(), *FString::Printf(TEXT("%s_Collision%s"), *GetName(), suffix));
+	UInstancedStaticMeshComponent* part = NewObject<UInstancedStaticMeshComponent>(GetOwner(), name);
+	part->SetupAttachment(this);
+	part->SetMobility(EComponentMobility::Movable);
+	part->SetStaticMesh(mesh);
+	part->SetMaterial(0, CollisionViewMaterial);
+	part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	part->SetCanEverAffectNavigation(false);
+	part->SetCastShadow(false);
+	part->RegisterComponent();
+	return part;
+}
+
+void UDrsHandMeshComponent::FinalizeBoneTransform()
+{
+	Super::FinalizeBoneTransform();
+
+	// The bones are final for this frame here, so the shapes don't trail the fingers by a frame.
+	if (bShowCollision)
+	{
+		UpdateCollisionView();
+	}
+}
+
+void UDrsHandMeshComponent::UpdateCollisionView()
+{
+	if (!CollisionViewCylinders || !CollisionViewSpheres)
+	{
+		return;
+	}
+
+	TArray<FTransform> cylinders;
+	TArray<FTransform> spheres;
+
+	// The bodies' current size: the scale UpdateBodyScale last gave them.
+	const FVector bodyScale = GetComponentScale() * AppliedBodyScale.Get(1.0f);
+
+	for (const FBodyInstance* body : Bodies)
+	{
+		const UBodySetup* setup = body ? body->GetBodySetup() : nullptr;
+		if (!setup || body->GetCollisionEnabled() == ECollisionEnabled::NoCollision)
+		{
+			continue;
+		}
+
+		// The posed bone, where the body's kinematic target is, without its scale: the physics asset skips scale from
+		// animation, so a tracked hand's stretched bones don't stretch the bodies.
+		FTransform boneTransform = GetBoneTransform(body->InstanceBoneIndex);
+		boneTransform.SetScale3D(FVector::OneVector);
+
+		for (const FKSphylElem& capsule : setup->AggGeom.SphylElems)
+		{
+			if (capsule.GetCollisionEnabled() == ECollisionEnabled::NoCollision)
+			{
+				continue;
+			}
+
+			const FKSphylElem scaled = capsule.GetFinalScaled(bodyScale, FTransform::Identity);
+			const FTransform capsuleTransform = scaled.GetTransform() * boneTransform;
+			const float diameter = scaled.Radius * 2.0f / BasicShapeSize;
+			const FVector halfLength = capsuleTransform.GetUnitAxis(EAxis::Z) * (scaled.Length * 0.5f);
+
+			cylinders.Emplace(capsuleTransform.GetRotation(), capsuleTransform.GetLocation(), FVector(diameter, diameter, scaled.Length / BasicShapeSize));
+			spheres.Emplace(capsuleTransform.GetRotation(), capsuleTransform.GetLocation() + halfLength, FVector(diameter));
+			spheres.Emplace(capsuleTransform.GetRotation(), capsuleTransform.GetLocation() - halfLength, FVector(diameter));
+		}
+
+		for (const FKSphereElem& sphere : setup->AggGeom.SphereElems)
+		{
+			if (sphere.GetCollisionEnabled() == ECollisionEnabled::NoCollision)
+			{
+				continue;
+			}
+
+			const FKSphereElem scaled = sphere.GetFinalScaled(bodyScale, FTransform::Identity);
+			spheres.Emplace(FQuat::Identity, boneTransform.TransformPosition(scaled.Center), FVector(scaled.Radius * 2.0f / BasicShapeSize));
+		}
+	}
+
+	// Same count: move the instances; otherwise (bodies made, removed or switched off) replace them.
+	auto apply = [](UInstancedStaticMeshComponent* part, const TArray<FTransform>& transforms)
+	{
+		if (part->GetInstanceCount() == transforms.Num())
+		{
+			part->BatchUpdateInstancesTransforms(0, transforms, true, true, true);
+		}
+		else
+		{
+			part->ClearInstances();
+			part->AddInstances(transforms, false, true, false);
+		}
+	};
+
+	apply(CollisionViewCylinders, cylinders);
+	apply(CollisionViewSpheres, spheres);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -947,7 +1197,7 @@ void UDrsHandMeshComponent::SetHandColour(const FLinearColor& colour, FName reas
 	{
 		if (UDrsXrManagerComponent* xrManager = GetReplicationManager())
 		{
-			xrManager->ReplicateSetHandColour({}, Hand, colour, reason, duration);
+			xrManager->ReplicateHandColour({}, Hand, colour, reason, duration);
 		}
 	}
 
@@ -966,7 +1216,7 @@ void UDrsHandMeshComponent::UnsetHandColour(FName reason, float duration, bool r
 	{
 		if (UDrsXrManagerComponent* xrManager = GetReplicationManager())
 		{
-			xrManager->ReplicateUnsetHandColour({}, Hand, reason, duration);
+			xrManager->ReplicateHandColour({}, Hand, {}, reason, duration);
 		}
 	}
 

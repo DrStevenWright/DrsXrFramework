@@ -16,8 +16,8 @@ class UDrsAimPoseComponent;
 class UDrsHandMeshComponent;
 class UDrsInputMappingContext;
 class UDrsEnhancedInputComponent;
+class UDrsLaserPointerComponent;
 class UDrsMotionControllerInputComponent;
-class UDrsPlaceholderLaserComponent;
 class UDrsBodyComponent;
 class UDrsXrManagerComponent;
 class UDrsXrMotionControllerComponent;
@@ -95,10 +95,10 @@ protected:
 	TObjectPtr<UDrsAimPoseComponent> RightPointerAim;
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "DRS|Pawn")
-	TObjectPtr<UDrsPlaceholderLaserComponent> LeftPointerLaser;
+	TObjectPtr<UDrsLaserPointerComponent> LeftPointerLaser;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "DRS|Pawn")
-	TObjectPtr<UDrsPlaceholderLaserComponent> RightPointerLaser;
+	TObjectPtr<UDrsLaserPointerComponent> RightPointerLaser;
 
 	//------------------------------------------------------------------------------------------------------------------
 	// Locomotion components
@@ -152,7 +152,7 @@ private:
 	UFUNCTION()
 	void HandleControllerModeChanged(EDrsHand hand, EDrsXrControllerMode mode);
 	
-	UDrsPlaceholderLaserComponent* GetPointerLaser(EDrsHand hand) const;
+	UDrsLaserPointerComponent* GetPointerLaser(EDrsHand hand) const;
 	
 	bool bMotionControllerContextAdded = false;
 	bool bGeneralControlsContextAdded = false;

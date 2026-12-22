@@ -16,13 +16,17 @@
 
 #include "DrsHandMeshComponent.generated.h"
 
+class AController;
+class APawn;
 class UAnimSequence;
 class UDrsCullingMeshComponent;
 class UDrsHandJointLookup;
 class UDrsXrManagerComponent;
+class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
 class UMaterialInterface;
 class USkeletalMesh;
+class UStaticMesh;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FDrsHandColourChanged, class UDrsHandMeshComponent*, handMesh, FName, reason, bool, isFinished);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDrsHandHiddenChanged, class UDrsHandMeshComponent*, handMesh, bool, isHidden);
@@ -37,11 +41,6 @@ namespace Drs::XrGame::HandHideReason
 {
 	const FName Untracked(TEXT("DRS: Untracked")); // The hand's motion controller isn't tracked.
 	const FName Idle(TEXT("DRS: Idle"));           // The user is idle (e.g. headset removed or system menu open).
-}
-
-namespace Drs::XrGame::HandTranslucentReason
-{
-	const FName StartTranslucent(TEXT("DRS: Start translucent")); // The hand's bStartTranslucent starts it translucent.
 }
 
 
@@ -177,6 +176,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
 	bool IsHandHiddenForReason(FName reason) const { return HiddenState.WasVoteCast(reason); }
 
+	/** How long the hand takes to fade out or in when it is hidden or shown, unless the code says otherwise. */
+	float GetDefaultFadeTime() const { return DefaultFadeTime; }
+
 	/** The reasons the hand is hidden, for debug output. */
 	UFUNCTION(BlueprintCallable, Category = "DRS|Hand|Debug")
 	FString GetHandHiddenString() const { return HiddenState.GetVotesString(); }
@@ -190,26 +192,40 @@ public:
 	//------------------------------------------------------------------------------------------------------------------
 
 	/**
-	 * Asks for the hand to be translucent, for a reason. The hand shows TranslucentMaterial while any reason asks, and its
-	 * own material otherwise. Each has its own default colour. To switch, the hand fades out, swaps material and fades
-	 * back in: a fade-out under way finishes first, a fade-in turns round, and otherwise it fades over DefaultFadeTime.
-	 * A hidden hand just swaps. Safe to call at any time, including before play begins and while the hand is hidden or
-	 * fading.
+	 * Asks for the hand to be translucent or opaque, for a reason. When several reasons ask, the newest reason wins, and
+	 * when it is withdrawn the next newest takes over; with none, the hand follows the device's hand translucency mode
+	 * (Drs.XrGame.HandTranslucencyMode): translucent with TranslucentByDefault, otherwise opaque. A translucent hand
+	 * shows TranslucentMaterial instead of its own material, and each has its own default colour. To switch, the hand
+	 * fades out, swaps material and fades back in: a fade-out under way finishes first, a fade-in turns round, and
+	 * otherwise it fades over DefaultFadeTime. A hidden hand just swaps. Safe to call at any time, including before play
+	 * begins and while the hand is hidden or fading.
 	 * @param replicate: Optionally replicates the translucency change to other clients.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "DRS|Hand", meta = (AdvancedDisplay = "replicate"))
 	void SetHandTranslucent(bool translucent, FName reason, bool replicate = false);
 
 	/**
-	 * Whether the hand is translucent: a reason asks for it, the hand has a TranslucentMaterial, and the device supports
-	 * translucency features (Drs.XrGame.TranslucencyFeaturesSupported). It may still be fading out of its other material.
+	 * Withdraws a reason's translucency vote. With replicate, the call is also made on the other machines' copies of this
+	 * hand (see the XR manager).
+	 */
+	UFUNCTION(BlueprintCallable, Category = "DRS|Hand", meta = (AdvancedDisplay = "replicate"))
+	void UnsetHandTranslucent(FName reason, bool replicate = false);
+
+	/**
+	 * Whether the hand is translucent: the newest reason asks for it (or, with none, the hand translucency mode is
+	 * TranslucentByDefault), the hand has a TranslucentMaterial, and the mode isn't OpaqueOnly. It may still be fading
+	 * out of its other material.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
 	bool IsHandTranslucent() const;
 
-	/** The reasons the hand is asked to be translucent, for debug output. */
+	/** The reason whose vote decides the hand's translucency, or None when the hand translucency mode does. */
+	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
+	FName GetReasonForCurrentHandTranslucency() const { return TranslucentVotes.GetMostRecentVoteId(NAME_None); }
+
+	/** The reasons asking for translucency or opacity, oldest first, for debug output. */
 	UFUNCTION(BlueprintCallable, Category = "DRS|Hand|Debug")
-	FString GetHandTranslucentString() const { return TranslucentState.GetVotesString(); }
+	FString GetHandTranslucentString() const;
 
 	//------------------------------------------------------------------------------------------------------------------
 	// Collision
@@ -217,13 +233,26 @@ public:
 
 	/**
 	 * Sets the collision the hand has while it is shown. A hidden hand has none, and gets this back when it is shown
-	 * again. The hand's bodies come from its mesh's physics asset and follow the posed bones.
+	 * again. Neither has a hand of a pawn that the local player doesn't control. The hand's bodies come from its mesh's
+	 * physics asset and follow the posed bones.
 	 */
 	virtual void SetCollisionEnabled(ECollisionEnabled::Type newType) override;
 
-	/** Whether the hand collides while it is shown. */
+	/** Whether the hand collides while it is shown: not on a pawn that the local player doesn't control. */
 	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
 	bool IsHandCollisionEnabled() const;
+
+	/**
+	 * Shows or hides the collision view: the hand's collision shapes, drawn with CollisionViewMaterial as they are now,
+	 * at their current size and following the posed bones. It draws only shapes that collide, so a hidden hand shows
+	 * none. It is independent of the mesh's own visibility, and works in shipping builds (it doesn't use debug drawing).
+	 * It isn't replicated.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
+	void SetShowCollision(bool show);
+
+	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
+	bool IsShowingCollision() const { return bShowCollision; }
 
 	//------------------------------------------------------------------------------------------------------------------
 	// Transform control
@@ -298,6 +327,7 @@ public:
 	virtual void TickComponent(float deltaTime, ELevelTick tickType, FActorComponentTickFunction* thisTickFunction) override;
 	virtual void CollectPSOPrecacheData(const FPSOPrecacheParams& basePrecachePSOParams, FMaterialInterfacePSOPrecacheParamsList& outParams) override;
 	virtual void SetSkeletalMesh(USkeletalMesh* newMesh, bool reinitPose = true) override;
+	virtual void FinalizeBoneTransform() override;
 
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DRS|Hand")
@@ -322,13 +352,6 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DRS|Hand", meta = (ClampMin = "0.0", Units = "s"))
 	float DefaultFadeTime = 0.2f;
 
-	/**
-	 * Starts the hand translucent, as a vote (Drs::XrGame::HandTranslucentReason::StartTranslucent) that code can
-	 * withdraw. The hand stays opaque on devices without translucency features (see IsHandTranslucent).
-	 */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DRS|Hand")
-	bool bStartTranslucent = false;
-
 	virtual void OnUpdateTransform(EUpdateTransformFlags updateTransformFlags, ETeleportType teleport = ETeleportType::None) override;
 	virtual void OnCreatePhysicsState() override;
 
@@ -351,6 +374,10 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DRS|Hand")
 	TObjectPtr<UMaterialInterface> TranslucentMaterial;
 
+	/** The material of the collision view's shapes (see SetShowCollision). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DRS|Hand")
+	TObjectPtr<UMaterialInterface> CollisionViewMaterial;
+
 	/** The hand's transform relative to its motion controller while a physical controller drives it. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DRS|Hand")
 	FTransform ControllerRelativeTransform = FTransform::Identity;
@@ -372,7 +399,6 @@ private:
 	void SetUpTranslucentMaterial();
 	void LogIfTranslucencyUnavailable() const;
 	void SwitchMaterial();
-	void HandleTranslucencySupportedChanged(const bool& supported);
 	void UpdateMaterial();
 	bool IsMaterialSwapPending() const;
 	UMaterialInstanceDynamic* GetActiveMaterialInstance() const;
@@ -384,7 +410,15 @@ private:
 	void SetMeshHidden(bool hidden);
 	void UpdateCullingMeshHidden();
 	void UpdateCollision();
+	void UpdateIsRemote();
+
+	UFUNCTION()
+	void HandlePawnControllerChanged(APawn* pawn, AController* oldController, AController* newController);
+
 	void UpdateBodyScale(float deltaTime);
+	void SetUpCollisionView();
+	UInstancedStaticMeshComponent* CreateCollisionViewPart(const TCHAR* suffix, UStaticMesh* mesh);
+	void UpdateCollisionView();
 	void UpdateTrackedPose(float deltaTime);
 	void UpdateRestShape();
 	void WarnAboutScaledBodies() const;
@@ -399,7 +433,7 @@ private:
 	TWeakObjectPtr<UDrsXrManagerComponent> ReplicationManager;
 
 	// Translucency: the culling mesh, and an instance of each material, made at BeginPlay and swapped into slot 0. The
-	// translucent ones wait until the device supports translucency features.
+	// translucent ones aren't made with the OpaqueOnly hand translucency mode.
 	UPROPERTY(Transient)
 	TObjectPtr<UDrsCullingMeshComponent> CullingMesh;
 
@@ -409,7 +443,8 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> TranslucentMaterialInstance;
 
-	Drs::TVotableState<FName> TranslucentState;
+	// The default result follows the hand translucency mode (see OnRegister).
+	Drs::TVoteSystemMostRecent<FName, bool> TranslucentVotes{ false };
 
 	// Whether slot 0 holds the translucent instance. It lags IsHandTranslucent while the hand fades out to swap.
 	bool bShowsTranslucentMaterial = false;
@@ -422,6 +457,9 @@ private:
 
 	// The collision the hand has while shown: what was set in the Details panel, or by SetCollisionEnabled.
 	TOptional<ECollisionEnabled::Type> ShownCollision;
+
+	// Whether the hand belongs to a pawn that the local player doesn't control, so it has no collision. Set in play.
+	bool bIsRemote = false;
 
 	// Where the hand was at its last transform update, to spot jumps. Unset until the first update.
 	TOptional<FVector> LastUpdateLocation;
@@ -439,6 +477,22 @@ private:
 	// The scale the physics bodies were last resized to (see UpdateBodyScale), and how long the hand's size has differed.
 	TOptional<float> AppliedBodyScale;
 	float BodyScaleChangeTime = 0.0f;
+
+	// The collision view: whether it is shown, and its shapes, made the first time it is shown. A capsule is a cylinder
+	// and two spheres.
+	bool bShowCollision = false;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMesh> CollisionViewCylinderMesh;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMesh> CollisionViewSphereMesh;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UInstancedStaticMeshComponent> CollisionViewCylinders;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UInstancedStaticMeshComponent> CollisionViewSpheres;
 
 	Drs::TVotableState<FName> HiddenState;
 

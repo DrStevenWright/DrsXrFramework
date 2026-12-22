@@ -218,30 +218,14 @@ bool FDrsXrGameLookupMirroredHandTest::RunTest(const FString& parameters)
 	const FQuat rotatorMirror = Drs::XrGame::MirrorHandRelativeRotation(skewed.Rotator()).Quaternion();
 	TestTrue(TEXT("The quaternion and rotator mirrors agree"), quatMirror.Equals(rotatorMirror, 1e-4) || quatMirror.Equals(-rotatorMirror, 1e-4));
 
-	return true;
-}
-
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDrsXrGamePalmSocketOffsetTest, "Drs.XrGame.Lookup.PalmSocketOffset", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
-
-bool FDrsXrGamePalmSocketOffsetTest::RunTest(const FString& parameters)
-{
-	using Drs::XrGame::GetPalmSocketControllerTransform;
+	// Hand placement mirrors only a config's offset, relying on the other hand's mirrored socket to mirror the result.
+	// That needs mirroring to commute with composition and inversion. Unit scale, since FTransform can't compose
+	// non-uniform scale under rotation exactly.
 	using Drs::XrGame::MirrorHandRelativeTransform;
-
-	// With no offset, the palm socket lands on the controller: a socket below the palm bone, with the palm pose's axes.
-	const FTransform socket(FRotator(0.0, 0.0, 90.0), FVector(4.75, 0.0, -1.67));
-	const FTransform onPalm = GetPalmSocketControllerTransform(socket, FTransform::Identity);
-	TestTrue(TEXT("The socket lands on the controller"), (socket * onPalm).Equals(FTransform::Identity, 1e-4));
-	TestTrue(TEXT("The mesh sits behind and above the palm pose"), onPalm.GetLocation().Equals(FVector(-4.75, -1.67, 0.0), 1e-4));
-
-	// With an offset, the socket lands on the offset.
-	const FTransform offset(FRotator(5.0, -10.0, 15.0), FVector(1.0, -0.5, 0.25));
-	const FTransform moved = GetPalmSocketControllerTransform(socket, offset);
-	TestTrue(TEXT("The socket lands on the offset"), (socket * moved).Equals(offset, 1e-4));
-
-	// The other hand's socket and offset are mirror images, and so is its result.
-	const FTransform mirroredResult = GetPalmSocketControllerTransform(MirrorHandRelativeTransform(socket), MirrorHandRelativeTransform(offset));
-	TestTrue(TEXT("Mirrored inputs give the mirrored result"), mirroredResult.Equals(MirrorHandRelativeTransform(moved), 1e-4));
+	const FTransform a(FRotator(0.0, 0.0, 90.0), FVector(4.75, 0.0, -1.67));
+	const FTransform b(FRotator(5.0, -10.0, 15.0), FVector(1.0, -0.5, 0.25));
+	TestTrue(TEXT("Mirroring commutes with composition"), MirrorHandRelativeTransform(a * b).Equals(MirrorHandRelativeTransform(a) * MirrorHandRelativeTransform(b), 1e-4));
+	TestTrue(TEXT("Mirroring commutes with inversion"), MirrorHandRelativeTransform(a.Inverse()).Equals(MirrorHandRelativeTransform(a).Inverse(), 1e-4));
 
 	return true;
 }
