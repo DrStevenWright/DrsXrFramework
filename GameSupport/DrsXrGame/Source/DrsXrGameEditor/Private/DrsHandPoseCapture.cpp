@@ -2,6 +2,7 @@
 
 #include "DrsHandPoseCapture.h"
 
+#include "Animation/AnimSequence.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/TextRenderComponent.h"
 #include "DrawDebugHelpers.h"
@@ -106,7 +107,7 @@ namespace
 	FString GetCaptureFolder()
 	{
 		const FString folder = GetDefault<UDrsXrGameEditorSettings>()->CaptureFolder.Path;
-		return folder.IsEmpty() ? FString(TEXT("/Game/Captures")) : folder;
+		return folder.IsEmpty() ? FString(UDrsXrGameEditorSettings::DefaultCaptureFolder) : folder;
 	}
 
 	// The locally controlled pawn's hand mesh for a hand, in the play world.
