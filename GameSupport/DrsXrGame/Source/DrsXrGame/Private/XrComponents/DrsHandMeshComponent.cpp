@@ -1015,14 +1015,14 @@ UInstancedStaticMeshComponent* UDrsHandMeshComponent::CreateCollisionViewPart(co
 	part->SetMobility(EComponentMobility::Movable);
 	part->SetStaticMesh(mesh);
 
-	UMaterialInterface* material = UDrsXrGameSettings::Get().DebugRenderMaterial.LoadSynchronous();
+	UMaterialInterface* material = UDrsXrGameSettings::Get().HandCollisionRenderMaterial.LoadSynchronous();
 	if (material)
 	{
 		part->SetMaterial(0, material);
 	}
 	else
 	{
-		DRS_LOG(LogDrsXrGame, Warning, "UDrsHandMeshComponent: The debug render material in the XR Game settings is not set or can't be loaded, so the collision view uses the default material.");
+		DRS_LOG(LogDrsXrGame, Warning, "UDrsHandMeshComponent: The hand collision render material in the XR Game settings is not set or can't be loaded, so the collision view uses the default material.");
 	}
 
 	part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
