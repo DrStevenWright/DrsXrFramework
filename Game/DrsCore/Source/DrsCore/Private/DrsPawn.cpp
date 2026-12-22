@@ -14,7 +14,7 @@
 #include "DrsXrGame/XrComponents/DrsAimPoseComponent.h"
 #include "DrsXrGame/XrComponents/DrsBodyComponent.h"
 #include "DrsXrGame/XrComponents/DrsHandMeshComponent.h"
-#include "DrsXrGame/XrComponents/DrsPlaceholderLaserComponent.h"
+#include "DrsXrGame/XrComponents/DrsLaserPointerComponent.h"
 #include "DrsXrGame/XrComponents/DrsXrManagerComponent.h"
 #include "DrsXrGame/XrComponents/DrsXrMotionControllerComponent.h"
 #include "DrsXrPlatform/DrsXrPlatformLibrary.h"
@@ -120,11 +120,11 @@ ADrsPawn::ADrsPawn()
 	RightPointerAim->SetupAttachment(RightHand);
 	RightPointerAim->SetHand(EDrsHand::Right);
 
-	LeftPointerLaser = CreateDefaultSubobject<UDrsPlaceholderLaserComponent>(TEXT("LeftPointerLaser"));
+	LeftPointerLaser = CreateDefaultSubobject<UDrsLaserPointerComponent>(TEXT("LeftPointerLaser"));
 	LeftPointerLaser->SetupAttachment(LeftPointerAim);
 	LeftPointerLaser->SetHand(EDrsHand::Left);
 
-	RightPointerLaser = CreateDefaultSubobject<UDrsPlaceholderLaserComponent>(TEXT("RightPointerLaser"));
+	RightPointerLaser = CreateDefaultSubobject<UDrsLaserPointerComponent>(TEXT("RightPointerLaser"));
 	RightPointerLaser->SetupAttachment(RightPointerAim);
 	RightPointerLaser->SetHand(EDrsHand::Right);
 
@@ -356,12 +356,12 @@ void ADrsPawn::HandleControllerModeChanged(EDrsHand hand, EDrsXrControllerMode m
 {
 	// A tracked hand can't press the toggle again, and a trigger release may never arrive, so the new mode starts with
 	// the laser off.
-	UDrsPlaceholderLaserComponent* laser = GetPointerLaser(hand);
+	UDrsLaserPointerComponent* laser = GetPointerLaser(hand);
 	laser->SetLaserShown(false, LaserHoldReason);
 	laser->SetLaserShown(false, LaserToggleReason);
 }
 
-UDrsPlaceholderLaserComponent* ADrsPawn::GetPointerLaser(EDrsHand hand) const
+UDrsLaserPointerComponent* ADrsPawn::GetPointerLaser(EDrsHand hand) const
 {
 	return (hand == EDrsHand::Left) ? LeftPointerLaser : RightPointerLaser;
 }

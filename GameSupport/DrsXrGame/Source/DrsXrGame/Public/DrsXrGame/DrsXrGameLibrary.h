@@ -4,12 +4,13 @@
 
 #include "CoreMinimal.h"
 
+#include "DrsXrGame/Hand/DrsHandTranslucencyMode.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
 
 #include "DrsXrGameLibrary.generated.h"
 
 /**
- * Game-level VR-related Blueprint helpers.
+ * Game-level XR-related Blueprint helpers.
  */
 UCLASS()
 class DRSXRGAME_API UDrsXrGameLibrary : public UBlueprintFunctionLibrary
@@ -23,4 +24,11 @@ public:
 	 */
 	UFUNCTION(BlueprintPure, Category = "DRS|XR Game", meta = (WorldContext = "worldContext"))
 	static bool IsLocalPawnReady(const UObject* worldContext);
+
+	/**
+	 * Returns the hand translucency mode, as set per device profile (Drs.XrGame.HandTranslucencyMode).
+	 * This specifies whether hands can be translucent, and whether they start translucent by default.
+	 */
+	UFUNCTION(BlueprintPure, Category = "DRS|XR Game")
+	static EDrsHandTranslucencyMode GetHandTranslucencyMode();
 };

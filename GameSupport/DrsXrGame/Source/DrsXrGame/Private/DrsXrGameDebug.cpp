@@ -2,6 +2,10 @@
 
 #include "DrsXrGame/DrsXrGameDebug.h"
 
+#include "DrsBase/DrsLog.h"
+#include "DrsXrGame/DrsXrGame.h"
+#include "DrsXrGame/Hand/DrsHandTranslucencyMode.h"
+
 namespace Drs::XrGame::Debug
 {
 	FHandConsoleVar DebugControllers(TEXT("Drs.XrGame.DebugControllers"), EDrsHandMask::None,
@@ -19,7 +23,31 @@ namespace Drs::XrGame::Debug
 
 namespace Drs::XrGame
 {
-	TConsoleVar<bool> TranslucencyFeaturesSupported(TEXT("Drs.XrGame.TranslucencyFeaturesSupported"), false,
-		TEXT("Specifies whether the device can afford translucency features which cost an extra render pass (e.g. translucent hands). ")
-		TEXT("Off by default - enable via device profiles."));
+	TConsoleVar<FString> HandTranslucencyMode(TEXT("Drs.XrGame.HandTranslucencyMode"), TEXT("OpaqueByDefault"),
+		TEXT("Whether hands can be translucent on this device, and whether they start translucent by default: OpaqueOnly, OpaqueByDefault or TranslucentByDefault. ")
+		TEXT("Translucent hands cost an extra custom depth pass. ")
+		TEXT("Set via device profiles only."),
+		ECVF_ReadOnly);
+
+	EDrsHandTranslucencyMode GetHandTranslucencyMode()
+	{
+		// Parsed once and then cached.
+		static const EDrsHandTranslucencyMode mode = []
+		{
+			const FString value = HandTranslucencyMode.Get();
+			const UEnum* modeEnum = StaticEnum<EDrsHandTranslucencyMode>();
+			for (int32 index = 0; index < modeEnum->NumEnums() - 1; ++index)
+			{
+				if (value.Equals(modeEnum->GetNameStringByIndex(index), ESearchCase::IgnoreCase))
+				{
+					return static_cast<EDrsHandTranslucencyMode>(modeEnum->GetValueByIndex(index));
+				}
+			}
+
+			DRS_LOG(LogDrsXrGame, Warning, "%s is '%s', which isn't a hand translucency mode, therefore hands stay opaque. Use OpaqueOnly, OpaqueByDefault or TranslucentByDefault.", *HandTranslucencyMode.GetName(), *value);
+			return EDrsHandTranslucencyMode::OpaqueOnly;
+		}();
+
+		return mode;
+	}
 }

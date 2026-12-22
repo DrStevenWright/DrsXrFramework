@@ -4,19 +4,37 @@
 
 #include "CoreMinimal.h"
 
+class APawn;
 class UDrsHandJointLookup;
 struct FReferenceSkeleton;
 
-/** Helper functions for DrsXrGame. */
+/**
+ * Helper functions for DrsXrGame.
+ */
 namespace Drs::XrGame
 {
 	//---------------------------------------------
-	// Hand mirroring: The pawn's hands are separate meshes whose axes match (X along the fingers, Z out the back of the
-	// hand), so a transform relative to one hand is mapped to the other hand by reflecting across the XZ plane.
+	// Pawn control
+	//---------------------------------------------
+
+	/**
+	 * Whether a player on this machine controls the pawn. (An AI controller is also local on the server and in standalone play.)
+	 */
+	DRSXRGAME_API bool IsLocalPlayerPawn(const APawn* pawn);
+
+	/**
+	 * Whether a player on another machine controls the pawn.
+	 */
+	DRSXRGAME_API bool IsRemotePlayerPawn(const APawn* pawn);
+
+	//---------------------------------------------
+	// Hand mirroring
 	//---------------------------------------------
 
 	inline FVector MirrorHandRelativeLocation(const FVector& location)
 	{
+		// A transform relative to one hand is mapped to the other hand by reflecting across the XZ plane
+		// (where Y is the palm direction).
 		return FVector(location.X, -location.Y, location.Z);
 	}
 
@@ -35,15 +53,6 @@ namespace Drs::XrGame
 	{
 		// Mirrors the location and rotation, and keeps the scale. 
 		return FTransform(MirrorHandRelativeRotation(transform.GetRotation()), MirrorHandRelativeLocation(transform.GetLocation()), transform.GetScale3D());
-	}
-
-	/**
-	 * A hand mesh's transform relative to its motion controller, which follows the palm pose, that puts the mesh's palm
-	 * socket (its rest transform relative to the mesh) on the palm pose, moved by an offset in the palm pose's axes.
-	 */
-	inline FTransform GetPalmSocketControllerTransform(const FTransform& restPalmSocket, const FTransform& palmSocketOffset)
-	{
-		return restPalmSocket.Inverse() * palmSocketOffset;
 	}
 
 	/**

@@ -6,6 +6,8 @@
 
 #include "DrsBase/DrsConsoleVar.h"
 
+enum class EDrsHandTranslucencyMode : uint8;
+
 /** DrsXrGame's debug variables. */
 namespace Drs::XrGame::Debug
 {
@@ -22,9 +24,9 @@ namespace Drs::XrGame::Debug
 /** DrsXrGame's feature variables. */
 namespace Drs::XrGame
 {
-	/**
-	 * Drs.XrGame.TranslucencyFeaturesSupported: allows device profiles to enable translucency features only on platforms
-	 * that can afford the performance cost.
-	 */
-	extern DRSXRGAME_API TConsoleVar<bool> TranslucencyFeaturesSupported;
+	/** The hand translucency mode on this device. Set by device profiles. Read-only at runtime. */
+	extern DRSXRGAME_API TConsoleVar<FString> HandTranslucencyMode;
+
+	/** The hand translucency mode on this device. An unrecognised value counts as OpaqueOnly, with a warning. */
+	DRSXRGAME_API EDrsHandTranslucencyMode GetHandTranslucencyMode();
 }

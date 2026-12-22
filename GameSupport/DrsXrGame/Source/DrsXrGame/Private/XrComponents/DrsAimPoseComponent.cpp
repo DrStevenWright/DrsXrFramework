@@ -23,12 +23,20 @@ namespace
 		return 1.0f / (1.0f + timeConstant / deltaTime);
 	}
 
-	// A rotation whose X axis is the given direction, with roll defined by the hinted up direction.
-	FQuat MakeAimRotation(const FVector& direction, const FVector& upHint)
+	// Blends along the arc between two unit vectors.
+	FVector SlerpDirection(const FVector& from, const FVector& to, float alpha)
 	{
-		return FRotationMatrix::MakeFromXZ(direction, upHint).ToQuat();
+		return FQuat::Slerp(FQuat::Identity, FQuat::FindBetweenNormals(from, to), alpha).RotateVector(from);
+	}
+
+	// The hand's rotation, turned via the shortest path so that its X axis points in the given direction.
+	// The roll follows the hand continuously, independent of this direction.
+	FQuat MakeAimRotation(const FVector& direction, const FQuat& handRotation)
+	{
+		return FQuat::FindBetweenNormals(handRotation.GetForwardVector(), direction) * handRotation;
 	}
 }
+
 
 UDrsAimPoseComponent::UDrsAimPoseComponent()
 {
@@ -45,8 +53,7 @@ void UDrsAimPoseComponent::BeginPlay()
 
 	XrManager = UDrsXrManagerComponent::FindXrManager(this);
 	
-	// Body ticks first so that aim pose components poll an up-to-date shoulder location. Without a body the manager isn't
-	// configured, which it logs itself.
+	// Body ticks first so that aim pose components poll an up-to-date shoulder location.
 	if (UDrsBodyComponent* body = XrManager.IsValid() ? XrManager->GetBody() : nullptr)
 	{
 		AddTickPrerequisiteComponent(body);
@@ -79,77 +86,78 @@ void UDrsAimPoseComponent::UpdateAim(float deltaTime)
 {
 	// The manager has all of its components or none.
 	const UDrsXrManagerComponent* xrManager = XrManager.Get();
+	
+	// Get the mesh component for the aiming hand.
 	const UDrsHandMeshComponent* handMesh = xrManager ? xrManager->GetHandMesh(Hand) : nullptr;
 	if (!handMesh)
 	{
+		FilteredDirection.Reset();
 		return;
 	}
-	
+
+	// Get the estimated shoulder location for the aiming hand.
 	FVector shoulder;
 	if (!xrManager->GetBody()->GetShoulderLocation(Hand, shoulder))
 	{
+		FilteredDirection.Reset();
 		return;
 	}
-
+	
+	// Get aim forward and shoulder-to-aim origin directions.
+	const FTransform aimOriginSocket = handMesh->GetJointTransform(EDrsHandJoint::AimSocket);
+	const FVector aimOrigin = aimOriginSocket.GetLocation();
+	const FVector aimOriginForward = aimOriginSocket.GetUnitAxis(EAxis::X);
+	const FVector shoulderToAimOrigin = (aimOrigin - shoulder).GetSafeNormal(UE_SMALL_NUMBER, aimOriginForward);
+	
+	// Blend between the two directions based on control mode and config parameters.
 	const UDrsAimPoseConfig& config = *GetConfig();
-	const FTransform aimSocket = handMesh->GetJointTransform(EDrsHandJoint::AimSocket);
-	const FVector origin = aimSocket.GetLocation();
-
-	// Shoulder to aim socket ray direction.
-	const FVector handForward = aimSocket.GetUnitAxis(EAxis::X);
-	const FVector handUp = aimSocket.GetUnitAxis(EAxis::Z);
-	const FVector shoulderRay = (origin - shoulder).GetSafeNormal(UE_SMALL_NUMBER, handForward);
-
-	// Blend between aim socket and shoulder ray directions.
 	const bool isHandTracking = handMesh->IsHandTracking();
 	const float weight = isHandTracking ? config.TrackedHandWeight : config.ControllerWeight;
-	const FQuat blendedRotation = FQuat::Slerp(MakeAimRotation(shoulderRay, handUp), aimSocket.GetRotation(), FMath::Clamp(weight, 0.0f, 1.0f));
-	FVector direction = blendedRotation.GetForwardVector();
-	
+	FVector direction = SlerpDirection(shoulderToAimOrigin, aimOriginForward, FMath::Clamp(weight, 0.0f, 1.0f));
+
 	// Apply optional smoothing.
 	const bool shouldSmooth = (config.Smoothing == EDrsAimSmoothing::Always) || (config.Smoothing == EDrsAimSmoothing::TrackedHandsOnly && isHandTracking);
 	if (shouldSmooth)
 	{
-		// Filtered relative to the tracking origin, so that the pawn turning (such as a snap turn) isn't smoothed.
+		// Filtered relative to the tracking origin, so that a turning pawn isn't smoothed.
 		const FTransform trackingSpace = xrManager->GetTrackingOrigin()->GetComponentTransform();
 		direction = trackingSpace.TransformVectorNoScale(FilterDirection(trackingSpace.InverseTransformVectorNoScale(direction), deltaTime));
 	}
 	else
 	{
-		bHasFilteredDirection = false;
+		FilteredDirection.Reset();
 	}
 
 	// Update aim component transform.
-	SetWorldLocationAndRotation(origin, MakeAimRotation(direction, blendedRotation.GetUpVector()));
+	SetWorldLocationAndRotation(aimOrigin, MakeAimRotation(direction, aimOriginSocket.GetRotation()));
 
-	// Debug draw the aim position and direction.
+	// Debug draw.
 	if (!handMesh->IsHandHidden())
 	{
-		UpdateDebugDraw(origin, shoulder, shoulderRay, handForward);
+		UpdateDebugDraw(aimOrigin, shoulder, shoulderToAimOrigin, aimOriginForward);
 	}
 }
 
 FVector UDrsAimPoseComponent::FilterDirection(const FVector& direction, float deltaTime)
 {
-	if (!bHasFilteredDirection || deltaTime <= 0.0f)
+	if (!FilteredDirection || deltaTime <= 0.0f)
 	{
 		FilteredDirection = direction;
 		FilteredDirectionSpeed = FVector::ZeroVector;
-		bHasFilteredDirection = true;
 		return direction;
 	}
 
-	// A One Euro filter: the cutoff rises with the aim's speed, so it smooths jitter while stationary, without too much
-	// lag in fast movement.
+	// A One Euro filter - the cutoff rises with the aim's speed, so that it smooths jitter while stationary, without
+	// too much lag during fast movement.
 	const UDrsAimPoseConfig& config = *GetConfig();
 	
-	const FVector speed = (direction - FilteredDirection) / deltaTime;
+	const FVector speed = (direction - *FilteredDirection) / deltaTime;
 	FilteredDirectionSpeed = FMath::Lerp(FilteredDirectionSpeed, speed, GetSmoothingAlpha(config.SpeedCutoff, deltaTime));
 
-	const float cutoff = config.MinCutoff + config.Beta * FilteredDirectionSpeed.Size();
-	FilteredDirection = FMath::Lerp(FilteredDirection, direction, GetSmoothingAlpha(cutoff, deltaTime)).GetSafeNormal(UE_SMALL_NUMBER, direction);
-	
-	return FilteredDirection;
+	const float cutoff = config.MinCutoff + (config.Beta * FilteredDirectionSpeed.Size());
+	FilteredDirection = FMath::Lerp(*FilteredDirection, direction, GetSmoothingAlpha(cutoff, deltaTime)).GetSafeNormal(UE_SMALL_NUMBER, direction);
+
+	return *FilteredDirection;
 }
 
 void UDrsAimPoseComponent::UpdateDebugDraw(const FVector& origin, const FVector& shoulder, const FVector& shoulderRay, const FVector& handForward) const
