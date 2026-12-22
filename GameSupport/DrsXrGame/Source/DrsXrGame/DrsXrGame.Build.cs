@@ -12,6 +12,7 @@ public class DrsXrGame : ModuleRules
 		[
 			"Core",
 			"CoreUObject",
+			"DeveloperSettings",
 			"DrsBase",
 			"DrsInput",
 			"DrsXrPlatform",

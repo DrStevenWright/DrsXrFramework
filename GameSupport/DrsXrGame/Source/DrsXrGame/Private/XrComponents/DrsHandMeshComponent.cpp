@@ -11,6 +11,7 @@
 #include "DrsXrGame/DrsCullingMeshComponent.h"
 #include "DrsXrGame/DrsXrGame.h"
 #include "DrsXrGame/DrsXrGameDebug.h"
+#include "DrsXrGame/DrsXrGameSettings.h"
 #include "DrsXrGame/DrsXrGameUtils.h"
 #include "DrsXrGame/Hand/DrsHandAnimInstance.h"
 #include "DrsXrGame/Hand/DrsHandJointLookup.h"
@@ -77,10 +78,8 @@ UDrsHandMeshComponent::UDrsHandMeshComponent()
 
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> cylinderMesh(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> sphereMesh(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
-	static ConstructorHelpers::FObjectFinder<UMaterialInterface> collisionViewMaterial(TEXT("/DrsXrGame/Hands/M_DrsHandCollision.M_DrsHandCollision"));
 	CollisionViewCylinderMesh = cylinderMesh.Object;
 	CollisionViewSphereMesh = sphereMesh.Object;
-	CollisionViewMaterial = collisionViewMaterial.Object;
 }
 
 void UDrsHandMeshComponent::SetHand(EDrsHand hand)
@@ -1015,7 +1014,17 @@ UInstancedStaticMeshComponent* UDrsHandMeshComponent::CreateCollisionViewPart(co
 	part->SetupAttachment(this);
 	part->SetMobility(EComponentMobility::Movable);
 	part->SetStaticMesh(mesh);
-	part->SetMaterial(0, CollisionViewMaterial);
+
+	UMaterialInterface* material = UDrsXrGameSettings::Get().DebugRenderMaterial.LoadSynchronous();
+	if (material)
+	{
+		part->SetMaterial(0, material);
+	}
+	else
+	{
+		DRS_LOG(LogDrsXrGame, Warning, "UDrsHandMeshComponent: The debug render material in the XR Game settings is not set or can't be loaded, so the collision view uses the default material.");
+	}
+
 	part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	part->SetCanEverAffectNavigation(false);
 	part->SetCastShadow(false);
@@ -1186,7 +1195,7 @@ FTransform UDrsHandMeshComponent::GetWorldErrorTransform() const
 FLinearColor UDrsHandMeshComponent::GetDefaultHandColour(bool isTranslucent)
 {
 	// In linear space. Translucent hands are stylised, so they don't depend on a skin tone. The skin tone is chosen for
-	// M_DrsHand's Preintegrated Skin shading, which lights the hand more brightly than Default Lit. Each material's Color
+	// M_Hand's Preintegrated Skin shading, which lights the hand more brightly than Default Lit. Each material's Color
 	// parameter defaults to the same value.
 	return isTranslucent ? FLinearColor(0.1f, 0.35f, 1.0f) : FLinearColor(0.36f, 0.20f, 0.16f);
 }
