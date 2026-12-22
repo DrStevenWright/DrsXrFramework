@@ -45,6 +45,10 @@
 			"Enabled": true
 		},
 		{
+			"Name": "DrsUtilities",
+			"Enabled": true
+		},
+		{
 			"Name": "DrsXrPlatform",
 			"Enabled": true
 		}

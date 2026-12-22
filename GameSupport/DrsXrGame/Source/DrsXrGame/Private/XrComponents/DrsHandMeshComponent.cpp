@@ -8,6 +8,8 @@
 #include "DrawDebugHelpers.h"
 #include "DrsBase/DrsDebug.h"
 #include "DrsBase/DrsLog.h"
+#include "DrsBase/Utils/DrsEnumToString.h"
+#include "DrsPlayerUtils/DrsUserName.h"
 #include "DrsXrGame/DrsCullingMeshComponent.h"
 #include "DrsXrGame/DrsXrGame.h"
 #include "DrsXrGame/DrsXrGameDebug.h"
@@ -537,14 +539,14 @@ void UDrsHandMeshComponent::SetFixedPose(UAnimSequence* pose)
 {
 	if (pose && bIsHandTracking)
 	{
-		DRS_LOG(LogDrsXrGame, Verbose, "%s ignores fixed pose %s: a tracked hand follows the user's own hand.", *GetName(), *pose->GetName());
+		DRS_LOG(LogDrsXrGame, Verbose, "Ignoring fixed hand pose '%s', due to hand-tracking mode. (User: %s, Hand: %s).", *pose->GetName(), *Drs::GetUserName(this), *Drs::EnumToString(Hand));
 		return;
 	}
 
 	const USkeletalMesh* mesh = GetSkeletalMeshAsset();
 	if (pose && (!mesh || pose->GetSkeleton() != mesh->GetSkeleton()))
 	{
-		DRS_LOG(LogDrsXrGame, Warning, "%s ignores fixed pose %s: it is for another skeleton.", *GetName(), *pose->GetName());
+		DRS_LOG(LogDrsXrGame, Warning, "Ignoring fixed hand pose '%s', due to incorrect skeleton. (User: %s, Hand: %s).", *pose->GetName(), *Drs::GetUserName(this), *Drs::EnumToString(Hand));
 		return;
 	}
 

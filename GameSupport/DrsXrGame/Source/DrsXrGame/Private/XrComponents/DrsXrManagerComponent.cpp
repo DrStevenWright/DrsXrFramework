@@ -5,6 +5,7 @@
 #include "DrsBase/DrsLog.h"
 #include "DrsBase/Utils/DrsEnumToString.h"
 #include "DrsInput/MotionController/DrsMotionControllerInputComponent.h"
+#include "DrsPlayerUtils/DrsUserName.h"
 #include "DrsXrGame/Config/DrsMotionControllerConfig.h"
 #include "DrsXrGame/DrsXrGame.h"
 #include "DrsXrGame/DrsXrGameUtils.h"
@@ -166,7 +167,7 @@ void UDrsXrManagerComponent::ConfigureLocalXrManager(bool isLocalPawn)
 		{
 			if (LocalXrManager && LocalXrManager != this)
 			{
-				DRS_LOG(LogDrsXrGame, Warning, "Caching a local XR manager while one already exists.");
+				DRS_LOG(LogDrsXrGame, Warning, "Caching a local XR manager for user '%s' while one already exists for user '%s'.", *Drs::GetUserName(this), *Drs::GetUserName(LocalXrManager));
 				LocalXrManager->ConfigureLocalXrManager(false); 
 			}
 			LocalXrManager = this;
@@ -237,6 +238,8 @@ FTransform UDrsXrManagerComponent::GetLocalHandJointTransform(EDrsHand hand, EDr
 
 void UDrsXrManagerComponent::HandlePawnControllerChanged(APawn* pawn, AController* oldController, AController* newController)
 {
+	DRS_LOG(LogDrsXrGame, Verbose, "The controller changed from '%s' to '%s' for user '%s'.", *GetNameSafe(oldController), *GetNameSafe(newController), *Drs::GetUserName(this));
+
 	// Reset the user's idle state, as seen from the server.
 	if (GetOwner()->HasAuthority())
 	{
@@ -480,7 +483,8 @@ void UDrsXrManagerComponent::ReceiveUserIdleState(bool isIdle)
 void UDrsXrManagerComponent::ApplyUserIdleState()
 {
 	bIsUserIdleStatePending = false;
-	DRS_LOG(LogDrsXrGame, Log, "User idle mode (%s): %s.", *GetNameSafe(OwningPawn), bIsUserIdle ? TEXT("Idle") : TEXT("Active"));
+	
+	DRS_LOG(LogDrsXrGame, Log, "User '%s' flagged as %s.", *Drs::GetUserName(this), bIsUserIdle ? TEXT("idle") : TEXT("active"));
 
 	// Hide hands while the user is idle.
 	if (bIsConfigured)
@@ -555,7 +559,7 @@ void UDrsXrManagerComponent::UpdateHeartbeat()
 	{
 		if (!bIsUserIdle && (now - LastHeartbeatReceivedTime) > HeartbeatTimeout)
 		{
-			DRS_LOG(LogDrsXrGame, Log, "No heartbeat for %.1fs. User (%s) flagged as idle.", HeartbeatTimeout, *GetNameSafe(OwningPawn));
+			DRS_LOG(LogDrsXrGame, Log, "No heartbeat received for %.1fs. User '%s' flagged as idle.", HeartbeatTimeout, *Drs::GetUserName(this));
 			SetUserIdleState(true);
 		}
 	}
@@ -591,7 +595,7 @@ void UDrsXrManagerComponent::ReplicateHandHiddenState(Drs::TBadge<UDrsHandMeshCo
 	}
 	else
 	{
-		DRS_LOG(LogDrsXrGame, Warning, "UDrsXrManagerComponent: Invalid call to ReplicateHandHiddenState. Must be called from local pawn.");
+		DRS_LOG(LogDrsXrGame, Warning, "Invalid call to ReplicateHandHiddenState for remote user '%s'.", *Drs::GetUserName(this));
 	}
 }
 
@@ -637,7 +641,7 @@ void UDrsXrManagerComponent::ReplicateHandTranslucency(Drs::TBadge<UDrsHandMeshC
 	}
 	else
 	{
-		DRS_LOG(LogDrsXrGame, Warning, "UDrsXrManagerComponent: Invalid call to ReplicateHandTranslucency. Must be called from local pawn.");
+		DRS_LOG(LogDrsXrGame, Warning, "Invalid call to ReplicateHandTranslucency for remote user '%s'.", *Drs::GetUserName(this));
 	}
 }
 
@@ -701,7 +705,7 @@ void UDrsXrManagerComponent::ReplicateHandColour(Drs::TBadge<UDrsHandMeshCompone
 	}
 	else
 	{
-		DRS_LOG(LogDrsXrGame, Warning, "UDrsXrManagerComponent: Invalid call to ReplicateHandColour. Must be called from local pawn.");
+		DRS_LOG(LogDrsXrGame, Warning, "Invalid call to ReplicateHandColour for remote user '%s'.", *Drs::GetUserName(this));
 	}
 }
 
@@ -778,6 +782,9 @@ void UDrsXrManagerComponent::ApplyHandReplicationData()
 		UDrsHandMeshComponent* handMesh = GetHandMesh(hand);
 		if (handMesh && OwningPawn && !OwningPawn->IsLocallyControlled())
 		{
+			DRS_LOG(LogDrsXrGame, Verbose, "Applying the replicated %s hand state of user '%s': %d hidden, %d translucency and %d colour entries.",
+				*Drs::EnumToString(hand), *Drs::GetUserName(this), data.HiddenState.Num(), data.TranslucencyState.Num(), data.ColourState.Num());
+
 			for (const FName& reason : data.HiddenState)
 			{
 				handMesh->HideHand(true, reason, 0.0f);

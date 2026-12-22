@@ -20,6 +20,7 @@ DrsXrFramework follows [`Conventions/UnrealCpp.md`](Conventions/UnrealCpp.md), w
 - `DRS_CLOG(Condition, Category, Verbosity, "...", ...)` is the same for `UE_CLOG`.
 - `DRS_LOG_ONCE` and `DRS_CLOG_ONCE` take the same arguments and log only the first time that call site is reached (for `DRS_CLOG_ONCE`, the first time its condition is true). They are thread-safe. Use them for messages in per-frame or per-call code that would otherwise flood the log.
 - Use `DRS_LOG_GLOBAL(Verbosity, "...", ...)` for messages that belong to no single module. It logs to `LogDrs`.
+- In a message about one user, above all in multiplayer code, name the user with `*Drs::GetUserName(this)` (`DrsPlayerUtils/DrsUserName.h`), not the pawn's own name. It takes a pawn, one of its components, or an actor it owns. `DrsInput` can't use it, as Common plugins are independent.
 - All `DRS_` log macros are single statements, so they work in an unbraced `if`/`else`.
 - Use the `DRS_` macros everywhere, including modules that load at `EarliestPossible` (see `Base/CLAUDE.md`).
 - `DrsXrArbiter` has real startup logic, so it has its own module class instead of `FDefaultModuleImpl`.
