@@ -243,10 +243,10 @@ public:
 	bool IsHandCollisionEnabled() const;
 
 	/**
-	 * Shows or hides the collision view: the hand's collision shapes, drawn with the project's debug render material
-	 * (UDrsXrGameSettings) as they are now, at their current size and following the posed bones. It draws only shapes
-	 * that collide, so a hidden hand shows none. It is independent of the mesh's own visibility, and works in shipping
-	 * builds (it doesn't use debug drawing). It isn't replicated.
+	 * Shows or hides the collision view: the hand's collision shapes, drawn with the project's hand collision
+	 * render material (UDrsXrGameSettings) as they are now, at their current size and following the posed bones. It
+	 * draws only shapes that collide, so a hidden hand shows none. It is independent of the mesh's own visibility, and
+	 * works in shipping builds (it doesn't use debug drawing). It isn't replicated.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
 	void SetShowCollision(bool show);

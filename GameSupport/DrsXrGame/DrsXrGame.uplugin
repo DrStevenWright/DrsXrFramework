@@ -37,6 +37,10 @@
 			"Enabled": true
 		},
 		{
+			"Name": "DrsCommonAssets",
+			"Enabled": true
+		},
+		{
 			"Name": "DrsInput",
 			"Enabled": true
 		},
