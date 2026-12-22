@@ -2,9 +2,9 @@
 
 using UnrealBuildTool;
 
-public class DrsGameUtils : ModuleRules
+public class DrsPlayerUtils : ModuleRules
 {
-	public DrsGameUtils(ReadOnlyTargetRules Target) : base(Target)
+	public DrsPlayerUtils(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 

@@ -2,4 +2,4 @@
 
 #include "Modules/ModuleManager.h"
 
-IMPLEMENT_MODULE(FDefaultModuleImpl, DrsGameUtils)
+IMPLEMENT_MODULE(FDefaultModuleImpl, DrsPlayerUtils)
