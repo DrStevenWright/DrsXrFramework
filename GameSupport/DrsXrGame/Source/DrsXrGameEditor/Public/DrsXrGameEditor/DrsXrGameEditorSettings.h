@@ -12,16 +12,19 @@
 class UDrsHandJointLookup;
 class USoundBase;
 
-/** Project settings for the XR Game plugin's editor tools. */
-UCLASS(Config = Editor, DefaultConfig, DisplayName = "XR Game Editor")
+/** Project settings for the hand pose capture and mirroring tools. */
+UCLASS(Config = Editor, DefaultConfig, DisplayName = "Hand Pose Tools")
 class DRSXRGAMEEDITOR_API UDrsXrGameEditorSettings : public UDeveloperSettings
 {
 	GENERATED_BODY()
 
 public:
+	/** The default capture folder, also used if CaptureFolder is cleared. */
+	static constexpr const TCHAR* DefaultCaptureFolder = TEXT("/Game/Captures");
+
 	UDrsXrGameEditorSettings();
 
-	/** Where captured hand poses are saved (see Drs.XrGame.HandPoseCapture): /Game/Captures if unset. */
+	/** Where captured hand poses are saved (see Drs.XrGame.HandPoseCapture). If empty, /Game/Captures is used. */
 	UPROPERTY(Config, EditAnywhere, Category = "Hand Pose Capture", meta = (ContentDir))
 	FDirectoryPath CaptureFolder;
 

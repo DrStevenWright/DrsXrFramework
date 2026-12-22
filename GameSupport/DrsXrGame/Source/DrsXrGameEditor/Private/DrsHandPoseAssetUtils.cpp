@@ -213,7 +213,7 @@ namespace Drs::XrGame::Editor
 		const TOptional<EDrsHand> sourceHand = FindHandForSequence(source);
 		if (!sourceHand)
 		{
-			DRS_LOG(LogDrsXrGame, Error, "Can't mirror %s: it isn't for the skeleton of either hand's joint lookup (Project Settings > DRS > XR Game Editor).", *source.GetName());
+			DRS_LOG(LogDrsXrGame, Error, "Can't mirror %s: it isn't for the skeleton of either hand's joint lookup (Project Settings > DRS > Hand Pose Tools).", *source.GetName());
 			return nullptr;
 		}
 
@@ -225,7 +225,7 @@ namespace Drs::XrGame::Editor
 		USkeletalMesh* targetMesh = targetJoints ? targetJoints->GetMesh().LoadSynchronous() : nullptr;
 		if (!sourceMesh || !targetMesh)
 		{
-			DRS_LOG(LogDrsXrGame, Error, "Can't mirror %s: both hands need a joint lookup with a mesh (Project Settings > DRS > XR Game Editor).", *source.GetName());
+			DRS_LOG(LogDrsXrGame, Error, "Can't mirror %s: both hands need a joint lookup with a mesh (Project Settings > DRS > Hand Pose Tools).", *source.GetName());
 			return nullptr;
 		}
 

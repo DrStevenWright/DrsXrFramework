@@ -6,6 +6,7 @@
 
 #include "Containers/Ticker.h"
 #include "DrsBase/DrsHand.h"
+#include "UObject/WeakObjectPtr.h"
 
 class AActor;
 class IInputProcessor;

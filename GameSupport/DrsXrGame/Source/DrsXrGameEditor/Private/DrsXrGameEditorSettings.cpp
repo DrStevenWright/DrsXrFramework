@@ -9,8 +9,10 @@
 
 UDrsXrGameEditorSettings::UDrsXrGameEditorSettings()
 {
-	// Project Settings > DRS > XR Game Editor. The folder, sounds and joint lookups are set in the project's config.
+	// Project Settings > DRS > Hand Pose Tools. The sounds and joint lookups are set in the project's config.
 	CategoryName = TEXT("DRS");
+
+	CaptureFolder.Path = DefaultCaptureFolder;
 }
 
 UDrsHandJointLookup* UDrsXrGameEditorSettings::GetJointLookup(EDrsHand hand) const
