@@ -8,7 +8,7 @@ DrsXrFramework is an XR framework for Unreal Engine 5.8, built as layered plugin
 
 - **`DrsCore` is the entry point.** Its `.uplugin` lists every other framework plugin, so a project enables only `DrsCore`. When you add a plugin, add it to `Game/DrsCore/DrsCore.uplugin`.
 - The framework must not depend on any host project or on the host's dev-only tooling (such as the MCP tooling in DrsXrTestProject).
-- **No vendor plugins in this repo.** Vendor XR plugins (such as the private MetaXR fork) live in host projects and may be absent. The framework calls OpenXR directly, and never links a vendor plugin or lists one in a `.uplugin`. The XR arbiter starts an integrated vendor plugin's modules only when they fit the device (see `Platform/DrsXrPlatform/AGENTS.md`).
+- **No vendor plugins in this repo.** Vendor XR plugins (such as the private MetaXR fork) live in host projects and may be absent. The framework calls OpenXR directly, and never links a vendor plugin or lists one in a `.uplugin`. The XR arbiter starts an integrated vendor plugin's modules only when they fit the device (see [`XrArbiter.md`](AgentDocs/DrsXrPlatform/XrArbiter.md)).
 - **The engine settings a host project needs** for XR rendering and Android/Quest packaging are in [`Docs/ProjectSettings.md`](Docs/ProjectSettings.md). When a change makes the framework depend on another project setting, add it there.
 
 ## Commands
@@ -22,7 +22,7 @@ powershell -ExecutionPolicy Bypass -File Tools/CheckTestOnly.ps1
 powershell -ExecutionPolicy Bypass -File Tools/CheckAgentFiles.ps1
 ```
 
-`CheckLayers.ps1` checks the layer rules: run it after changing a `.Build.cs` or `.uplugin` dependency. `CheckNaming.ps1` checks the DRS spelling: run it after adding a `Category`, `ClassGroup`, settings class or `.uplugin`. `CheckTestOnly.ps1` checks that `Drs::CounterfeitBadge` stays in test modules (see `Docs/Testing.md`): run it after changing tests or badged functions. `CheckAgentFiles.ps1` finds any `CLAUDE.md` or `CLAUDE.local.md`, in the framework or the folders above it, that would stop Claude Code reading the `AGENTS.md` files; Bootstrap runs it too, as a warning.
+`CheckLayers.ps1` checks the layer rules: run it after changing a `.Build.cs` or `.uplugin` dependency. `CheckNaming.ps1` checks the DRS spelling: run it after adding a `Category`, `ClassGroup`, settings class or `.uplugin`. `CheckTestOnly.ps1` checks that `Drs::CounterfeitBadge` stays in test modules (see `Docs/Testing.md`): run it after changing tests or badged functions. `CheckAgentFiles.ps1` finds any `CLAUDE.md` or `CLAUDE.local.md`, in the framework or the folders above it, that would stop Claude Code reading the `AGENTS.md` files, and broken links in the `AGENTS.md` and `AgentDocs/` files; it warns about files that are too large. Run it after changing any of them. Bootstrap runs it too, as a warning.
 
 Build from the **host project's** root. Bootstrap fetches submodules, finds the engine from the `.uproject`'s `EngineAssociation` (launcher install or registered source build), generates project files and, with `-Build`, builds `<Project>Editor` Win64 Development. Options: `-EngineDir <path>`, `-SkipSubmodules`, `-ProjectFile <path>`.
 
@@ -32,7 +32,7 @@ powershell -ExecutionPolicy Bypass -File Plugins/DrsXrFramework/Tools/Bootstrap.
 
 Run the tests through the host project: the command is in [`Docs/Testing.md`](Docs/Testing.md#running-the-tests).
 
-`Tools/CheckXrRuntime.ps1` checks which desktop OpenXR runtime DRS selects; see `Platform/DrsXrPlatform/AGENTS.md`.
+`Tools/CheckXrRuntime.ps1` checks which desktop OpenXR runtime DRS selects; see [`XrArbiter.md`](AgentDocs/DrsXrPlatform/XrArbiter.md).
 
 ## Layers
 
@@ -58,12 +58,13 @@ Dependencies on engine modules are not checked.
 
 ## AGENTS.md files
 
-This file covers the whole framework. Each layer folder has its own for what belongs in that layer, and some plugins have their own (currently `Common/DrsInput`, `Game/DrsCore`, `GameSupport/DrsXrGame` and `Platform/DrsXrPlatform`).
+This file covers the whole framework. Each layer folder has its own for what belongs in that layer, and some plugins have their own (currently `Common/DrsInput`, `Game/DrsCore`, `GameSupport/DrsXrGame` and `Platform/DrsXrPlatform`), as do two modules: `DrsXrGameEditor` and `DrsXrArbiter`. What belongs in them is in [`Conventions/Documentation.md`](Conventions/Documentation.md).
 
 - **Give a plugin an AGENTS.md once it has something non-obvious:** load-order or platform limits, a rule that spans files, a project-facing contract such as config paths, or a design decision a reader of one file would miss. Placeholders don't need one. Add new ones to the list above.
 - **Each level adds only what is specific to it.** Refer to a parent's rule rather than repeat it. Tool-enforced facts stay in `Tools/LayerRules.json` and this file.
-- **Links go one way.** They may point to source and `Docs/`, but source, config comments, READMEs and `Docs/` never point to them. Setup steps and other text for people go in `Docs/`.
-- **Keep them current.** When a change makes an AGENTS.md wrong (a moved class, a new dependency, a changed load phase), update it in the same commit.
+- **Long reference goes in `AgentDocs/<Plugin>/`,** linked from the plugin's AGENTS.md with when to read it.
+- **Links go one way.** Both kinds of file may point to source and `Docs/`, but source, config comments, READMEs and `Docs/` never point to them. Setup steps and other text for people go in `Docs/`.
+- **Keep them current.** When a change makes an AGENTS.md or `AgentDocs/` file wrong (a moved class, a new dependency, a changed load phase), update it in the same commit.
 
 ## Conventions
 

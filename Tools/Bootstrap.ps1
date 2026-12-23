@@ -10,7 +10,7 @@
       2. Finds the engine from the project's EngineAssociation (a launcher version such as "5.8",
          or a registered source build GUID), unless -EngineDir is given.
       3. Generates IDE project files.
-      4. Warns about any CLAUDE.md that would hide the AGENTS.md files from Claude Code (see CheckAgentFiles.ps1).
+      4. Warns about problems with the AGENTS.md files, such as a CLAUDE.md that hides them (see CheckAgentFiles.ps1).
       5. With -Build, builds the project's Editor target (Win64, Development).
 
 .EXAMPLE
@@ -82,7 +82,7 @@ if ($LASTEXITCODE -ne 0) { throw "Project file generation failed ($LASTEXITCODE)
 
 & (Join-Path $PSScriptRoot 'CheckAgentFiles.ps1') -ProjectRoot $projectRoot
 if ($LASTEXITCODE -ne 0) {
-    Write-Warning "Claude Code won't read the AGENTS.md files until the files listed above are removed or renamed. Setup continues."
+    Write-Warning "AI assistants may miss some of the AGENTS.md guidance until the problems listed above are fixed. Setup continues."
 }
 
 if ($Build) {
