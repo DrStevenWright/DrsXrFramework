@@ -50,9 +50,9 @@ DRSXRARBITER_API DECLARE_LOG_CATEGORY_EXTERN(LogDrsXrArbiter, Log, All);
  *    read by other plugins.
  * 3. Add the vendor to the vendor table, [/Script/DrsXrArbiter.DrsXrArbiterSettings] Vendors in DefaultDrsXrPlatform.ini
  *    (the plugin's, or a project's to add it for that project only): its Id, the keywords that identify its hardware
- *    (matched against the device name, or on Android the brand and manufacturer), and its marker module. If it has a
- *    desktop runtime of its own, add that to Runtimes in the same section, with Vendor set to the Id, and
- *    list it in RuntimePriority. A vendor whose modules come from several plugins still has one entry and one marker
+ *    (matched against the OpenXR system and runtime names, or on Android the brand and manufacturer first), and its
+ *    marker module. If it has a desktop runtime of its own, add that to Runtimes in the same section, with Vendor set to
+ *    the Id, and list it in RuntimePriority. A vendor whose modules come from several plugins still has one entry and one marker
  *    module; pick a module that always starts with the vendor (such as its main HMD module). A further plugin for a
  *    vendor already in the table needs only steps 1, 2 and 4.
  * 4. Mark each change in the vendor plugin as a local patch (the fork uses "DRS:" comments, or a "DrsComment" key in

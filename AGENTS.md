@@ -22,7 +22,7 @@ powershell -ExecutionPolicy Bypass -File Tools/CheckTestOnly.ps1
 powershell -ExecutionPolicy Bypass -File Tools/CheckAgentFiles.ps1
 ```
 
-`CheckLayers.ps1` checks the layer rules: run it after changing a `.Build.cs` or `.uplugin` dependency. `CheckNaming.ps1` checks the DRS spelling: run it after adding a `Category`, `ClassGroup`, settings class or `.uplugin`. `CheckTestOnly.ps1` checks that `Drs::CounterfeitBadge` stays in test modules (see `Docs/Testing.md`): run it after changing tests or badged functions. `CheckAgentFiles.ps1` finds any `CLAUDE.md` or `CLAUDE.local.md`, in the framework or the folders above it, that would stop Claude Code reading the `AGENTS.md` files, and broken links in the `AGENTS.md` and `AgentDocs/` files; it warns about files that are too large. Run it after changing any of them. Bootstrap runs it too, as a warning.
+`CheckLayers.ps1` checks the layer rules: run it after changing a `.Build.cs` or `.uplugin` dependency. `CheckNaming.ps1` checks the DRS spelling: run it after adding a `Category`, `ClassGroup`, settings class or `.uplugin`. `CheckTestOnly.ps1` checks that `Drs::CounterfeitBadge` stays in test modules (see `Docs/Testing.md`): run it after changing tests or badged functions. `CheckAgentFiles.ps1` checks the `AGENTS.md` and `AgentDocs/` files for broken links, and for a `CLAUDE.md` that would hide them; it warns about files that are too large and names that no longer exist: run it after changing any of them, or after renaming a class or file.
 
 Build from the **host project's** root. Bootstrap fetches submodules, finds the engine from the `.uproject`'s `EngineAssociation` (launcher install or registered source build), generates project files and, with `-Build`, builds `<Project>Editor` Win64 Development. Options: `-EngineDir <path>`, `-SkipSubmodules`, `-ProjectFile <path>`.
 
@@ -58,13 +58,12 @@ Dependencies on engine modules are not checked.
 
 ## AGENTS.md files
 
-This file covers the whole framework. Each layer folder has its own for what belongs in that layer, and some plugins have their own (currently `Common/DrsInput`, `Game/DrsCore`, `GameSupport/DrsXrGame` and `Platform/DrsXrPlatform`), as do two modules: `DrsXrGameEditor` and `DrsXrArbiter`. What belongs in them is in [`Conventions/Documentation.md`](Conventions/Documentation.md).
+This file covers the whole framework. Each layer folder has its own for what belongs in that layer, as do some plugins and modules. What belongs in them is in [`Conventions/Documentation.md`](Conventions/Documentation.md).
 
-- **Give a plugin an AGENTS.md once it has something non-obvious:** load-order or platform limits, a rule that spans files, a project-facing contract such as config paths, or a design decision a reader of one file would miss. Placeholders don't need one. Add new ones to the list above.
-- **Each level adds only what is specific to it.** Refer to a parent's rule rather than repeat it. Tool-enforced facts stay in `Tools/LayerRules.json` and this file.
+- **Give a plugin an AGENTS.md once it has something non-obvious:** load-order or platform limits, a rule that spans files, a project-facing contract such as config paths, or a design decision a reader of one file would miss.
 - **Long reference goes in `AgentDocs/<Plugin>/`,** linked from the plugin's AGENTS.md with when to read it.
 - **Links go one way.** Both kinds of file may point to source and `Docs/`, but source, config comments, READMEs and `Docs/` never point to them. Setup steps and other text for people go in `Docs/`.
-- **Keep them current.** When a change makes an AGENTS.md or `AgentDocs/` file wrong (a moved class, a new dependency, a changed load phase), update it in the same commit.
+- **Check them before committing,** as [`Conventions/GitWorkflow.md`](Conventions/GitWorkflow.md) says. Usually nothing needs to change.
 
 ## Conventions
 
@@ -72,6 +71,6 @@ The shared conventions are [DevConventions](https://github.com/DrStevenWright/De
 
 - **Code style:** [`Conventions/UnrealCpp.md`](Conventions/UnrealCpp.md) and [`Docs/CodingConventions.md`](Docs/CodingConventions.md). In short: Epic's standard with the `Drs` prefix, except that arguments and locals are camelCase with no `b`, and every code file starts with the MIT copyright line.
 - **Git:** [`Docs/GitWorkflow.md`](Docs/GitWorkflow.md), which builds on [`Conventions/GitWorkflow.md`](Conventions/GitWorkflow.md). In short: Conventional Commits (`feat(core): summary`); no breaking-change markers while the major version is 0; no AI attribution; squash merges; a host's submodule pointer moves only after the framework PR merges, to the squash commit on `main`.
-- **Tests:** [`Conventions/UnrealTesting.md`](Conventions/UnrealTesting.md) and [`Docs/Testing.md`](Docs/Testing.md). In short: test settled decisions and contracts, not wiring; don't reorganise code to test it, and leave code in flux untested on purpose. Use `IMPLEMENT_SIMPLE_AUTOMATION_TEST`, or a spec (`BEGIN_DEFINE_SPEC`) for many independent scenarios, with `EditorContext | ProductFilter`, inside `#if WITH_DEV_AUTOMATION_TESTS`, named `Drs.<Plugin>.<Area>`, in a `DeveloperTool` module ending in `Tests` inside the plugin (model: `Base/DrsBase/Source/DrsBaseTests`). Tests that need a world, PIE or a device are opt-in.
+- **Tests:** [`Conventions/UnrealTesting.md`](Conventions/UnrealTesting.md) and [`Docs/Testing.md`](Docs/Testing.md). In short: test settled decisions and contracts, not wiring; don't reorganise code to test it, and leave code in flux untested on purpose. Tests go in the plugin's `*Tests` module, named `Drs.<Plugin>.<Area>` (model: `Base/DrsBase/Source/DrsBaseTests`).
 - **New conventions** go in DevConventions unless they name something only this repo has; see "Where a new rule goes" in [`Conventions/README.md`](Conventions/README.md). Ask when unsure.
 - **Hands are `EDrsHand` and `EDrsHandMask`** from `DrsBase`, never `EControllerHand`. `EDrsHand` is exactly one hand; the mask selects which hand(s) something applies to. The engine's `AnyHand` converts to `Both`. Convert to `EControllerHand` with `Drs::ToControllerHand`, and only at the engine calls that need it.
