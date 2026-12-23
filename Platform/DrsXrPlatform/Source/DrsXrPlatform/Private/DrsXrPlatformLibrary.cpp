@@ -411,8 +411,8 @@ bool UDrsXrPlatformLibrary::IsHandTrackingActive(EDrsHandMask hands)
 
 bool UDrsXrPlatformLibrary::HasTrackedHandAimPose()
 {
-	// Whether the runtime gives XR_FB_hand_tracking_aim. Without it, GetAimPose gives the OpenXR aim pose for tracked
-	// hands.
+	// Whether the runtime gives XR_FB_hand_tracking_aim. Without it (as over SteamVR), GetAimPose gives the OpenXR aim
+	// pose for tracked hands.
 	return QueryHandExtensions([](FXrHandExtensions& extensions) { return extensions.HasTrackedHandAimPose(); }, false);
 }
 

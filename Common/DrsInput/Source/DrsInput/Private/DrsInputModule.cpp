@@ -14,6 +14,7 @@ public:
 
 	virtual void StartupModule() override
 	{
+		// Here, at the PreDefault phase, so that the keys exist before any asset that maps them loads.
 		Drs::Input::RegisterMotionControllerKeys();
 		Drs::Input::RegisterTrackedHandKeys();
 	}

@@ -11,6 +11,15 @@ DrsXrFramework is an XR framework for Unreal Engine 5.8, built as layered plugin
 - **No vendor plugins in this repo.** Vendor XR plugins (such as the private MetaXR fork) live in host projects and may be absent. The framework calls OpenXR directly, and never links a vendor plugin or lists one in a `.uplugin`. The XR arbiter starts an integrated vendor plugin's modules only when they fit the device (see [`XrArbiter.md`](AgentDocs/DrsXrPlatform/XrArbiter.md)).
 - **The engine settings a host project needs** for XR rendering and Android/Quest packaging are in [`Docs/ProjectSettings.md`](Docs/ProjectSettings.md). When a change makes the framework depend on another project setting, add it there.
 
+## Design goals
+
+Design every feature for these from the start. The full list is in [`Docs/Overview.md`](Docs/Overview.md#development-pillars).
+
+- **Multiplayer:** it works for remote users, late joiners and users who reconnect, and stays responsive under high latency.
+- **Motion controllers and tracked hands:** support both, in VR and in passthrough.
+- **With or without a headset:** it stays usable without one.
+- **One build per platform:** support every device and runtime in the same build, deciding at runtime.
+
 ## Commands
 
 Run from this repo's root; each exits 1 on a violation:

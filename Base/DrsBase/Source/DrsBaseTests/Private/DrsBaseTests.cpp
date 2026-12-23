@@ -181,7 +181,7 @@ bool FDrsBaseHandTest::RunTest(const FString& parameters)
 	TestFalse(TEXT("Both has no single hand"), Drs::ToHand(EDrsHandMask::Both).IsSet());
 	TestFalse(TEXT("None has no single hand"), Drs::ToHand(EDrsHandMask::None).IsSet());
 
-	// Engine enum to Drs.
+	// Engine enum to DRS.
 	TestEqual(TEXT("Engine left to mask"), Drs::ToMask(EControllerHand::Left), EDrsHandMask::Left);
 	TestEqual(TEXT("Engine right to mask"), Drs::ToMask(EControllerHand::Right), EDrsHandMask::Right);
 	TestEqual(TEXT("Engine AnyHand to mask"), Drs::ToMask(EControllerHand::AnyHand), EDrsHandMask::Both);
@@ -191,7 +191,7 @@ bool FDrsBaseHandTest::RunTest(const FString& parameters)
 	TestFalse(TEXT("Engine AnyHand to hand"), Drs::ToHand(EControllerHand::AnyHand).IsSet());
 	TestFalse(TEXT("Engine Gun to hand"), Drs::ToHand(EControllerHand::Gun).IsSet());
 
-	// Drs to engine enum.
+	// DRS to engine enum.
 	TestEqual(TEXT("Left to engine"), Drs::ToControllerHand(EDrsHand::Left), EControllerHand::Left);
 	TestEqual(TEXT("Right to engine"), Drs::ToControllerHand(EDrsHand::Right), EControllerHand::Right);
 	TestEqual(TEXT("Left mask to engine"), Drs::ToControllerHand(EDrsHandMask::Left), EControllerHand::Left);

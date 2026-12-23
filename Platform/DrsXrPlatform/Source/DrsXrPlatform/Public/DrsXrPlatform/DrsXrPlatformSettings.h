@@ -31,12 +31,14 @@ enum class EDrsXrHandTrackingFrequency : uint8
 
 /**
  * Project settings for the XR platform on every device, and for how Android packages declare its features.
- * Config = Engine because DrsXrPlatform_UPL.xml reads these settings and UPL can only read the fixed config hierarchies.
  */
 UCLASS(Config = Engine, DefaultConfig, DisplayName = "XR Platform")
 class DRSXRPLATFORM_API UDrsXrPlatformSettings : public UDeveloperSettings
 {
 	GENERATED_BODY()
+
+	// Keep Config = Engine: DrsXrPlatform_UPL.xml reads these settings, and UPL can read only the engine's standard config
+	// files.
 
 public:
 	UDrsXrPlatformSettings()
@@ -45,7 +47,11 @@ public:
 		CategoryName = TEXT("DRS");
 	}
 
-	/** Parse HandTrackingSupport from the config text rather than this settings object. (Safe to call at "Earliest Possible" phase.) */
+	/**
+	 * Parses HandTrackingSupport from the config text rather than from this settings object, so it is safe to call at
+	 * the 'EarliestPossible' loading phase. Read the setting with this function, rather than with GetDefault. OpenXR
+	 * calls the extension plugins before UObjects can be created, where GetDefault would crash.
+	 */
 	static EDrsXrHandTrackingSupport ParseHandTrackingSupport();
 
 	/** Whether the project supports tracked hands, physical controllers, or both. */
@@ -60,8 +66,8 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Hand Gestures", meta = (ClampMin = "0.0", ClampMax = "1.0"))
 	float GesturePressThreshold = 0.9f;
 
-	/** The value (0 to 1) below which a pressed gesture is released. (This needs to blower than the press threshold
-	 * to reduce instability oin the press state. */
+	/** The value (0 to 1) below which a pressed gesture is released. Set it lower than 'Gesture Press Threshold', so that a
+	 * value hovering around one threshold doesn't press and release repeatedly. */
 	UPROPERTY(Config, EditAnywhere, Category = "Hand Gestures", meta = (ClampMin = "0.0", ClampMax = "1.0"))
 	float GestureReleaseThreshold = 0.7f;
 

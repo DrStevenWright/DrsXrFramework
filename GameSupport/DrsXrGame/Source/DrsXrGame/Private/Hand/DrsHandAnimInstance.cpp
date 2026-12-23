@@ -90,8 +90,9 @@ bool Drs::XrGame::FHandAnimInstanceProxy::Evaluate(FPoseContext& output)
 		}
 
 		// The fingers' metacarpals keep their rest rotations, otherwise knuckles would land beside where the mesh puts
-		// them. Each proximal bone keeps its tracked rotation relative to the wrist, so the finger still points where the
-		// tracked one does.
+		// them. The runtime's metacarpal joints start elsewhere than the mesh's defaults. Meta's metacarpals also fan out
+		// less. Little is lost, since Meta's palm doesn't move with the fingers. Each proximal bone keeps its tracked
+		// rotation relative to the wrist, so the finger still points where the tracked one does.
 		for (const TPair<int32, int32>& palmBone : TrackedPose.PalmBones)
 		{
 			const FCompactPoseBoneIndex metacarpal = bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(palmBone.Key));

@@ -13,10 +13,8 @@ The framework's entry point: the game classes, and the pawn where features are p
 `ADrsPawn` implements `IDrsXrComponentsInterface` to give the XR manager its components (see [`XrManager.md`](../../AgentDocs/DrsXrGame/XrManager.md)).
 
 - **Add new features to the pawn as components,** rather than making features depend on each other.
-- **Its origin is the floor,** so `ADrsGameMode` spawns it at the bottom of the player start's capsule, not at its centre. Place player starts standing on the floor.
-- **It always spawns (`AlwaysSpawn`).** Its hands collide, so the engine's default would refuse to spawn it if they overlapped something at the player start.
-- **Set its components' assets and configs on `BP_DrsPawn`.** The hand transforms for each controller mode are constants in `DrsPawn.cpp`. The motion controller config can override the controller one, but not the tracked-hand one.
+- **Its origin is the floor,** so place player starts standing on the floor.
+- **Set its components' assets and configs on `BP_DrsPawn`.** The hand transforms for each controller mode are constants in `DrsPawn.cpp`.
 - **Add input contexts and bindings in `SetupPlayerInputComponent`.** The engine calls it only for a locally controlled pawn, once the controller is known. Undo them in both `UnPossessed` and `EndPlay`.
 - **The general controls (`IMC_GeneralControls`) map only device-agnostic keys, plus Esc,** and are bound by `ActionID`. Their context has a lower priority than `IMC_MotionController`.
-- **On a controller mode change, clear the hand's laser votes:** a tracked hand can't untoggle the laser, and a trigger release may never arrive.
-- **For engine-wide XR setup, check `!IsNetMode(NM_DedicatedServer)`,** not the controller. Only a client may do it, and the pawn may not be possessed yet at `BeginPlay`: players' pawns are at the start of play, but later ones, and those on clients, may not be.
+- **For engine-wide XR setup, check `!IsNetMode(NM_DedicatedServer)`,** not the controller: the pawn may not be possessed yet at `BeginPlay`.

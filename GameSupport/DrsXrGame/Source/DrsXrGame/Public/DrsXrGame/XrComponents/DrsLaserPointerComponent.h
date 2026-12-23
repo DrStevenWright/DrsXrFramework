@@ -50,7 +50,7 @@ enum class EDrsLaserDotShape : uint8
 /**
  * 
  * Component representing a laser pointer, with which the user can interact with their surroundings from a distance.
- * This includes a beam, traced long the forward direction of the DRS Aim Pose component to which the laser is attached,
+ * This includes a beam, traced along the forward direction of the DRS Aim Pose component to which the laser is attached,
  * up to the first hit against the environment. A cursor shape indicates the location of the hit.
  * 
  * Prerequisites: The DRS Laser Pointer component must be attached to an appropriate DRS Aim Pose component.

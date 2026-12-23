@@ -15,8 +15,8 @@ using Drs::XrMixedReality::FXrPassthroughBackend;
 
 namespace
 {
-	const FName BlendRequestId(TEXT("(Drs) PassthroughBlend"));
-	const FName ViewFadeSuspendReason(TEXT("(Drs) ViewFade"));
+	const FName BlendRequestId(TEXT("(DRS) PassthroughBlend"));
+	const FName ViewFadeSuspendReason(TEXT("(DRS) ViewFade"));
 }
 
 UDrsXrPassthroughSubsystem* UDrsXrPassthroughSubsystem::Get(const UObject* worldContext, EGetWorldErrorMode errorMode)

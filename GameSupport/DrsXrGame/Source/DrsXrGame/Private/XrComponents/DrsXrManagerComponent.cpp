@@ -808,7 +808,9 @@ void UDrsXrManagerComponent::ApplyHandReplicationData()
 
 void UDrsXrManagerComponent::ApplyPendingHandReplicationData()
 {
-	// Applies the hand replication data on a client, if any is waiting.
+	// Applies the hand replication data on a client, if any is waiting. Every multicast that changes a hand calls this
+	// first, since it can arrive before that data has been applied: an RPC in the packet that brings the pawn runs before
+	// the packet's OnReps, and changes keep arriving while a joining client waits for its world to begin play.
 	if (!GetOwner()->HasAuthority())
 	{
 		ApplyHandReplicationData();

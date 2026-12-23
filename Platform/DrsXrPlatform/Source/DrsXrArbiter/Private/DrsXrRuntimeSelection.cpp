@@ -242,6 +242,8 @@ namespace Drs::XrRuntime
 
 	void SelectRuntime()
 	{
+		// Tools/CheckXrRuntime.ps1 finds out which runtime was selected by searching the log for the messages below.
+		// If you reword one, update the script to match.
 #if PLATFORM_WINDOWS && !UE_SERVER
 		// The rule the engine applies to ClientOnly modules: no runtime on a dedicated server.
 		if (IsRunningDedicatedServer())

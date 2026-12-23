@@ -15,7 +15,7 @@
 #include "OpenXRCore.h"
 
 // XR_META_simultaneous_hands_and_controllers, which the engine's OpenXR header doesn't declare. The name and the
-// structs below follow the OpenXR registry. The structs have Drs names so they can't clash with MetaXR's copy.
+// structs below follow the OpenXR registry. The structs have DRS-branded names so they can't clash with MetaXR's copy.
 #define XR_META_SIMULTANEOUS_HANDS_AND_CONTROLLERS_EXTENSION_NAME "XR_META_simultaneous_hands_and_controllers"
 
 namespace
@@ -138,6 +138,9 @@ namespace Drs::XrPlatform
 	{
 		Session = inSession;
 
+		// The runtime gives the aim state only to a call to xrLocateHandJointsEXT that asks for it. The engine's
+		// OpenXRHandTracking plugin doesn't ask, and (as of UE 5.8) lets no other plugin add to its call or use its hand
+		// trackers. So the hand extensions plugin creates its own, and locates them in UpdateDeviceLocations.
 		if (bIsAimEnabled && bIsHandTrackingSupported)
 		{
 			const XrHandEXT hands[] = { XR_HAND_LEFT_EXT, XR_HAND_RIGHT_EXT };
