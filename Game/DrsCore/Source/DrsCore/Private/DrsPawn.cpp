@@ -26,10 +26,11 @@
 
 namespace
 {
-	// Each hand's transform relative to its motion controller, used until the motion controller config overrides it.
-	// With a controller the source is the palm pose, so the hand mesh sits with the surface of its palm there (the palm
-	// bone is 5 cm along the wrist, its surface 1.6 cm further and 1.8 cm below), fingers forward and thumb up. With hand
-	// tracking the source is the wrist joint, which has the same axes as the mesh's wrist bone at its origin.
+	// Each hand's transform relative to its motion controller. The motion controller config can override the ones for a
+	// controller, but not the one for a tracked hand. With a controller the source is the palm pose, so the hand mesh
+	// sits with the surface of its palm there (the palm bone is 5 cm along the wrist, its surface 1.6 cm further and
+	// 1.8 cm below), fingers forward and thumb up. With hand tracking the source is the wrist joint, which has the same
+	// axes as the mesh's wrist bone at its origin.
 	const FTransform LeftControllerHandTransform(FRotator(0.0, 0.0, -90.0), FVector(-6.64, -1.83, 0.0));
 	const FTransform RightControllerHandTransform(FRotator(0.0, 0.0, 90.0), FVector(-6.64, 1.83, 0.0));
 	const FTransform TrackedHandTransform = FTransform::Identity;
@@ -172,9 +173,9 @@ void ADrsPawn::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// Enables the HMD and stereo, sets the floor tracking origin and checks the XR selection. These are engine-global, and
-	// the pawn is not possessed yet at BeginPlay, so check the net mode rather than the controller. SetupHmd logs why
-	// it does nothing when there is no XR system.
+	// Enables the HMD and stereo render mode, sets the floor tracking origin and checks the XR selection.
+	// These are engine-global, and the pawn may not be possessed yet at BeginPlay (e.g. one spawned on a client or during
+	// play), so check the net mode rather than the controller. If SetupHmd fails, the logs will show why.
 	if (!IsNetMode(NM_DedicatedServer))
 	{
 		UDrsXrPlatformLibrary::SetupHmd();

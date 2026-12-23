@@ -94,6 +94,7 @@
 
 				<if condition="bEnablePassthrough">
 					<true>
+						<!-- Never required, so that the store still offers the app to headsets without passthrough. -->
 						<addFeature android:name="com.oculus.feature.PASSTHROUGH" android:required="false"/>
 					</true>
 				</if>

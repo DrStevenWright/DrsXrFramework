@@ -36,9 +36,10 @@ namespace Drs::XrArbiter
 
 namespace
 {
-	// The settings live in the plugin's own config file (Config = DrsXrPlatform): the plugin's
-	// DefaultDrsXrPlatform.ini, then the project's, which wins. A plugin's Config/Game.ini would instead be applied
-	// over the project's DefaultGame.ini.
+	// The arbiter settings have a config file of their own, so that a project can override them. The plugin's
+	// DefaultDrsXrPlatform.ini holds the defaults, and a project changes them in its own file of the same name.
+	// (If the defaults were in the plugin's Game.ini instead, they would win over the project's DefaultGame.ini,
+	// because Unreal applies a plugin's Game.ini after the project's.)
 	const TCHAR* SettingsConfigName = TEXT("DrsXrPlatform");
 	const TCHAR* ProjectSettingsSection = TEXT("/Script/DrsXrArbiter.DrsXrArbiterSettings");
 	const TCHAR* XrArbiterProjectOverrideProperty = TEXT("XrArbiterProjectOverride");
@@ -228,10 +229,11 @@ namespace
 
 	bool GetPluginTypeFromRuntimeProbe(FName& outPluginType)
 	{
-		// The last step, for when nothing else identifies the hardware: the runtime names no vendor (SteamVR), none was
-		// selected, or on Android the brand matches no vendor. Runs at PostConfigInit, before the engine creates its own
-		// instance, so the chosen vendor's modules still get their OpenXR extensions. Its answer is final: a probe that
-		// finds no headset (no instance, or no system) chooses no vendor.
+		// The last step, for when nothing else identifies the hardware. In other words, the runtime names no vendor
+		// (e.g. SteamVR), none was selected or, on Android, the device brand matches no known vendor. This runs at
+		// PostConfigInit, so that the chosen vendor's modules still get their OpenXR extensions (which they wouldn't if
+		// we waited until after PostConfigInit and queried the device name from the engine's own OpenXR instance).
+		// Its answer is final. A probe that finds no headset (e.g. no instance, or no system) chooses no vendor.
 		if (FParse::Param(FCommandLine::Get(), TEXT("noHMD")))
 		{
 			return false;

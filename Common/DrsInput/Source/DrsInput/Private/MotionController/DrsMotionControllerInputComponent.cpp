@@ -187,7 +187,8 @@ void UDrsMotionControllerInputComponent::HandleInput(const FMotionInputKey& key,
 		{
 			// The trigger sensor's touch event should always come before any depression of the button itself. If it was
 			// not received, then we lose trust in trigger sensor and instead manually set the touched state. Trust can be
-			// restored when real sensor events are received at the expected moments.
+			// restored when real sensor events are received at the expected moments. (Don't call SetTriggerTouched
+			// when the trigger is already touched, since that would cancel a lift that is waiting for the release.)
 			if (!bIsTriggerTouched)
 			{
 				// Once per session: unreliable sensors keep regaining trust and missing again.
@@ -458,7 +459,8 @@ double UDrsMotionControllerInputComponent::GetTime() const
 
 void UDrsMotionControllerInputComponent::SetTriggerSensorMode(EDrsMotionControllerSensorMode mode)
 {
-	// Reset existing trigger sensor state and by default assume the finger to be resting on it.
+	// Reset existing trigger sensor state and by default assume the finger to be resting on it. Because that touch is
+	// assumed, the check for a missed touch in HandleInput can't catch a 'Supported' sensor that never reports.
 	TriggerSensorMode = mode;
 	bHasTriggerSensor = (mode == EDrsMotionControllerSensorMode::Supported);
 	bIsTriggerLiftPending = false;

@@ -83,14 +83,15 @@ void FDrsXrPlatformModule::ShutdownModule()
 
 void FDrsXrPlatformModule::OnPostEngineInit()
 {
-	// A game has one session, for which the XR mode is decided here, before the first map loads. The editor decides each
-	// PIE session's mode as it begins and keeps its XR system, so that a headset connected later can still be used for
-	// VR Preview.
+	// A game has one session, for which the XR mode is decided here, before the first map loads. OnStartGameInstance
+	// would be too late, since it fires after that map's BeginPlay. The editor decides each PIE session's mode as it
+	// begins and keeps its XR system, so that a headset connected later can still be used for VR Preview.
 	if (!GIsEditor && !IsRunningCommandlet())
 	{
 		Drs::XrPlatform::SetXrModeForSession({});
 		
-		// A game that starts outside XR mode stays outside it, so shut its XR system down (as -noHMD would have).
+		// A game that starts outside XR mode stays outside it, so we shut its XR system down here (as -noHMD would have).
+		// Otherwise, OpenXR would look for a headset on every frame, and could take over one that is connected later.
 		// PostEngineInit is broadcast before the PostEngineInit modules load, so OpenXRInput hasn't yet taken a pointer
 		// to the XR system.
 		if (GEngine && GEngine->XRSystem.IsValid() && !Drs::XrPlatform::IsXrMode())

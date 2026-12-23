@@ -66,6 +66,7 @@ UDrsHandMeshComponent::UDrsHandMeshComponent()
 
 	// The physics asset's bodies are kinematic and follow the posed bones, so they push simulated objects. The hands
 	// ignore the static world and pawns, and stay out of visibility and camera traces (such as the laser pointers).
+	// The responses are set here so that a host project needs no collision profile.
 	BodyInstance.SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics, false);
 	BodyInstance.SetObjectType(ECC_WorldDynamic);
 	BodyInstance.SetResponseToAllChannels(ECR_Block);
@@ -112,8 +113,8 @@ void UDrsHandMeshComponent::OnRegister()
 		}
 	}
 
-	// The translucency with no votes follows the device's mode. It is a default rather than a vote, so nothing can
-	// withdraw it and it is never replicated: each machine's copy of the hand starts as its own device's mode says.
+	// The translucency with no votes follows the device's mode. It is a default rather than a vote, so that nothing can
+	// withdraw it and so that it is never replicated: each machine's copy of the hand starts as its own device's mode says.
 	TranslucentVotes.SetDefaultResult(Drs::XrGame::GetHandTranslucencyMode() == EDrsHandTranslucencyMode::TranslucentByDefault);
 
 	Super::OnRegister();
@@ -142,6 +143,7 @@ void UDrsHandMeshComponent::BeginPlay()
 	SetUpMaterials();
 
 	// Only the local player's hands collide, so a remote hand doesn't push objects or set off triggers on this machine.
+	// (If physics objects are ever replicated, the server's copy of a client's hands may need to collide too.)
 	if (APawn* pawn = Cast<APawn>(GetOwner()))
 	{
 		pawn->ReceiveControllerChangedDelegate.AddUniqueDynamic(this, &UDrsHandMeshComponent::HandlePawnControllerChanged);
@@ -232,7 +234,8 @@ void UDrsHandMeshComponent::CollectPSOPrecacheData(const FPSOPrecacheParams& bas
 	Super::CollectPSOPrecacheData(basePrecachePSOParams, outParams);
 
 	// Precache the material the hand isn't showing as well, like the one in slot 0, so that switching between opaque
-	// and translucent doesn't stall on creating pipeline states.
+	// and translucent shouldn't stall on creating pipeline states. (Precaching is asynchronous, so a switch straight after
+	// loading can still wait for it.)
 	UMaterialInterface* slotMaterial = GetMaterial(0);
 	const FMaterialInterfacePSOPrecacheParams* slotParams = outParams.FindByPredicate([slotMaterial](const FMaterialInterfacePSOPrecacheParams& params)
 	{

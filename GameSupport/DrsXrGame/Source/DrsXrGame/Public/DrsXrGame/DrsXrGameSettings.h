@@ -28,7 +28,7 @@ public:
 	static const UDrsXrGameSettings& Get() { return *GetDefault<UDrsXrGameSettings>(); }
 
 	/**
-	 * The material used in rendering the hand mesh collision shapes, loaded when the shapes are first shown.
+	 * The material used in rendering the hand mesh collision shapes (loaded when the shapes are first shown).
 	 * Prerequisite: It needs the 'Used with Instanced Static Meshes' flag.
 	 */
 	UPROPERTY(Config, EditAnywhere, Category = "Hand Mesh", meta = (AllowedClasses = "/Script/Engine.MaterialInterface"))

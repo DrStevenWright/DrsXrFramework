@@ -9,7 +9,7 @@
 
 #include "DrsInputAction.generated.h"
 
-/** Custom class for input actions used by Drs. */
+/** Custom class for input actions used by DRS. */
 UCLASS(BlueprintType)
 class DRSINPUT_API UDrsInputAction : public UInputAction
 {
@@ -28,8 +28,9 @@ public:
 
 protected:
 
-	// Custom ID to allow Drs code to reference input action assets without needing to expose them as properties and
-	// without being coupled to a specific asset name.
+	// Custom ID to allow DRS code to reference input action assets without needing to expose them as properties and
+	// without being coupled to a specific asset name. For an action that supplies a device-agnostic motion controller key,
+	// this must be the key's name (e.g. 'Left_Trigger_Press').
 	UPROPERTY(BlueprintReadOnly, EditDefaultsOnly, Category = "DRS|Input")
 	FName ActionID = NAME_None;
 

@@ -16,18 +16,18 @@ Shared XR gameplay pieces: the XR manager, the motion controllers, the hands, th
 
 | Read | Before changing |
 |---|---|
-| [`XrManager.md`](../../AgentDocs/DrsXrGame/XrManager.md) | `UDrsXrManagerComponent`, `IDrsXrComponentsInterface`, `UDrsXrMotionControllerComponent`, or how hand calls replicate |
+| [`XrManager.md`](../../AgentDocs/DrsXrGame/XrManager.md) | `UDrsXrManagerComponent`, `IDrsXrComponentsInterface`, or how hand calls replicate |
 | [`Hands.md`](../../AgentDocs/DrsXrGame/Hands.md) | `UDrsHandMeshComponent`, `UDrsCullingMeshComponent`, the hand meshes, materials, sockets or collision, or hand translucency |
-| [`HandPosing.md`](../../AgentDocs/DrsXrGame/HandPosing.md) | `UDrsHandAnimInstance`, `DrsTrackedHandPose.h`, or the `ABP_Hand_*` or `AS_HandPose_*` assets |
+| [`HandPosing.md`](../../AgentDocs/DrsXrGame/HandPosing.md) | `UDrsHandAnimInstance`, or the `ABP_Hand_*` or `AS_HandPose_*` assets |
 
 ## Aims and the laser pointer
 
-- **Aims aren't replicated:** a remote pawn computes the same ray from the replicated head and hand transforms. So keep the estimate in `UDrsBodyComponent` stateless (`HeadYawWithDeadZone` is the exception, kept for comparison).
+- **Aims aren't replicated:** a remote pawn computes the same ray from the replicated head and hand transforms.
 - **A pawn has one `UDrsBodyComponent`,** so that all its aims agree; without one an aim doesn't aim. Attach it to the tracking origin, never the camera, whose pitch and roll it must not take.
 - **An aim (`UDrsAimPoseComponent`) doesn't know what it is used for.** Put behaviour in its `UDrsAimPoseConfig` asset, which aims for the same purpose share: `DA_PointerAimConfig` and `DA_TeleportAimConfig` in `/DrsXrGame/Configuration`.
 - **Keep the tick order** hand mesh, body, aim, laser, so that each follows the same frame's pose.
 - **Show the laser (`UDrsLaserPointerComponent`) through its votes** (`SetLaserShown`, `SetLaserHidden`): it is off with none. It ignores its parents' visibility and fades with its hand's mesh instead.
-- The laser must draw after the translucent hands (`TranslucentSortPriority` 1). Its look, including a constant width on screen, is in its material (`/DrsXrGame/Laser/M_LaserPointer`).
+- The laser's look, including a constant width on screen, is in its material (`/DrsXrGame/Laser/M_LaserPointer`).
 
 ## Joints and config lookups
 
@@ -41,7 +41,6 @@ Shared XR gameplay pieces: the XR manager, the motion controllers, the hands, th
 
 - **Declare every console variable in `DrsXrGameDebug.h`,** named `Drs.XrGame.<Name>`, with the DrsBase wrappers (`Drs::TConsoleVar`, `Drs::FHandConsoleVar`), which are cheap to read every frame.
 - **Add to `UDrsXrGameSettings` only what several components share;** a per-component choice is a property. Its defaults are in `Config/DefaultDrsXrGame.ini`, which a project's file of the same name overrides.
-- **A soft reference in the settings isn't cooked by itself.** A project that ships the hand collision view must cook `HandCollisionRenderMaterial`, for example through Directories to Always Cook.
 
 ## Tests
 

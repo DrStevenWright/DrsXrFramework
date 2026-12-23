@@ -17,7 +17,7 @@ namespace Drs::XrPlatform
 	 *
 	 * Only one suggestion per interaction profile is effective (the last one). The DRS framework uses OnActionSetAttach
 	 * to ensure its suggestion overrides any from competing XR vendor plugins. The suggestion is what enables the runtime
-	 * ro report the hand interaction profile, which FXrControllerMonitor needs in order to distinguish from physical
+	 * to report the hand interaction profile, which FXrControllerMonitor needs in order to distinguish from physical
 	 * motion controllers.
 	 */
 	class FXrHandGestures

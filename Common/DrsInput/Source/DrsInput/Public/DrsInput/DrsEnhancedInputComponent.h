@@ -10,7 +10,7 @@
 
 #include "DrsEnhancedInputComponent.generated.h"
 
-/** Custom version of EnhancedInputComponent to support Drs APIs. */
+/** Custom version of EnhancedInputComponent to support DRS APIs. */
 UCLASS(transient, config=Input, hidecategories=(Activation, "Components|Activation"))
 class DRSINPUT_API UDrsEnhancedInputComponent : public UEnhancedInputComponent
 {

@@ -30,6 +30,8 @@ namespace Drs::XrGame
 	//---------------------------------------------
 	// Hand mirroring
 	//---------------------------------------------
+	// These mirror the data, so that a hand mesh never needs a negative scale, which breaks its physics bodies, flips
+	// the axes of everything attached to it, and complicates writing tracked joints.
 
 	inline FVector MirrorHandRelativeLocation(const FVector& location)
 	{

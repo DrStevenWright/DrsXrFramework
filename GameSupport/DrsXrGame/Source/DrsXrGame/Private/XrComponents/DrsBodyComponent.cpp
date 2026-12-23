@@ -126,8 +126,8 @@ void UDrsBodyComponent::UpdateEstimate()
 		return;
 	}
 
-	// Stateless apart from the dead-zone body direction, so that remote pawns can compute the same shoulders from the
-	// replicated head and hand transforms.
+	// Keep this stateless, so that remote pawns can compute the same shoulders, and so the same aims, from the replicated
+	// head and hand transforms. The dead-zone body direction is the exception, kept for comparison.
 	const FTransform head = camera->GetComponentTransform();
 	const FVector up = GetUpDirection();
 	const FVector forward = GetBodyForward(head, up);

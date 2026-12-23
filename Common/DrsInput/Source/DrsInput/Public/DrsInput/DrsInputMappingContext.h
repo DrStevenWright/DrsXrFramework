@@ -11,7 +11,7 @@
 
 class UDrsInputAction;
 
-/** Custom class for input mapping contexts used by Drs. */
+/** Custom class for input mapping contexts used by DRS. */
 UCLASS(BlueprintType)
 class DRSINPUT_API UDrsInputMappingContext : public UInputMappingContext
 {
