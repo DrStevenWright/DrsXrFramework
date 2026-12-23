@@ -2,5 +2,6 @@
 	"brand": "DRS",
 	"prefix": "Drs",
 	"macroPrefix": "DRS_",
-	"copyright": "Copyright (c) 2026 Steven Wright. Licensed under the MIT License."
+	"copyright": "Copyright (c) 2026 Steven Wright. Licensed under the MIT License.",
+	"language": "en-GB"
 }

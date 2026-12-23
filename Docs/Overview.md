@@ -99,7 +99,7 @@ The DRS framework is a collection of plugins organised into well-defined layers,
 
 ### Conventions
 
-DrsXrFramework follows [DevConventions](https://github.com/DrStevenWright/DevConventions), included at `Docs/Conventions/`, with its own additions for [code](CodingConventions.md), [Git](GitWorkflow.md) and [testing](Testing.md), and its brand values in [`Branding.json`](../Branding.json).
+DrsXrFramework follows [DevConventions](https://github.com/DrStevenWright/DevConventions), included at `Conventions/`, with its own additions for [code](CodingConventions.md), [Git](GitWorkflow.md) and [testing](Testing.md), and its brand values in [`Branding.json`](../Branding.json).
 
 ### Tools
 

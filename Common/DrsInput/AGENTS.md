@@ -4,10 +4,7 @@ A wrapper around Enhanced Input: custom triggers and modifiers, input action and
 
 ## What a project must set up
 
-DrsInput works fully only when the host project's config uses its classes. These are project-facing contracts, so changing them is a host-project update:
-
-- **`DefaultInputComponentClass=/Script/DrsInput.DrsEnhancedInputComponent` and `DefaultPlayerInputClass=/Script/DrsInput.DrsEnhancedPlayerInput`** in `DefaultInput.ini`. A pawn's input component is created from the first, and `UDrsMotionControllerInputComponent` binds only to a `UDrsEnhancedInputComponent`. The second releases inputs that a context change interrupts; with the stock class, the `Drs::Input` helpers silently skip the release.
-- **`IMC_MotionController` in the Enhanced Input `DefaultMappingContexts`**, with `bAddImmediately=False`. OpenXR builds its actions and interaction profile suggestions from that list, so without it the runtime never sees the motion controller bindings. `ADrsPawn` (in `DrsCore`) adds the context to the player.
+The host project's config must name DrsInput's input classes and `IMC_MotionController`: see "Game classes and input" in `Docs/ProjectSettings.md`. These are project-facing contracts, so changing them is a host-project update.
 
 ## Device-agnostic motion controller keys
 
@@ -39,6 +36,6 @@ DrsInput works fully only when the host project's config uses its classes. These
 
 ## Conventions
 
-- **Layout:** module-wide headers in `Public/DrsInput/`, the motion controller area in `MotionController/` and the tracked-hand keys in `TrackedHand/`, mirrored in `Private/` (see "Files and folders" in `Docs/Conventions/UnrealCpp.md`).
+- **Layout:** module-wide headers in `Public/DrsInput/`, the motion controller area in `MotionController/` and the tracked-hand keys in `TrackedHand/`, mirrored in `Private/` (see "Files and folders" in `Conventions/UnrealCpp.md`).
 - **Triggers and modifiers live in `Private/`.** Reflection finds them, so they need no exports.
 - **Add and remove contexts through the `Drs::Input` helpers (`DrsInputUtils.h`),** never Enhanced Input's local player subsystem directly. The helpers record why each context was added in the local player's `UDrsInputContextSubsystem` (per player, independent of any pawn or input component), and release inputs the change would otherwise leave stuck.

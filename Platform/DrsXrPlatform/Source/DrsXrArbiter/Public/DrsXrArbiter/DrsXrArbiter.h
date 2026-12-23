@@ -62,7 +62,9 @@ DRSXRARBITER_API DECLARE_LOG_CATEGORY_EXTERN(LogDrsXrArbiter, Log, All);
  * It only decides what starts at runtime. Every enabled plugin is still compiled and packaged: Android UPL files are
  * applied, and libraries staged, whatever the arbiter later selects. To leave a vendor out of a build, disable the plugin.
  *
- * Choosing the vendor: see DrsXrPlatform/CLAUDE.md. Overrides: the editor setting (UDrsXrArbiterEditorSettings), the
+ * CHOOSING THE VENDOR
+ * On Android, the device's brand and manufacturer are matched against the vendor table's keywords. On Windows, the
+ * selected runtime's Vendor decides. These override it: the editor setting (UDrsXrArbiterEditorSettings), the
  * -XrPlugin=<Id> command line, and XrArbiterProjectOverride. Commandlets load every vendor, so everything cooks.
  * When neither the runtime nor the device brand identifies the hardware (SteamVR, for one), a runtime probe reads the
  * runtime and system names from a bare OpenXR instance before the engine creates its own, so the vendor's modules still
