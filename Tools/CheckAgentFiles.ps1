@@ -11,7 +11,10 @@
     It also looks for broken links in the framework's AGENTS.md and AgentDocs files, and warns about an AGENTS.md over
     12 KB, or over 32 KiB together with those in the folders above it, where some assistants stop reading. The
     Conventions submodule is left out, except as a link target.
-    Exits 1 if it finds a CLAUDE.md or a broken link; the size warnings don't affect the exit code.
+
+    It warns too about a DRS or XR class, a console variable, an asset or a source file named in backticks in those files
+    that is no longer in the framework. A name with a wildcard or a placeholder isn't checked.
+    Exits 1 if it finds a CLAUDE.md or a broken link; the warnings don't affect the exit code.
     Works with Windows PowerShell 5.1 and PowerShell 7.
 
 .EXAMPLE
@@ -64,6 +67,23 @@ $docs = foreach ($file in (Get-ChildItem -Path $FrameworkRoot -Recurse -File -Fi
     if ($file.Name -eq 'AGENTS.md' -or $rel -match '^AgentDocs/') { [pscustomobject]@{ File = $file; Rel = $rel } }
 }
 
+# Every word in the framework's source and config, and every file's name, to look names up in.
+$known = New-Object System.Collections.Generic.HashSet[string]
+$sourceTypes = '.h', '.cpp', '.inl', '.cs', '.ini', '.xml', '.ps1', '.uplugin', '.json'
+foreach ($file in (Get-ChildItem -Path $FrameworkRoot -Recurse -File)) {
+    if ($file.FullName.Substring($FrameworkRoot.Length) -match '[\\/](Intermediate|Binaries|Saved|Conventions)[\\/]') { continue }
+    [void]$known.Add($file.Name)
+    [void]$known.Add($file.BaseName)
+    if ($sourceTypes -notcontains $file.Extension) { continue }
+    foreach ($word in [regex]::Matches([System.IO.File]::ReadAllText($file.FullName), '\w+(?:\.\w+)*')) {
+        [void]$known.Add($word.Value)
+        foreach ($part in $word.Value.Split('.')) { [void]$known.Add($part) }
+    }
+}
+
+# DRS and XR types, plugins and modules; console variables and tests; assets; and source files.
+$namePattern = '^(?:[UAFTEIS]?(?:Drs|Xr)[A-Z]\w*|Drs(?:\.\w+)+|(?:A?BP|DA|IMC|M|SM|SK|AS)_\w+|[\w.]+\.(?:h|cpp|ps1|ini|xml|uplugin))$'
+
 foreach ($doc in $docs) {
     # Links in code blocks and inline code are examples.
     $text = [System.IO.File]::ReadAllText($doc.File.FullName) -replace '(?s)```.*?```', ''
@@ -74,6 +94,17 @@ foreach ($doc in $docs) {
         # Without the submodule, its files can't be checked.
         if (-not $hasConventions -and $path.StartsWith($conventions)) { continue }
         if (-not (Test-Path -LiteralPath $path)) { $broken.Add("$($doc.Rel): $target") }
+    }
+
+    foreach ($span in ([regex]::Matches($text, '`([^`\r\n]+)`') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)) {
+        # A placeholder, a wildcard, or a name of the host project's or another repository's can't be looked up.
+        if ($span -match '[*<>]' -or $span -match '^(DrsXr(Test)?(Project|Content)|Default(Editor|Engine|Game|Input|DeviceProfiles)\.ini)$') { continue }
+        $name = (($span -replace '\(.*$', '') -split '::|/|\s')[-1]
+        if ($name -cnotmatch $namePattern -or $known.Contains($name)) { continue }
+        # A group of tests or console variables, such as Drs.XrGame, is only the start of their names.
+        $prefix = "$name."
+        if ($name -like 'Drs.*' -and ($known | Where-Object { $_.StartsWith($prefix) } | Select-Object -First 1)) { continue }
+        $warnings.Add("$($doc.Rel) names '$span', which is not in the framework.")
     }
 
     if ($doc.File.Name -ne 'AGENTS.md') { continue }

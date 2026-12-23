@@ -1,21 +1,13 @@
 # DrsXrPlatform
 
-Five modules with different load rules. Startup order matters: `DrsXrArbiter` starts at `EarliestPossible` and selects the desktop OpenXR runtime, OpenXR creates its instance at `PostConfigInit`, and the arbiter picks the vendor plugin once config is ready.
+The XR platform API over OpenXR, the XR arbiter and passthrough. Startup order matters: `DrsXrArbiter` starts at `EarliestPossible` and selects the desktop OpenXR runtime, OpenXR creates its instance at `PostConfigInit`, and the arbiter picks the vendor plugin at the same phase, once config is ready. `DrsXrPlatform` and `DrsXrMixedReality` load at `PostConfigInit`, because their OpenXR extension plugins must register before engine subsystems exist.
 
-| Module | Type, phase | Platforms | Role |
-|---|---|---|---|
-| `DrsXrArbiter` | Runtime, EarliestPossible | Win64, Android | Desktop OpenXR runtime and vendor plugin selection; early XR state shared by the others |
-| `DrsXrPlatform` | Runtime, PostConfigInit | Win64, Android | Device state, OpenXR hand extensions, hand tracking settings and the `UDrsXrPlatformLibrary` API |
-| `DrsXrMixedReality` | Runtime, PostConfigInit | Win64, Android (passthrough on Android only) | `UDrsXrPassthroughSubsystem` |
-| `DrsXrPlatformEditor` | Editor | | Per-user editor setting for the vendor plugin |
-| `DrsXrPlatformTests` | DeveloperTool | | `Drs.XrPlatform.*` tests |
+## Vendor plugins
 
-**No vendor plugin is needed** (see the root AGENTS.md): the framework calls the OpenXR extensions it needs directly, so it works the same with a vendor plugin running or absent. Projects keep a vendor plugin for vendor-only features (for Meta: anchors, scene, MRUK). For Pico, a host project's PICOOpenXR fork integrates through the Pico vendor entry and runtimes in config, with no code changes here.
-
-- **Pico controllers** come from the engine's own PICO Controller plugin (`XR_BD_controller_interaction`), which the `.uplugin` enables. It is not a vendor plugin: on a runtime without the extension, OpenXR loads it but ignores it.
-
-- **Running alongside a vendor plugin.** The native code behaves the same whether a vendor plugin runs or not, and relies on no patches in one. Extension requests and reads (GPU utilisation, hand aim) always run, since duplicates are harmless. Simultaneous hands and controllers is still resumed, because MetaXR pauses it at session start and nothing else resumes it. The hand interaction profile is DRS's (see below), so the vendors' own bindings for it (MetaXR's microgesture keys, PICOOpenXR's `PICOHI_` keys and hand motion sources) read nothing.
-- **Check the extension, not the plugin.** Over SteamVR a Meta headset still makes the arbiter pick Meta, but no Meta extension is offered. Check `IsExtensionEnabled` and the system properties.
+- **Behave the same with or without a vendor plugin,** and rely on no patches in one. Always make DRS's own extension requests and reads, since duplicates are harmless.
+- **Check the extension, not the plugin.** Over SteamVR a Meta headset still makes the arbiter pick Meta, but no Meta extension is offered.
+- **Keep resuming simultaneous hands and controllers.** MetaXR pauses it at session start, and nothing else resumes it.
+- **PICO controllers** come from the engine's own PICO Controller plugin, which the `.uplugin` enables. It is not a vendor plugin, and does nothing on a runtime without its extension.
 
 ## XR arbiter
 
@@ -24,40 +16,45 @@ Five modules with different load rules. Startup order matters: `DrsXrArbiter` st
 - **Add a vendor or a desktop runtime in config, not in code:** the tables are in `Config/DefaultDrsXrPlatform.ini`.
 - **Vendor shaders need an unarbitrated mapping.** A vendor module's global shaders register as soon as its DLL loads, which happens whenever another module links it, even if the arbiter never starts it; without the shader directory mapping, the editor then fails fatally at startup. So an integrated vendor plugin needs an unarbitrated module that maps its shader directory at `PostConfigInit`, and its own mapping must skip a directory that is already mapped.
 
-## DrsXrPlatform: device state and API
+## Device state and API
 
-- **Higher layers call `UDrsXrPlatformLibrary`**, not the engine's XR APIs, so vendor and runtime details stay here. It is a static library; there is no XR subsystem.
-- **The XR mode** (`Drs::XrPlatform::IsXrMode()` in `Public/DrsXrPlatform/DrsXrMode.h`, also `UDrsXrPlatformLibrary::IsXrMode`) means a headset is connected and the user intends to use it.
-  - In the editor it is a VR Preview session: set at `FEditorDelegates::BeginPIE` (handled by `FDrsXrPlatformModule`; the request says whether it is VR Preview, which needs a connected headset) and unset at `EndPIE`. Outside PIE it is false.
-  - In a game it is decided once, at `OnPostEngineInit`, before the first map loads (`OnStartGameInstance` fires after that map's `BeginPlay`, too late): the app started with a headset connected (OpenXR has a system) and without `-noHMD`. It never changes for the rest of the run.
-  - It is stored atomically, so it is `BlueprintThreadSafe` and cheap to query. Code that runs before a session (the extension plugins and passthrough registering at `PostConfigInit`) uses `Drs::XrPlatform::IsXrDisabledByCommandLine()`; asking `IsXrMode()` in a game before `OnPostEngineInit` hits an `ensure`.
-- **Shutting XR down outside XR mode.** At `OnPostEngineInit`, a game that started outside XR mode is made the same as a `-noHMD` run: `GEngine->ShutdownHMD()`, so OpenXR stops polling `xrGetSystem` every frame (`FOpenXRHMD::OnStartGameFrame` retries without a headset) and can't take over a headset connected later. The same handler sets the game's mode first, and relies on `OnPostEngineInit` being broadcast before the `PostEngineInit` modules load, so OpenXRInput hasn't stored its raw pointer to the XR system yet. The editor keeps its XR system, so a headset connected later still works for VR Preview. Then, with no XR system (`-noHMD`, a commandlet or server, no OpenXR instance, or shut down), it unregisters the HMD and OpenXR extension modular features, in the editor too: nothing can start XR in that run, and without an instance `FOpenXRHMDModule`'s accessors would try to create one on every call.
-- **Hands** follow the rule under Conventions in the root AGENTS.md, in every API here. A query for one hand's data (a pose, a motion source, joints) takes `EDrsHand`; a yes/no state query (`IsControllerPresent`, `IsPhysicalControllerActive`, `IsHandTrackingActive`) takes a mask and is true only when every hand in it matches (false for `None`). Add a separate "any hand" function if one is ever needed, rather than reading the mask as "any". Here the engine calls that need `EControllerHand` are `IHandTracker` and `GetCurrentInteractionProfile`.
-- **The state lives in the module** (`FDrsXrPlatformModule::GetDeviceExtensions()`, `GetHandExtensions()`, `GetControllerTracker()`), not a subsystem, because `FXrDeviceExtensions` and `FXrHandExtensions` must register as OpenXR extension plugins at `PostConfigInit`, before engine subsystems exist; that is also why the module loads then. The two extension plugins don't use each other; the tracker builds on the hand extensions, so it is created after them and destroyed first. Servers and commandlets have no device state; the library returns defaults there.
-- `FXrDeviceExtensions` tracks the worn state (`XR_EXT_user_presence`, else the session state), the system menu (several frames in `VISIBLE`, counted only once the session has been `FOCUSED`, since a session also passes through `VISIBLE` on start-up), focus, display refresh rate (`XR_FB_display_refresh_rate`) and GPU utilisation (`XR_META_performance_metrics`, on demand; only standalone Quest reports it). `FXrDelegates` broadcasts the changes.
-- `FXrHandExtensions` (`Private/Controller/DrsXrHandExtensions.h`, the second extension plugin) uses the hand extensions below, and decides hand-tracking availability and mixed controller modes. It knows nothing of the tracker: it reports interaction profile changes and session ends through its own delegates.
-- `FXrControllerTracker` (`Private/Controller/DrsXrControllerTracker.h`, not an extension plugin) owns the monitor, implements `IXrControllerSource` for it from the hand extensions and the engine's hand tracker and motion controller, ticks it, and broadcasts controller type changes.
-- `FXrControllerMonitor` decides each hand's mode from its interaction profile, falling back to joint tracking. It is public and takes an `IXrControllerSource`, so tests drive it without a headset.
-- **Hand tracking** is switched by the Hand Tracking category of `UDrsXrPlatformSettings` (Project Settings > DRS > XR Platform): controllers only, both, or hands only. It replaces MetaXR's Hand Tracking Support setting.
-  - The settings class has `Config = Engine`, because the Android UPL reads it and UPL can read only the fixed hierarchies (Engine, Game, ...).
-  - Read `HandTrackingSupport` through `UDrsXrPlatformSettings::ParseHandTrackingSupport()`, which reads config: OpenXR calls the extension plugins during `PreInitHMDDevice`, before UObjects can be created, and `GetDefault` crashes there.
-  - `FXrHandExtensions` uses the hand extensions the engine doesn't, each only where the runtime enables it:
-    - `XR_EXT_hand_interaction`: `FXrHandGestures` (`Private/Controller/DrsXrHandGestures.h`) suggests bindings for `/interaction_profiles/ext/hand_interaction_ext` and raises its gestures as DrsInput's tracked-hand keys. The runtime reports only profiles the app suggested bindings for, and `FXrControllerMonitor` needs that profile to see tracked hands.
-      - Only the last suggestion for a profile counts, and vendor plugins suggest this one too (MetaXR in `PostCreateInstance`, PICOOpenXR in `AttachActionSets`). So the action set is created per session in `AttachActionSets` and the bindings are suggested in `OnActionSetAttach`, which the engine calls after every plugin's `AttachActionSets`. Nothing is suggested when the project is controllers only.
-      - The bindings are pinch, aim activate and grasp (value and `ready_ext`), plus Meta's microgestures (`XR_META_hand_tracking_microgestures`, which DRS requests as optional) where enabled. If the runtime rejects them, they are suggested again without the microgestures, then with only the pinch value, so the profile is still reported.
-      - Each frame, `PostSyncActions` reads the actions and sends the key events through the application's message handler, as the engine's OpenXR input does. A value is pressed and released with hysteresis (`FXrGesturePress`, thresholds in the Hand Gestures category of `UDrsXrPlatformSettings`); a microgesture is a press and release in one frame. Everything held is released when an action goes inactive (a controller picked up, a hand lost), when focus is lost and when the session ends.
-    - `XR_FB_hand_tracking_aim`: the runtime's aim pose for tracked hands, through hand trackers of its own, since the engine's can't carry the aim state. Without it (SteamVR), `GetAimPose` falls back to the OpenXR aim pose.
-    - `XR_META_simultaneous_hands_and_controllers`: its structs are declared under Drs names in `DrsXrHandExtensions.cpp`, because the engine's header lacks them.
-- **Android manifest:** `DrsXrPlatform_UPL.xml` holds DRS's manifest entries for every vendor, each inside a condition for its platform; add new entries there, not in another UPL. For Meta Quest, when Package for Meta Quest is on, it sets the hand-tracking permission, feature (required for hands only) and frequency from the settings, removes any hand-tracking version meta-data so the system default applies, adds the passthrough feature when passthrough is enabled (with `android:required="false"`, so the store still offers the app to headsets without passthrough), and adds `com.oculus.enable_frame_sync`. For PICO, when Package for OpenXR Immersive is on, it marks the game activity as VR (`pvr.app.type`) and sets the hand-tracking permission, meta-data and frequency, and `enable_vst` for passthrough, from the same settings.
-  - UPL files run in an order DRS doesn't control, and the engine already adds some of these entries, so the file removes each of its entries before adding it.
-  - `addFeature` and `addPermission` skip a name that already exists, so a later plugin can't override DRS's features and permissions. Meta-data has no such check: a later plugin that adds one of the same names fails the Android build. So a vendor plugin must not set this file's meta-data. MetaXR sets it only from its own hand-tracking setting, which a DRS project leaves off, and the PICOOpenXR fork has `DRS:` patches so that it doesn't.
-- `SetFloorTrackingOrigin()` asks for OpenXR `LOCAL_FLOOR`, which the runtime may replace with `LOCAL`.
+- **Higher layers call `UDrsXrPlatformLibrary`,** not the engine's XR APIs, so that vendor and runtime details stay here. Servers and commandlets have no device state, and get defaults.
+- **Keep the device state in the module** (`FDrsXrPlatformModule`), not in a subsystem, since its extension plugins must register before subsystems exist.
+- **A query for one hand's data takes `EDrsHand`.** A yes/no state query takes a mask, and is true only when every hand in it matches (false for `None`). If an "any hand" query is needed, add a separate function.
+- **The system menu counts as open only once the session has been `FOCUSED`,** since a session also passes through `VISIBLE` on start-up.
+- **`SetFloorTrackingOrigin()`** asks for OpenXR `LOCAL_FLOOR`, which the runtime may replace with `LOCAL`.
 - `Config/Input.ini` sets the OpenXRHandTracking source names that `GetMotionControllerSource` relies on.
 
-## DrsXrMixedReality: passthrough
+### XR mode
 
-`UDrsXrPassthroughSubsystem` (game instance) turns passthrough on and off through requests and suspensions; `FXrPassthroughBackend` switches the OpenXR environment blend mode. Passthrough is compiled in only on Android (`DRS_PASSTHROUGH_SUPPORTED`) and needs `xr.OpenXRInvertAlpha` and `r.Mobile.PropagateAlpha`. With Enable Passthrough off in `UDrsXrPlatformSettings`, it is reported as unsupported and left out of the Android manifest. It is suspended while the `UDrsViewFadeLibrary` fade is opaque, and blending uses the fade's holdout.
+`UDrsXrPlatformLibrary::IsXrMode` means that a headset is connected and the user intends to use it.
 
-## Tests
+- **In the editor** it is true only in a VR Preview session. **In a game** it is decided once, at `OnPostEngineInit`, and never changes. `OnStartGameInstance` is too late: it fires after the first map's `BeginPlay`.
+- **Before a session, use `Drs::XrPlatform::IsXrDisabledByCommandLine()`,** as code that runs at `PostConfigInit` must. Asking for the XR mode before `OnPostEngineInit` hits an `ensure`.
+- **A game that starts outside XR mode shuts XR down,** as `-noHMD` does. Otherwise OpenXR looks for a headset every frame, and could take over one connected later. The editor keeps its XR system, so that a headset connected later works for VR Preview.
+- **That happens at `OnPostEngineInit`** because it is broadcast before the `PostEngineInit` modules load, so OpenXRInput hasn't yet stored its raw pointer to the XR system.
+- **With no XR system, the HMD and OpenXR extension modular features are unregistered,** in the editor too. Otherwise `FOpenXRHMDModule`'s accessors would try to create an instance on every call.
 
-`DrsXrPlatformTests` holds `Drs.XrPlatform.ControllerMonitor` (a spec), `Drs.XrPlatform.GesturePress` and `Drs.XrPlatform.Arbiter.*`: config text parsing, the vendor and runtime tables, keyword matching, the probe's matching, runtime selection, the Project Settings export round trip, and `Arbiter.Selection` for `FXrSelection::IsValid`.
+### Hand tracking
+
+- **Read the hand tracking setting with `UDrsXrPlatformSettings::ParseHandTrackingSupport()`.** OpenXR calls the extension plugins before UObjects can be created, where `GetDefault` crashes.
+- **Keep `Config = Engine` on the settings class.** The Android UPL reads it, and UPL can read only the engine's standard config files.
+- **`FXrHandExtensions` and `FXrDeviceExtensions` don't use each other.** `FXrControllerTracker` builds on the hand extensions, so it is created after them and destroyed first. `FXrControllerMonitor` takes an `IXrControllerSource`, so that tests can drive it without a headset.
+- **The hand interaction profile must be suggested for tracked hands to be seen:** the runtime reports only profiles that the app suggested bindings for.
+- **DRS's suggestion for that profile must come last,** since only the last one counts and vendor plugins suggest it too. So suggest it in `OnActionSetAttach`, which the engine calls after every plugin's `AttachActionSets`. The vendors' own bindings for it then read nothing.
+- **A runtime rejects a whole suggestion over one path it doesn't support.** Keep the fallbacks: without the microgestures, then with only the pinch value.
+- **Release every held gesture** when its action goes inactive, focus is lost or the session ends.
+- **`XR_FB_hand_tracking_aim` needs hand trackers of its own,** since the engine's can't carry the aim state. Without the extension (SteamVR), `GetAimPose` falls back to the OpenXR aim pose.
+- The structs of `XR_META_simultaneous_hands_and_controllers` are declared under Drs names, because the engine's header lacks them.
+
+## Android manifest
+
+- **Put manifest entries for every vendor in `DrsXrPlatform_UPL.xml`,** each inside a condition for its platform, not in another UPL.
+- **Remove each entry before adding it.** UPL files run in an order DRS doesn't control, and the engine already adds some of these.
+- **A vendor plugin must not set this file's meta-data.** A later plugin that adds the same name fails the Android build, as meta-data has no check for duplicates. `addFeature` and `addPermission` do, so a later plugin can't override DRS's features and permissions. MetaXR sets its own only from its hand-tracking setting, which a DRS project leaves off, and the PICOOpenXR fork has `DRS:` patches so that it doesn't.
+- **Keep the passthrough feature at `android:required="false"`,** so that the store still offers the app to headsets without it.
+
+## Passthrough
+
+- `UDrsXrPassthroughSubsystem` turns passthrough on and off through requests and suspensions. It is compiled in only on Android (`DRS_PASSTHROUGH_SUPPORTED`); the project settings it needs are in [`Docs/ProjectSettings.md`](../../Docs/ProjectSettings.md).
+- It is suspended while the `UDrsViewFadeLibrary` fade is opaque, and blending uses the fade's holdout.

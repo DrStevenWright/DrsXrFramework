@@ -1,41 +1,37 @@
 # DrsInput
 
-A wrapper around Enhanced Input: custom triggers and modifiers, input action and mapping context classes, helpers for adding and removing contexts, the device-agnostic motion controller keys and the tracked-hand gesture keys. One module, `DrsInput`, with content.
+A wrapper around Enhanced Input: custom triggers and modifiers, input action and mapping context classes, the device-agnostic motion controller keys and the tracked-hand gesture keys.
 
-## What a project must set up
+- **The input classes and `IMC_MotionController` are project-facing contracts:** a host project's config names them (see "Game classes and input" in [`Docs/ProjectSettings.md`](../../Docs/ProjectSettings.md)), so changing them is a host-project update.
+- **Add and remove contexts through the `Drs::Input` helpers (`DrsInputUtils.h`),** never Enhanced Input's local player subsystem directly. The helpers record why each context was added, and release inputs that the change would otherwise leave stuck.
+- **Triggers and modifiers live in `Private/`.** Reflection finds them, so they need no exports.
 
-The host project's config must name DrsInput's input classes and `IMC_MotionController`: see "Game classes and input" in `Docs/ProjectSettings.md`. These are project-facing contracts, so changing them is a host-project update.
+## Keys
 
-## Device-agnostic motion controller keys
+- **Register keys in `StartupModule`,** at the `PreDefault` phase, so that they exist before any asset that maps them loads. Don't move it later.
+- **Key names are serialised into assets.** Treat them like a file format: renaming one breaks every mapping context that maps it.
 
-`FMotionControllerHandKeys` (`DrsMotionControllerKeys.h`) defines one custom key per physical input per hand, such as `Left_Trigger_Press`. The flow: platform keys (e.g. Meta Touch) → `IMC_MotionController` → `UDrsInputAction`s → `UDrsMotionControllerInputComponent` → simulated device-agnostic keys → gameplay contexts, which map only to those keys.
+## Motion controller keys
 
-- **The module registers the keys in `StartupModule`** (`Drs::Input::RegisterMotionControllerKeys`), at the `PreDefault` phase, so they exist before any asset that maps them loads. Don't move it later.
-- **Key names are serialised into assets** (every mapping context that maps a key stores its `FName`). Treat them like a file format: renaming one breaks those assets.
-- **An action's `ActionID` must equal its key name**, because the input component finds the action by ID and forwards the key of the same name. The actions and the global mapping context are in `Content/MotionController/`; change a key name and its assets together.
-- Platform-specific behaviour (controller capabilities, hand tracking, emulated inputs) doesn't belong here: a higher layer tells `UDrsMotionControllerInputComponent` about the controller through its setters. The exception is touch handling, which the component does itself:
-  - **Sensor modes.** For each new controller, a higher layer sets the touch sensors' modes (`EDrsMotionControllerSensorMode`) with `SetTriggerSensorMode`, `SetThumbSensorMode` and `SetButtonSensorMode` (face buttons 1 and 2), and reports tracked hands with `SetTrackedHand`. DrsXrGame's XR manager does both, from the motion controller config.
-  - **Detect** trusts a sensor once it reports, **Supported** trusts it from the start, **Unsupported** ignores it.
-  - **Without a trusted sensor:**
-    - moving the trigger, or moving or pressing the thumbstick, counts as touching it;
-    - the trigger touch ends when the trigger returns to rest;
-    - the thumb touch ends when a face button is touched or pressed, or the menu button is pressed (a press counts whatever the button sensor mode);
-    - a face button counts as touched while it is pressed.
-  - A trigger lift that arrives while the trigger is still pressed waits for the release, through the axis updates as the trigger springs back (an axis update only makes up a missing touch, so it can't cancel the wait).
-  - A trusted trigger sensor that misses a touch (the trigger moves with no touch on) is faulty: it stops being trusted until it reports again, with a warning the first time in a session. So the touch made up from the movement ends when the trigger returns to rest, since the sensor will send no lift for it. A touch it reports late, while the trigger is pressed, trusts it again and waits for its lift. A Supported sensor starts with the touch assumed on, so it can't be caught this way until it next reports.  - A thumb sensor still reporting a touch while the thumb is on a button, with the thumbstick at rest for a second, is treated as stuck: the component makes up thumbstick touches until the sensor reports again.
-  - After a new controller, the fingers are taken to rest on the trigger and thumbstick sensors, so the first real lift registers. No face button is taken to be touched.
-  - The touch keys are forwarded only through this touch state. `IsTriggerTouched`, `IsThumbTouched`, `IsButton1Touched` and `IsButton2Touched` report it; `Drs.Input.TouchSensors` tests it.
-- **`GetGripAxis` and `GetTriggerAxis`** report the latest axis values (0 once released); `Drs.Input.AxisValues` tests them. `IsMenuPressed` reports the menu button, which has no touch sensor. DrsXrGame poses a controller hand from these and the touch state.
+`FMotionControllerHandKeys` has one key per physical input per hand, such as `Left_Trigger_Press`. Platform keys go through `IMC_MotionController` and its `UDrsInputAction`s to `UDrsMotionControllerInputComponent`, which simulates the device-agnostic keys.
+
+- **Map gameplay contexts only to the device-agnostic keys,** never to a platform's.
+- **An action's `ActionID` must equal its key name:** the input component finds the action by ID and forwards the key of the same name. The actions are in `Content/MotionController/`; change a key name and its assets together.
+- **Platform-specific behaviour doesn't belong here.** A higher layer tells `UDrsMotionControllerInputComponent` about the controller through its setters, as DrsXrGame's XR manager does for the sensor modes and tracked hands.
+
+### Touch sensors
+
+The component does its own touch handling, because sensors can be missing, faulty or stuck. `Drs.Input.TouchSensors` tests it.
+
+- **Forward the touch keys only through this touch state,** never straight from a sensor.
+- **A sensor is trusted** once it reports ('Detect'), from the start ('Supported') or never ('Unsupported'). Without a trusted one, touches are made up from presses and movement.
+- **A trigger lift that arrives while the trigger is still pressed waits for the release.** An axis update may only make up a missing touch, so that it can't cancel the wait.
+- **A trusted trigger sensor that misses a touch stops being trusted** until it reports again. A 'Supported' one can't be caught this way until it next reports, since its touch is assumed at first.
+- **A thumb sensor that still reports a touch while the thumb is on a button,** with the thumbstick at rest for a second, is treated as stuck.
+- **After a new controller, the fingers are taken to rest on the trigger and thumbstick,** so that the first real lift registers.
 
 ## Tracked-hand keys
 
-`FTrackedHandKeys` (`TrackedHand/DrsTrackedHandKeys.h`) defines the tracked-hand gesture keys, in their own category ("DRS Tracked Hand"), such as `Left_Hand_Pinch_Axis`: an axis, a press and a ready key for pinch, aim activate and grasp, and one key per microgesture (swipes and thumb tap). DrsXrPlatform raises them from the OpenXR hand interaction profile; DRS's own gesture recognition will later raise the same keys, so mappings to them don't change.
+`FTrackedHandKeys` has the tracked-hand gesture keys, such as `Left_Hand_Pinch_Axis`. DrsXrPlatform raises them from the OpenXR hand interaction profile; DRS's own gesture recognition will later raise the same keys, so mappings to them won't change.
 
-- They are raw keys that gameplay contexts map directly, not part of the motion controller flow above, and have no input actions. Mapping them in `IMC_MotionController` onto the device-agnostic keys is left for later.
-- Registered in `StartupModule` beside the motion controller keys, and their names are serialised into assets in the same way; `Drs.Input.TrackedHandKeys` tests them.
-
-## Conventions
-
-- **Layout:** module-wide headers in `Public/DrsInput/`, the motion controller area in `MotionController/` and the tracked-hand keys in `TrackedHand/`, mirrored in `Private/` (see "Files and folders" in `Conventions/UnrealCpp.md`).
-- **Triggers and modifiers live in `Private/`.** Reflection finds them, so they need no exports.
-- **Add and remove contexts through the `Drs::Input` helpers (`DrsInputUtils.h`),** never Enhanced Input's local player subsystem directly. The helpers record why each context was added in the local player's `UDrsInputContextSubsystem` (per player, independent of any pawn or input component), and release inputs the change would otherwise leave stuck.
+- **Gameplay contexts map them directly.** They aren't part of the motion controller flow and have no input actions.
