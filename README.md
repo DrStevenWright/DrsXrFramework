@@ -10,6 +10,7 @@ A cross-platform multiplayer XR framework for Unreal Engine 5.8, built as a coll
 | Unreal Engine version | 5.8 |
 | Targets | Developed for Meta Quest 3 (Link, Steam VR, Android), with tools and architecture designed to support multiple hardware targets in a single build. |
 | Setup scripts | Windows PowerShell |
+| Claude Code (optional) | 2.1.277 or later. Earlier versions don't load the project's guidance for AI assistants. |
 
 ## Documentation
 
@@ -17,35 +18,12 @@ For full documentation, see the [DrsXrFramework documentation](Docs/Documentatio
 
 ## Using the DRS XR Framework
 
-### Try it in the test project
+The framework is used through a host project, which includes it as a submodule at `Plugins/DrsXrFramework` with its settings already in place. Start from one of these:
 
-[DrsXrTestProject](https://github.com/DrStevenWright/DrsXrTestProject) is the host project for development and tests. A clean, production-ready host project will be provided when the framework is more advanced.
+- **[DrsXrProject](https://github.com/DrStevenWright/DrsXrProject)** to build your own project on the framework.
+- **[DrsXrTestProject](https://github.com/DrStevenWright/DrsXrTestProject)** to try the framework or develop it. It adds the test and showroom maps.
 
-```
-git clone --recurse-submodules https://github.com/DrStevenWright/DrsXrTestProject.git
-cd DrsXrTestProject
-powershell -ExecutionPolicy Bypass -File Plugins/DrsXrFramework/Tools/Bootstrap.ps1 -Build
-```
-
-### Add it to your own project
-
-1. From the root of your C++ project's repo, add the framework as a submodule:
-
-   ```
-   git submodule add https://github.com/DrStevenWright/DrsXrFramework.git Plugins/DrsXrFramework
-   ```
-
-2. Enable the `DrsCore` plugin in your `.uproject`. (This is the entry point that enables the whole framework.)
-3. Fetch nested submodules, generate project files and build:
-
-   ```
-   powershell -ExecutionPolicy Bypass -File Plugins/DrsXrFramework/Tools/Bootstrap.ps1 -Build
-   ```
-
-4. Set up your project's config:
-   - [Input classes and mapping context](Common/DrsInput/CLAUDE.md#what-a-project-must-set-up)
-   - [Game mode and game instance](Game/DrsCore/CLAUDE.md)
-   - [XR rendering and Android/Quest packaging](Docs/ProjectSettings.md)
+Each one's README says how to clone and build it. [Project settings](Docs/ProjectSettings.md) lists what they set up and why.
 
 ## Licence
 
