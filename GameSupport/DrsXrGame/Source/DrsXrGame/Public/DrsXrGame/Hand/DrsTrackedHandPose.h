@@ -14,7 +14,7 @@ struct FReferenceSkeleton;
  * Helpers for posing a hand mesh from tracked joints, including optional smoothing of the joints.
  * Arrays of joint locations and rotations are indexed by EHandKeypoint.
  */
-namespace Drs::XrGame::TrackedHand
+namespace Drs::TrackedHand
 {
 	/** Identifies individual fingers. */
 	enum class EFinger : uint8

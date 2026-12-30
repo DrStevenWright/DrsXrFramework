@@ -4,7 +4,7 @@
 
 #if DRS_PASSTHROUGH_SUPPORTED
 #include "DrsBase/DrsLog.h"
-#include "DrsXrMixedReality/DrsXrPassthroughSubsystem.h"
+#include "DrsXrPassthrough/DrsXrPassthroughSubsystem.h"
 #include "DrsXrPlatform/DrsXrMode.h"
 #include "DrsXrPlatform/DrsXrPlatformLibrary.h"
 #include "DrsXrPlatform/DrsXrPlatformSettings.h"
@@ -17,7 +17,7 @@
 #include "RenderUtils.h"
 #include "RHIGlobals.h"
 
-namespace Drs::XrMixedReality
+namespace Drs::XrPassthrough
 {
 	namespace
 	{
@@ -44,7 +44,7 @@ namespace Drs::XrMixedReality
 	void FXrPassthroughBackend::PostCreateSession(XrSession inSession)
 	{
 		bIsSupported = DetermineSupport();
-		DRS_LOG(LogDrsXrMixedReality, Log, "Passthrough supported: %s.", *LexToString(bIsSupported));
+		DRS_LOG(LogDrsXrPassthrough, Log, "Passthrough supported: %s.", *LexToString(bIsSupported));
 		ApplyBlendMode();
 	}
 
@@ -63,26 +63,26 @@ namespace Drs::XrMixedReality
 	{
 		if (!GetDefault<UDrsXrPlatformSettings>()->bEnablePassthrough)
 		{
-			DRS_LOG(LogDrsXrMixedReality, Log, "Passthrough not supported: it is turned off in the XR Platform project settings.");
+			DRS_LOG(LogDrsXrPassthrough, Log, "Passthrough not supported: it is turned off in the XR Platform project settings.");
 			return false;
 		}
 
 		IOpenXRHMD* openXrHmd = GetOpenXrHmd();
 		if (!openXrHmd)
 		{
-			DRS_LOG(LogDrsXrMixedReality, Warning, "Passthrough not supported: the XR system is not OpenXR.");
+			DRS_LOG(LogDrsXrPassthrough, Warning, "Passthrough not supported: the XR system is not OpenXR.");
 			return false;
 		}
 
 		if (!openXrHmd->GetSupportedEnvironmentBlendModes().Contains(XR_ENVIRONMENT_BLEND_MODE_ALPHA_BLEND))
 		{
-			DRS_LOG(LogDrsXrMixedReality, Log, "Passthrough not supported: the OpenXR runtime has no XR_ENVIRONMENT_BLEND_MODE_ALPHA_BLEND.");
+			DRS_LOG(LogDrsXrPassthrough, Log, "Passthrough not supported: the OpenXR runtime has no XR_ENVIRONMENT_BLEND_MODE_ALPHA_BLEND.");
 			return false;
 		}
 
 		if (!IOpenXRHMDModule::Get().IsExtensionEnabled(XR_EXT_COMPOSITION_LAYER_INVERTED_ALPHA_EXTENSION_NAME))
 		{
-			DRS_LOG(LogDrsXrMixedReality, Log, "Passthrough not supported: the OpenXR runtime has no XR_EXT_composition_layer_inverted_alpha.");
+			DRS_LOG(LogDrsXrPassthrough, Log, "Passthrough not supported: the OpenXR runtime has no XR_EXT_composition_layer_inverted_alpha.");
 			return false;
 		}
 
@@ -90,13 +90,13 @@ namespace Drs::XrMixedReality
 		static const TConsoleVariableData<bool>* invertAlphaVariable = IConsoleManager::Get().FindTConsoleVariableDataBool(TEXT("xr.OpenXRInvertAlpha"));
 		if (!invertAlphaVariable || !invertAlphaVariable->GetValueOnAnyThread())
 		{
-			DRS_LOG(LogDrsXrMixedReality, Warning, "Passthrough not supported: enable xr.OpenXRInvertAlpha (OpenXR project settings).");
+			DRS_LOG(LogDrsXrPassthrough, Warning, "Passthrough not supported: enable xr.OpenXRInvertAlpha (OpenXR project settings).");
 			return false;
 		}
 
 		if (!IsMobilePropagateAlphaEnabled(GMaxRHIShaderPlatform))
 		{
-			DRS_LOG(LogDrsXrMixedReality, Warning, "Passthrough not supported: enable r.Mobile.PropagateAlpha (Rendering project settings).");
+			DRS_LOG(LogDrsXrPassthrough, Warning, "Passthrough not supported: enable r.Mobile.PropagateAlpha (Rendering project settings).");
 			return false;
 		}
 
@@ -114,7 +114,7 @@ namespace Drs::XrMixedReality
 		const XrEnvironmentBlendMode blendMode = bIsVisible ? XR_ENVIRONMENT_BLEND_MODE_ALPHA_BLEND : XR_ENVIRONMENT_BLEND_MODE_OPAQUE;
 		if (openXrHmd->GetEnvironmentBlendMode() != blendMode)
 		{
-			DRS_LOG(LogDrsXrMixedReality, Log, "Passthrough %s.", bIsVisible ? TEXT("shown") : TEXT("hidden"));
+			DRS_LOG(LogDrsXrPassthrough, Log, "Passthrough %s.", bIsVisible ? TEXT("shown") : TEXT("hidden"));
 			openXrHmd->SetEnvironmentBlendMode(blendMode);
 		}
 	}

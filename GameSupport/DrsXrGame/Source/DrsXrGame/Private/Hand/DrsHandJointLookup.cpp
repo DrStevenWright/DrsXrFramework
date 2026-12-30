@@ -19,8 +19,8 @@
 UDrsHandJointLookup::UDrsHandJointLookup()
 {
 	// Every joint has an entry, so the Details panel lists them all and only the names need filling in.
-	JointNames.Reserve(Drs::XrGame::HandJointCount);
-	for (int32 index = 0; index < Drs::XrGame::HandJointCount; ++index)
+	JointNames.Reserve(Drs::Hand::HandJointCount);
+	for (int32 index = 0; index < Drs::Hand::HandJointCount; ++index)
 	{
 		JointNames.Add(static_cast<EDrsHandJoint>(index), NAME_None);
 	}
@@ -105,7 +105,7 @@ TOptional<FTransform> UDrsHandJointLookup::FindRestJointTransform(EDrsHandJoint 
 
 FTransform UDrsHandJointLookup::GetJointTransform(EDrsHandJoint joint, const USkinnedMeshComponent& handMesh) const
 {
-	for (EDrsHandJoint current = joint; current != EDrsHandJoint::Invalid; current = Drs::XrGame::GetParentHandJoint(current))
+	for (EDrsHandJoint current = joint; current != EDrsHandJoint::Invalid; current = Drs::Hand::GetParentHandJoint(current))
 	{
 		if (TOptional<FTransform> transform = FindJointTransform(current, handMesh))
 		{
@@ -118,14 +118,14 @@ FTransform UDrsHandJointLookup::GetJointTransform(EDrsHandJoint joint, const USk
 
 FTransform UDrsHandJointLookup::GetLocalJointTransform(EDrsHandJoint joint, const USkinnedMeshComponent& handMesh) const
 {
-	const EDrsHandJoint parent = Drs::XrGame::GetParentHandJoint(joint);
+	const EDrsHandJoint parent = Drs::Hand::GetParentHandJoint(joint);
 	const FTransform parentTransform = (parent == EDrsHandJoint::Invalid) ? handMesh.GetComponentTransform() : GetJointTransform(parent, handMesh);
 	return GetJointTransform(joint, handMesh).GetRelativeTransform(parentTransform);
 }
 
 FTransform UDrsHandJointLookup::GetRestJointTransform(EDrsHandJoint joint, const USkeletalMesh& mesh) const
 {
-	for (EDrsHandJoint current = joint; current != EDrsHandJoint::Invalid; current = Drs::XrGame::GetParentHandJoint(current))
+	for (EDrsHandJoint current = joint; current != EDrsHandJoint::Invalid; current = Drs::Hand::GetParentHandJoint(current))
 	{
 		if (TOptional<FTransform> transform = FindRestJointTransform(current, mesh))
 		{

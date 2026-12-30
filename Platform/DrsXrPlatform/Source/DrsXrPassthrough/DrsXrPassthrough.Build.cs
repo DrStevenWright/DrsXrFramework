@@ -2,9 +2,9 @@
 
 using UnrealBuildTool;
 
-public class DrsXrMixedReality : ModuleRules
+public class DrsXrPassthrough : ModuleRules
 {
-	public DrsXrMixedReality(ReadOnlyTargetRules Target) : base(Target)
+	public DrsXrPassthrough(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 

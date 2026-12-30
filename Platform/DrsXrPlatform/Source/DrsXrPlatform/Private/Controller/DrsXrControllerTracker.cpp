@@ -55,7 +55,7 @@ namespace Drs::XrPlatform
 		{
 			ControllerType = controllerType;
 			DRS_LOG(LogDrsXrPlatform, Log, "Controller type: %s.", *ControllerType.ToString());
-			FXrDelegates::OnControllerTypeChanged.Broadcast(ControllerType);
+			XrDelegates::OnControllerTypeChanged.Broadcast(ControllerType);
 		}
 	}
 

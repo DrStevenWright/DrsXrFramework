@@ -5,7 +5,7 @@
 #include "DrsBase/DrsLog.h"
 #include "DrsBase/Utils/DrsEnumToString.h"
 #include "DrsInput/MotionController/DrsMotionControllerInputComponent.h"
-#include "DrsPlayerUtils/DrsUserName.h"
+#include "DrsPlayerUtils/DrsPlayerUtils.h"
 #include "DrsXrGame/Config/DrsMotionControllerConfig.h"
 #include "DrsXrGame/DrsXrGame.h"
 #include "DrsXrGame/DrsXrGameUtils.h"
@@ -22,7 +22,6 @@
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(DrsXrManagerComponent)
 
-using Drs::XrPlatform::FXrDelegates;
 
 UDrsXrManagerComponent* UDrsXrManagerComponent::LocalXrManager = nullptr;
 
@@ -167,14 +166,14 @@ void UDrsXrManagerComponent::ConfigureLocalXrManager(bool isLocalPawn)
 		{
 			if (LocalXrManager && LocalXrManager != this)
 			{
-				DRS_LOG(LogDrsXrGame, Warning, "Caching a local XR manager for user '%s' while one already exists for user '%s'.", *Drs::GetUserName(this), *Drs::GetUserName(LocalXrManager));
+				DRS_LOG(LogDrsXrGame, Warning, "Caching a local XR manager for user '%s' while one already exists for user '%s'.", *Drs::Player::GetUserName(this), *Drs::Player::GetUserName(LocalXrManager));
 				LocalXrManager->ConfigureLocalXrManager(false); 
 			}
 			LocalXrManager = this;
 		}
 		
-		FXrDelegates::OnControllerTypeChanged.AddUObject(this, &UDrsXrManagerComponent::HandleControllerTypeChanged);
-		FXrDelegates::OnXrFocusStateChanged.AddWeakLambda(this, [this](bool hasFocus) { SetUserIdleState(!hasFocus); });
+		Drs::XrDelegates::OnControllerTypeChanged.AddUObject(this, &UDrsXrManagerComponent::HandleControllerTypeChanged);
+		Drs::XrDelegates::OnXrFocusStateChanged.AddWeakLambda(this, [this](bool hasFocus) { SetUserIdleState(!hasFocus); });
 		
 		InitialiseControllerType();
 		InitialiseUserIdleState();
@@ -188,8 +187,8 @@ void UDrsXrManagerComponent::ConfigureLocalXrManager(bool isLocalPawn)
 			LocalXrManager = nullptr;
 		}
 		
-		FXrDelegates::OnControllerTypeChanged.RemoveAll(this);
-		FXrDelegates::OnXrFocusStateChanged.RemoveAll(this);
+		Drs::XrDelegates::OnControllerTypeChanged.RemoveAll(this);
+		Drs::XrDelegates::OnXrFocusStateChanged.RemoveAll(this);
 
 		ResetControllerType();
 		ResetUserIdleState();
@@ -238,7 +237,7 @@ FTransform UDrsXrManagerComponent::GetLocalHandJointTransform(EDrsHand hand, EDr
 
 void UDrsXrManagerComponent::HandlePawnControllerChanged(APawn* pawn, AController* oldController, AController* newController)
 {
-	DRS_LOG(LogDrsXrGame, Verbose, "The controller changed from '%s' to '%s' for user '%s'.", *GetNameSafe(oldController), *GetNameSafe(newController), *Drs::GetUserName(this));
+	DRS_LOG(LogDrsXrGame, Verbose, "The controller changed from '%s' to '%s' for user '%s'.", *GetNameSafe(oldController), *GetNameSafe(newController), *Drs::Player::GetUserName(this));
 
 	// Reset the user's idle state, as seen from the server.
 	if (GetOwner()->HasAuthority())
@@ -342,7 +341,7 @@ const FDrsMotionControllerConfig* UDrsXrManagerComponent::FindMotionControllerCo
 		return nullptr;
 	}
 
-	Drs::XrGame::Config::FMotionControllerQuery query;
+	FDrsMotionControllerConfigKey::FQuery query;
 	query.DeviceName = ControllerType.DeviceName.ToString();
 	query.RuntimeType = UDrsXrPlatformLibrary::GetXrRuntimeType();
 	query.InteractionProfile = ControllerType.GetHand(hand).PhysicalControllerProfilePath;
@@ -412,7 +411,7 @@ const FDrsTrackedHandConfig* UDrsXrManagerComponent::FindTrackedHandConfig() con
 		return nullptr;
 	}
 
-	Drs::XrGame::Config::FLookupQuery query;
+	FDrsTrackedHandConfigKey::FQuery query;
 	query.DeviceName = ControllerType.DeviceName.ToString();
 	query.RuntimeType = UDrsXrPlatformLibrary::GetXrRuntimeType();
 
@@ -484,13 +483,13 @@ void UDrsXrManagerComponent::ApplyUserIdleState()
 {
 	bIsUserIdleStatePending = false;
 	
-	DRS_LOG(LogDrsXrGame, Log, "User '%s' flagged as %s.", *Drs::GetUserName(this), bIsUserIdle ? TEXT("idle") : TEXT("active"));
+	DRS_LOG(LogDrsXrGame, Log, "User '%s' flagged as %s.", *Drs::Player::GetUserName(this), bIsUserIdle ? TEXT("idle") : TEXT("active"));
 
 	// Hide hands while the user is idle.
 	if (bIsConfigured)
 	{
-		XrComponents.Left.HandMesh->HideHand(bIsUserIdle, Drs::XrGame::HandHideReason::Idle);
-		XrComponents.Right.HandMesh->HideHand(bIsUserIdle, Drs::XrGame::HandHideReason::Idle);
+		XrComponents.Left.HandMesh->HideHand(bIsUserIdle, Drs::HandHideReason::Idle);
+		XrComponents.Right.HandMesh->HideHand(bIsUserIdle, Drs::HandHideReason::Idle);
 	}
 
 	// Notify of idle state change.
@@ -559,7 +558,7 @@ void UDrsXrManagerComponent::UpdateHeartbeat()
 	{
 		if (!bIsUserIdle && (now - LastHeartbeatReceivedTime) > HeartbeatTimeout)
 		{
-			DRS_LOG(LogDrsXrGame, Log, "No heartbeat received for %.1fs. User '%s' flagged as idle.", HeartbeatTimeout, *Drs::GetUserName(this));
+			DRS_LOG(LogDrsXrGame, Log, "No heartbeat received for %.1fs. User '%s' flagged as idle.", HeartbeatTimeout, *Drs::Player::GetUserName(this));
 			SetUserIdleState(true);
 		}
 	}
@@ -595,7 +594,7 @@ void UDrsXrManagerComponent::ReplicateHandHiddenState(Drs::TBadge<UDrsHandMeshCo
 	}
 	else
 	{
-		DRS_LOG(LogDrsXrGame, Warning, "Invalid call to ReplicateHandHiddenState for remote user '%s'.", *Drs::GetUserName(this));
+		DRS_LOG(LogDrsXrGame, Warning, "Invalid call to ReplicateHandHiddenState for remote user '%s'.", *Drs::Player::GetUserName(this));
 	}
 }
 
@@ -641,7 +640,7 @@ void UDrsXrManagerComponent::ReplicateHandTranslucency(Drs::TBadge<UDrsHandMeshC
 	}
 	else
 	{
-		DRS_LOG(LogDrsXrGame, Warning, "Invalid call to ReplicateHandTranslucency for remote user '%s'.", *Drs::GetUserName(this));
+		DRS_LOG(LogDrsXrGame, Warning, "Invalid call to ReplicateHandTranslucency for remote user '%s'.", *Drs::Player::GetUserName(this));
 	}
 }
 
@@ -705,7 +704,7 @@ void UDrsXrManagerComponent::ReplicateHandColour(Drs::TBadge<UDrsHandMeshCompone
 	}
 	else
 	{
-		DRS_LOG(LogDrsXrGame, Warning, "Invalid call to ReplicateHandColour for remote user '%s'.", *Drs::GetUserName(this));
+		DRS_LOG(LogDrsXrGame, Warning, "Invalid call to ReplicateHandColour for remote user '%s'.", *Drs::Player::GetUserName(this));
 	}
 }
 
@@ -783,7 +782,7 @@ void UDrsXrManagerComponent::ApplyHandReplicationData()
 		if (handMesh && OwningPawn && !OwningPawn->IsLocallyControlled())
 		{
 			DRS_LOG(LogDrsXrGame, Verbose, "Applying the replicated %s hand state of user '%s': %d hidden, %d translucency and %d colour entries.",
-				*Drs::EnumToString(hand), *Drs::GetUserName(this), data.HiddenState.Num(), data.TranslucencyState.Num(), data.ColourState.Num());
+				*Drs::EnumToString(hand), *Drs::Player::GetUserName(this), data.HiddenState.Num(), data.TranslucencyState.Num(), data.ColourState.Num());
 
 			for (const FName& reason : data.HiddenState)
 			{

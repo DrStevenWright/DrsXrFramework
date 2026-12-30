@@ -18,14 +18,13 @@
 #include "DrsXrGame/XrComponents/DrsXrManagerComponent.h"
 #include "DrsXrGame/XrComponents/DrsXrMotionControllerComponent.h"
 #include "DrsXrGameTestTypes.h"
+#include "Engine/World.h"
 #include "HeadMountedDisplayTypes.h"
 #include "Misc/AutomationTest.h"
 #include "Modules/ModuleManager.h"
 #include "ReferenceSkeleton.h"
 #include "UObject/UnrealType.h"
 
-using Drs::XrGame::Config::FLookupQuery;
-using Drs::XrGame::Config::FMotionControllerQuery;
 
 IMPLEMENT_MODULE(FDefaultModuleImpl, DrsXrGameTests)
 
@@ -33,17 +32,17 @@ IMPLEMENT_MODULE(FDefaultModuleImpl, DrsXrGameTests)
 
 namespace
 {
-	FLookupQuery MakeQuery(const TCHAR* deviceName, const TCHAR* runtimeType)
+	FDrsXrConfigLookupKey::FQuery MakeQuery(const TCHAR* deviceName, const TCHAR* runtimeType)
 	{
-		FLookupQuery query;
+		FDrsXrConfigLookupKey::FQuery query;
 		query.DeviceName = deviceName;
 		query.RuntimeType = runtimeType;
 		return query;
 	}
 
-	FMotionControllerQuery MakeControllerQuery(const TCHAR* deviceName, const TCHAR* runtimeType, const TCHAR* profile, EDrsHand hand)
+	FDrsMotionControllerConfigKey::FQuery MakeControllerQuery(const TCHAR* deviceName, const TCHAR* runtimeType, const TCHAR* profile, EDrsHand hand)
 	{
-		FMotionControllerQuery query;
+		FDrsMotionControllerConfigKey::FQuery query;
 		query.DeviceName = deviceName;
 		query.RuntimeType = runtimeType;
 		query.InteractionProfile = profile;
@@ -77,7 +76,7 @@ namespace
 		TMap<EDrsHandJoint, FName>& names = *property->ContainerPtrToValuePtr<TMap<EDrsHandJoint, FName>>(lookup);
 		for (int32 joint = 0; joint < EHandKeypointCount; ++joint)
 		{
-			names.Add(Drs::XrGame::ToHandJoint(static_cast<EHandKeypoint>(joint)), getBoneName(joint));
+			names.Add(Drs::Hand::ToHandJoint(static_cast<EHandKeypoint>(joint)), getBoneName(joint));
 		}
 
 		return lookup;
@@ -177,16 +176,16 @@ bool FDrsXrGameLookupFirstMatchTest::RunTest(const FString& parameters)
 		MakeTrackedHandEntry(TEXT("Default"), {}, {}),
 	};
 
-	const auto findDescription = [&entries](const FLookupQuery& query)
+	const auto findDescription = [&entries](const FDrsXrConfigLookupKey::FQuery& query)
 	{
-		const FDrsTrackedHandConfigEntry* entry = Drs::XrGame::Config::FindFirstEntry(entries, query);
+		const FDrsTrackedHandConfigEntry* entry = Drs::XrConfig::FindFirstEntry(entries, query);
 		return entry ? entry->Description : FString();
 	};
 
 	TestEqual(TEXT("The first matching entry wins"), findDescription(MakeQuery(TEXT("Meta Quest 3"), TEXT("Android"))), FString(TEXT("Quest on Android")));
 	TestEqual(TEXT("Later entries match when earlier ones don't"), findDescription(MakeQuery(TEXT("Meta Quest 3"), TEXT("Oculus"))), FString(TEXT("Quest")));
 	TestEqual(TEXT("An empty key acts as the default"), findDescription(MakeQuery(TEXT("Valve Index"), TEXT("SteamVR"))), FString(TEXT("Default")));
-	TestNull(TEXT("No entries, no match"), Drs::XrGame::Config::FindFirstEntry(TArray<FDrsTrackedHandConfigEntry>(), MakeQuery(TEXT("Meta Quest 3"), TEXT("Oculus"))));
+	TestNull(TEXT("No entries, no match"), Drs::XrConfig::FindFirstEntry(TArray<FDrsTrackedHandConfigEntry>(), MakeQuery(TEXT("Meta Quest 3"), TEXT("Oculus"))));
 
 	return true;
 }
@@ -234,7 +233,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDrsXrGameHandJointParentsTest, "Drs.XrGame.Han
 
 bool FDrsXrGameHandJointParentsTest::RunTest(const FString& parameters)
 {
-	using Drs::XrGame::GetParentHandJoint;
+	using Drs::Hand::GetParentHandJoint;
 
 	TestEqual(TEXT("The wrist is the root"), GetParentHandJoint(EDrsHandJoint::Wrist), EDrsHandJoint::Invalid);
 	TestEqual(TEXT("The palm hangs from the wrist"), GetParentHandJoint(EDrsHandJoint::Palm), EDrsHandJoint::Wrist);
@@ -245,12 +244,12 @@ bool FDrsXrGameHandJointParentsTest::RunTest(const FString& parameters)
 	TestEqual(TEXT("The wrist socket hangs from the wrist"), GetParentHandJoint(EDrsHandJoint::WristSocket), EDrsHandJoint::Wrist);
 	TestEqual(TEXT("The aim socket hangs from the wrist"), GetParentHandJoint(EDrsHandJoint::AimSocket), EDrsHandJoint::Wrist);
 
-	for (int32 index = 0; index < Drs::XrGame::HandJointCount; ++index)
+	for (int32 index = 0; index < Drs::Hand::HandJointCount; ++index)
 	{
 		const EDrsHandJoint joint = static_cast<EDrsHandJoint>(index);
 		EDrsHandJoint current = joint;
 		int32 steps = 0;
-		while (current != EDrsHandJoint::Wrist && current != EDrsHandJoint::Invalid && steps <= Drs::XrGame::HandJointCount)
+		while (current != EDrsHandJoint::Wrist && current != EDrsHandJoint::Invalid && steps <= Drs::Hand::HandJointCount)
 		{
 			current = GetParentHandJoint(current);
 			++steps;
@@ -269,13 +268,13 @@ bool FDrsXrGameHandJointKeypointMappingTest::RunTest(const FString& parameters)
 	for (int32 index = 0; index < EHandKeypointCount; ++index)
 	{
 		const EHandKeypoint keypoint = static_cast<EHandKeypoint>(index);
-		const EDrsHandJoint joint = Drs::XrGame::ToHandJoint(keypoint);
-		const TOptional<EHandKeypoint> roundTrip = Drs::XrGame::ToHandKeypoint(joint);
-		TestTrue(FString::Printf(TEXT("Keypoint %d maps to a tracked joint"), index), Drs::XrGame::IsTrackedHandJoint(joint));
+		const EDrsHandJoint joint = Drs::Hand::ToHandJoint(keypoint);
+		const TOptional<EHandKeypoint> roundTrip = Drs::Hand::ToHandKeypoint(joint);
+		TestTrue(FString::Printf(TEXT("Keypoint %d maps to a tracked joint"), index), Drs::Hand::IsTrackedHandJoint(joint));
 		TestTrue(FString::Printf(TEXT("Keypoint %d maps back"), index), roundTrip.IsSet() && roundTrip.GetValue() == keypoint);
 	}
 
-	TestFalse(TEXT("A DRS socket has no keypoint"), Drs::XrGame::ToHandKeypoint(EDrsHandJoint::AimSocket).IsSet());
+	TestFalse(TEXT("A DRS socket has no keypoint"), Drs::Hand::ToHandKeypoint(EDrsHandJoint::AimSocket).IsSet());
 
 	return true;
 }
@@ -314,7 +313,7 @@ bool FDrsXrGameHandMeshVotesTest::RunTest(const FString& parameters)
 
 	// Hiding doesn't propagate: only children tagged to hide with the handMesh do.
 	USceneComponent* tagged = NewObject<USceneComponent>();
-	tagged->ComponentTags.Add(Drs::XrGame::HideWithHandTag);
+	tagged->ComponentTags.Add(Drs::Hand::HideWithHandTag);
 	tagged->AttachToComponent(handMesh, FAttachmentTransformRules::KeepRelativeTransform);
 	USceneComponent* untagged = NewObject<USceneComponent>();
 	untagged->AttachToComponent(handMesh, FAttachmentTransformRules::KeepRelativeTransform);
@@ -349,7 +348,7 @@ bool FDrsXrGameHandMeshVotesTest::RunTest(const FString& parameters)
 	// Each mode has its own default transform, which a mode change applies unless code controls the transform.
 	const auto setMode = [handMesh](EDrsXrControllerMode mode) { handMesh->SetControllerMode(Drs::CounterfeitBadge<UDrsXrManagerComponent>(), mode); };
 	const FTransform controllerTransform(FRotator(0.0, 0.0, 90.0), FVector(-6.64, 1.83, 0.0));
-	handMesh->SetModeRelativeTransforms(controllerTransform, FTransform::Identity);
+	handMesh->SetControllerRelativeTransform(controllerTransform);
 	TestTrue(TEXT("Controller mode transform"), handMesh->GetRelativeTransform().Equals(controllerTransform));
 	setMode(EDrsXrControllerMode::TrackedHand);
 	TestTrue(TEXT("Tracked mode transform"), handMesh->IsHandTracking() && handMesh->GetRelativeTransform().Equals(FTransform::Identity));
@@ -368,6 +367,23 @@ bool FDrsXrGameHandMeshVotesTest::RunTest(const FString& parameters)
 	handMesh->RequestControlOfHandTransform(TEXT("Grab"));
 	handMesh->ReleaseControlOfHandTransform(TEXT("Grab"), 0.5f);
 	TestTrue(TEXT("A timed release is still overridden while it returns"), handMesh->IsHandTransformOverridden());
+
+	// The transform a hand is first registered with is its controller mode's, and later registrations keep it.
+	UWorld* world = UWorld::CreateWorld(EWorldType::Inactive, false);
+	UDrsHandMeshComponent* placed = NewObject<UDrsHandMeshComponent>(world->SpawnActor<AActor>());
+	placed->SetRelativeTransform(controllerTransform);
+	placed->RegisterComponent();
+	TestTrue(TEXT("Read when first registered"), placed->GetControllerRelativeTransform().Equals(controllerTransform));
+	placed->SetRelativeTransform(moved);
+	placed->ReregisterComponent();
+	TestTrue(TEXT("Not read again"), placed->GetControllerRelativeTransform().Equals(controllerTransform));
+
+	UDrsHandMeshComponent* preset = NewObject<UDrsHandMeshComponent>(world->SpawnActor<AActor>());
+	preset->SetControllerRelativeTransform(controllerTransform);
+	preset->SetRelativeTransform(moved);
+	preset->RegisterComponent();
+	TestTrue(TEXT("A transform set before registration is kept"), preset->GetControllerRelativeTransform().Equals(controllerTransform));
+	world->DestroyWorld(false);
 
 	return true;
 }
@@ -448,21 +464,22 @@ bool FDrsXrGameXrComponentsValidateTest::RunTest(const FString& parameters)
 
 	// A hand: each problem is reported once, in its own category.
 	components = makeComponents();
-	Drs::XrGame::FXrComponentsErrors handErrors;
-	TestTrue(TEXT("A complete hand is valid"), components.Left.Validate(EDrsHand::Left, components.TrackingOrigin, handErrors) && handErrors.IsEmpty());
+	FDrsXrComponents::FErrors handErrors;
+	TestTrue(TEXT("A complete hand is valid"), components.ValidateHand(EDrsHand::Left, handErrors) && handErrors.IsEmpty());
 
-	FDrsXrHandComponents hand = makeHand(EDrsHand::Left, components.TrackingOrigin);
+	FDrsXrHandComponents& hand = components.Left;
+	hand = makeHand(EDrsHand::Left, components.TrackingOrigin);
 	hand.MotionInput = nullptr;
 	hand.Palm = nullptr;
 	hand.Fingertip = nullptr;
-	handErrors = Drs::XrGame::FXrComponentsErrors();
-	TestFalse(TEXT("A hand with components missing is invalid"), hand.Validate(EDrsHand::Left, components.TrackingOrigin, handErrors));
+	handErrors = FDrsXrComponents::FErrors();
+	TestFalse(TEXT("A hand with components missing is invalid"), components.ValidateHand(EDrsHand::Left, handErrors));
 	TestEqual(TEXT("Each missing component is reported"), handErrors.Missing.Num(), 3);
 	TestTrue(TEXT("Only as missing"), handErrors.BadAttachment.IsEmpty() && handErrors.BadHand.IsEmpty());
 
 	hand = makeHand(EDrsHand::Right, components.TrackingOrigin);
-	handErrors = Drs::XrGame::FXrComponentsErrors();
-	TestFalse(TEXT("A hand set for the other hand is invalid"), hand.Validate(EDrsHand::Left, components.TrackingOrigin, handErrors));
+	handErrors = FDrsXrComponents::FErrors();
+	TestFalse(TEXT("A hand set for the other hand is invalid"), components.ValidateHand(EDrsHand::Left, handErrors));
 	TestEqual(TEXT("Each component with a hand is reported"), handErrors.BadHand.Num(), 4);
 	TestTrue(TEXT("Only as set for the other hand"), handErrors.Missing.IsEmpty() && handErrors.BadAttachment.IsEmpty());
 
@@ -471,16 +488,16 @@ bool FDrsXrGameXrComponentsValidateTest::RunTest(const FString& parameters)
 	hand.HandMesh = NewObject<UDrsHandMeshComponent>();
 	hand.HandMesh->SetHand(EDrsHand::Left);
 	hand.HandMesh->SetupAttachment(components.TrackingOrigin);
-	handErrors = Drs::XrGame::FXrComponentsErrors();
-	TestFalse(TEXT("A hand attached wrongly is invalid"), hand.Validate(EDrsHand::Left, components.TrackingOrigin, handErrors));
+	handErrors = FDrsXrComponents::FErrors();
+	TestFalse(TEXT("A hand attached wrongly is invalid"), components.ValidateHand(EDrsHand::Left, handErrors));
 	TestEqual(TEXT("Each wrong attachment is reported"), handErrors.BadAttachment.Num(), 2);
 	TestTrue(TEXT("Only as attached wrongly"), handErrors.Missing.IsEmpty() && handErrors.BadHand.IsEmpty());
 
 	// A missing component's attachment isn't also reported.
 	hand = makeHand(EDrsHand::Left, components.TrackingOrigin);
 	hand.MotionController = nullptr;
-	handErrors = Drs::XrGame::FXrComponentsErrors();
-	hand.Validate(EDrsHand::Left, components.TrackingOrigin, handErrors);
+	handErrors = FDrsXrComponents::FErrors();
+	components.ValidateHand(EDrsHand::Left, handErrors);
 	TestTrue(TEXT("A missing parent is reported only as missing"), handErrors.Missing.Num() == 1 && handErrors.BadAttachment.IsEmpty());
 
 	return true;
@@ -493,10 +510,10 @@ bool FDrsXrGameHandPoseTest::RunTest(const FString& parameters)
 {
 	// A hand's rest shape: every tracked joint has a bone, parents first, and the finger bones stretch.
 	const FReferenceSkeleton skeleton = MakeTestHandSkeleton();
-	const Drs::XrGame::TrackedHand::FRestShape shape = Drs::XrGame::TrackedHand::BuildRestShape(skeleton, *MakeTestHandJointLookup(GetTestHandBoneName));
+	const Drs::TrackedHand::FRestShape shape = Drs::TrackedHand::BuildRestShape(skeleton, *MakeTestHandJointLookup(GetTestHandBoneName));
 	TestEqual(TEXT("Every tracked joint has a bone"), shape.Bones.Num(), EHandKeypointCount);
 	TestTrue(TEXT("The fingers have a length at rest"), shape.RestFingerLength > 10.0f);
-	TestEqual(TEXT("Every finger but the thumb has a palm bone pair"), Drs::XrGame::TrackedHand::FindPalmBones(shape).Num(), 4);
+	TestEqual(TEXT("Every finger but the thumb has a palm bone pair"), Drs::TrackedHand::FindPalmBones(shape).Num(), 4);
 
 	bool isParentFirst = true;
 	int32 stretchedBones = 0;
@@ -512,45 +529,45 @@ bool FDrsXrGameHandPoseTest::RunTest(const FString& parameters)
 	// Joints at the rest pose fit the skeleton exactly: no thickness or length change.
 	TArray<FVector> restLocations;
 	restLocations.Init(FVector::ZeroVector, EHandKeypointCount);
-	for (const Drs::XrGame::TrackedHand::FBone& bone : shape.Bones)
+	for (const Drs::TrackedHand::FBone& bone : shape.Bones)
 	{
 		restLocations[bone.Joint] = FAnimationRuntime::GetComponentSpaceTransformRefPose(skeleton, bone.BoneIndex).GetLocation();
 	}
 
-	TestEqual(TEXT("Rest finger length matches"), Drs::XrGame::TrackedHand::GetTotalFingerLength(restLocations), shape.RestFingerLength, 0.01f);
-	using Drs::XrGame::TrackedHand::EFinger;
-	const TStaticArray<float, Drs::XrGame::TrackedHand::EFingerCount> fingerLengths = Drs::XrGame::TrackedHand::GetFingerLengths(restLocations);
+	TestEqual(TEXT("Rest finger length matches"), Drs::TrackedHand::GetTotalFingerLength(restLocations), shape.RestFingerLength, 0.01f);
+	using Drs::TrackedHand::EFinger;
+	const TStaticArray<float, Drs::TrackedHand::EFingerCount> fingerLengths = Drs::TrackedHand::GetFingerLengths(restLocations);
 	const float indexLength = FVector::Dist(restLocations[static_cast<int32>(EHandKeypoint::IndexProximal)], restLocations[static_cast<int32>(EHandKeypoint::IndexIntermediate)])
 		+ FVector::Dist(restLocations[static_cast<int32>(EHandKeypoint::IndexIntermediate)], restLocations[static_cast<int32>(EHandKeypoint::IndexDistal)])
 		+ FVector::Dist(restLocations[static_cast<int32>(EHandKeypoint::IndexDistal)], restLocations[static_cast<int32>(EHandKeypoint::IndexTip)]);
 	TestEqual(TEXT("A finger runs from its proximal joint to its tip"), fingerLengths[static_cast<int32>(EFinger::Index)], indexLength, 0.01f);
 	TestEqual(TEXT("The total leaves out the thumb"), shape.RestFingerLength, fingerLengths[static_cast<int32>(EFinger::Index)] + fingerLengths[static_cast<int32>(EFinger::Middle)]
 		+ fingerLengths[static_cast<int32>(EFinger::Ring)] + fingerLengths[static_cast<int32>(EFinger::Little)], 0.01f);
-	TestEqual(TEXT("Rest thickness scale is 1"), Drs::XrGame::TrackedHand::GetThicknessScale(shape, restLocations), 1.0f, 0.001f);
-	for (const Drs::XrGame::TrackedHand::FBone& bone : shape.Bones)
+	TestEqual(TEXT("Rest thickness scale is 1"), Drs::TrackedHand::GetThicknessScale(shape, restLocations), 1.0f, 0.001f);
+	for (const Drs::TrackedHand::FBone& bone : shape.Bones)
 	{
-		TestTrue(FString::Printf(TEXT("Joint %d rest scale is 1"), bone.Joint), Drs::XrGame::TrackedHand::GetBoneScale(bone, restLocations, 1.0f).Equals(FVector::OneVector, 0.001f));
+		TestTrue(FString::Printf(TEXT("Joint %d rest scale is 1"), bone.Joint), Drs::TrackedHand::GetBoneScale(bone, restLocations, 1.0f).Equals(FVector::OneVector, 0.001f));
 	}
 
 	// A hand scaled about the wrist is thicker by the same factor, and its bones keep their rest length.
 	TArray<FVector> scaledLocations = restLocations;
-	Drs::XrGame::TrackedHand::ScaleAboutWrist(scaledLocations, 1.2f);
+	Drs::TrackedHand::ScaleAboutWrist(scaledLocations, 1.2f);
 	TestTrue(TEXT("The wrist stays put"), scaledLocations[static_cast<int32>(EHandKeypoint::Wrist)].Equals(restLocations[static_cast<int32>(EHandKeypoint::Wrist)]));
-	const float thickness = Drs::XrGame::TrackedHand::GetThicknessScale(shape, scaledLocations);
+	const float thickness = Drs::TrackedHand::GetThicknessScale(shape, scaledLocations);
 	TestEqual(TEXT("Scaled thickness"), thickness, 1.2f, 0.001f);
-	TestTrue(TEXT("Scaled bones need no extra stretch"), Drs::XrGame::TrackedHand::GetBoneScale(shape.Bones[2], scaledLocations, thickness).Equals(FVector(1.2f), 0.001f));
+	TestTrue(TEXT("Scaled bones need no extra stretch"), Drs::TrackedHand::GetBoneScale(shape.Bones[2], scaledLocations, thickness).Equals(FVector(1.2f), 0.001f));
 
 	// The wrist is placed behind the knuckles at the mesh's palm length, scaled, wherever the runtime put it.
 	const int32 wristIndex = static_cast<int32>(EHandKeypoint::Wrist);
 	const int32 middleProximal = static_cast<int32>(EHandKeypoint::MiddleProximal);
 	TArray<FVector> fittedLocations = restLocations;
-	Drs::XrGame::TrackedHand::FitWristToKnuckles(shape, fittedLocations, 1.0f);
+	Drs::TrackedHand::FitWristToKnuckles(shape, fittedLocations, 1.0f);
 	TestTrue(TEXT("A rest wrist stays put"), fittedLocations[wristIndex].Equals(restLocations[wristIndex], 0.001f));
 
 	const FVector palmDirection = (restLocations[wristIndex] - restLocations[middleProximal]).GetSafeNormal();
 	fittedLocations[wristIndex] += palmDirection * 2.0f;
-	Drs::XrGame::TrackedHand::FitWristToKnuckles(shape, fittedLocations, 1.2f);
-	TestEqual(TEXT("A wrist placed too far back moves to the scaled palm length"), Drs::XrGame::TrackedHand::GetPalmLength(fittedLocations), shape.RestPalmLength * 1.2f, 0.001f);
+	Drs::TrackedHand::FitWristToKnuckles(shape, fittedLocations, 1.2f);
+	TestEqual(TEXT("A wrist placed too far back moves to the scaled palm length"), Drs::TrackedHand::GetPalmLength(fittedLocations), shape.RestPalmLength * 1.2f, 0.001f);
 	TestTrue(TEXT("The wrist stays on the line from the knuckle"), (fittedLocations[wristIndex] - restLocations[middleProximal]).GetSafeNormal().Equals(palmDirection, 0.001f));
 
 	// Smoothing passes the first frame through, then trails behind a moved finger without separating the bones.
@@ -561,8 +578,8 @@ bool FDrsXrGameHandPoseTest::RunTest(const FString& parameters)
 	FDrsTrackedHandPoseBlend blend;
 	blend.RootBlendSpeed = 0.0f;
 	blend.PoseBlendGainFactor = 0.0f;
-	Drs::XrGame::TrackedHand::FBlendState state;
-	Drs::XrGame::TrackedHand::BlendPose(blend, state, FTransform::Identity, rotations, locations, 1.0f / 72.0f);
+	Drs::TrackedHand::FBlendState state;
+	Drs::TrackedHand::BlendPose(blend, state, FTransform::Identity, rotations, locations, 1.0f / 72.0f);
 	TestTrue(TEXT("First frame passes through"), locations[10].Equals(restLocations[10]) && state.bIsPoseInitialised);
 
 	const int32 indexProximal = static_cast<int32>(EHandKeypoint::IndexProximal);
@@ -574,7 +591,7 @@ bool FDrsXrGameHandPoseTest::RunTest(const FString& parameters)
 	}
 
 	TArray<FVector> bentLocations = restLocations;
-	Drs::XrGame::TrackedHand::BlendPose(blend, state, FTransform::Identity, bentRotations, bentLocations, 1.0f / 72.0f);
+	Drs::TrackedHand::BlendPose(blend, state, FTransform::Identity, bentRotations, bentLocations, 1.0f / 72.0f);
 	const float trailing = FMath::RadiansToDegrees(bentRotations[indexProximal].AngularDistance(FQuat(FVector::YAxisVector, FMath::DegreesToRadians(40.0f))));
 	TestTrue(TEXT("A moved finger trails behind"), trailing > 1.0f);
 	const float boneLength = FVector::Dist(bentLocations[indexProximal], bentLocations[indexProximal + 1]);
@@ -587,7 +604,8 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDrsXrGameHandPoseMirrorTest, "Drs.XrGame.HandP
 
 bool FDrsXrGameHandPoseMirrorTest::RunTest(const FString& parameters)
 {
-	using namespace Drs::XrGame;
+	using Drs::XrGame::MirrorHandLocalPose;
+	using Drs::XrGame::MirrorHandRelativeRotation;
 
 	// Two small hands, built here rather than loaded, with their bones in different orders and at their own rest
 	// locations, and a bone that follows no joint.

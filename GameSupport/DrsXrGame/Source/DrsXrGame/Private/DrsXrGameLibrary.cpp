@@ -14,5 +14,5 @@ bool UDrsXrGameLibrary::IsLocalPawnReady(const UObject* worldContext)
 
 EDrsHandTranslucencyMode UDrsXrGameLibrary::GetHandTranslucencyMode()
 {
-	return Drs::XrGame::GetHandTranslucencyMode();
+	return Drs::Hand::GetHandTranslucencyMode();
 }

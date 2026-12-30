@@ -13,7 +13,7 @@
 using Drs::XrPlatform::FXrControllerMonitor;
 using Drs::XrPlatform::IXrControllerSource;
 
-namespace DrsXrControllerMonitorTest
+namespace Drs::ControllerMonitorTest
 {
 	const FString TouchProfile(TEXT("/interaction_profiles/meta/touch_controller_plus"));
 	const FString PicoProfile(TEXT("/interaction_profiles/bytedance/pico4s_controller"));
@@ -88,7 +88,7 @@ END_DEFINE_SPEC(FDrsXrControllerMonitorSpec)
 
 void FDrsXrControllerMonitorSpec::Define()
 {
-	using namespace DrsXrControllerMonitorTest;
+	using namespace Drs::ControllerMonitorTest;
 
 	Describe(TEXT("Classify"), [this]()
 	{

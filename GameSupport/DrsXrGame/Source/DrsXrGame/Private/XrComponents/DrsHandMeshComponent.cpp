@@ -9,7 +9,7 @@
 #include "DrsBase/DrsDebug.h"
 #include "DrsBase/DrsLog.h"
 #include "DrsBase/Utils/DrsEnumToString.h"
-#include "DrsPlayerUtils/DrsUserName.h"
+#include "DrsPlayerUtils/DrsPlayerUtils.h"
 #include "DrsXrGame/DrsCullingMeshComponent.h"
 #include "DrsXrGame/DrsXrGame.h"
 #include "DrsXrGame/DrsXrGameDebug.h"
@@ -42,14 +42,20 @@
 
 namespace
 {
-	const FName ColourParameterName(TEXT("Color"));
-	const FName FadeParameterName(TEXT("Fade"));
+	namespace MaterialParameter
+	{
+		const FName Colour(TEXT("Color"));
+		const FName Fade(TEXT("Fade"));
+	}
 
-	// The hand's bodies are resized only when its size has changed by this much (relative) for BodyResizeDelay seconds.
-	// Changing a body's shape rebuilds it and drops its contacts, so resizing every frame would stop tracked hands pushing.
-	constexpr float BodyScaleTolerance = 0.05f;
-	constexpr float BodyResizeDelay = 0.5f;
-	constexpr float MaxBodyResizeStep = 0.1f;
+	namespace BodyResize
+	{
+		// The hand's bodies are resized only when its size has changed by this much (relative) for Delay seconds.
+		// Changing a body's shape rebuilds it and drops its contacts, so resizing every frame would stop tracked hands pushing.
+		constexpr float ScaleTolerance = 0.05f;
+		constexpr float Delay = 0.5f;
+		constexpr float MaxStep = 0.1f;
+	}
 
 	// The engine's basic cylinder and sphere are 100 cm across (and the cylinder 100 cm tall, along Z), centred.
 	constexpr float BasicShapeSize = 100.0f;
@@ -100,6 +106,12 @@ void UDrsHandMeshComponent::SetHand(EDrsHand hand)
 
 void UDrsHandMeshComponent::OnRegister()
 {
+	// Only once: a later registration may find the hand at another mode's transform, or wherever code has moved it.
+	if (!ControllerRelativeTransform.IsSet())
+	{
+		ControllerRelativeTransform = GetRelativeTransform();
+	}
+
 	// In play, an untracked hand starts hidden, and so without collision, until its controller is tracked. Doing this
 	// before registering means its physics bodies are never created at the pawn's origin, only once the hand is in place.
 	if (const UWorld* world = GetWorld(); world->IsGameWorld())
@@ -109,13 +121,13 @@ void UDrsHandMeshComponent::OnRegister()
 		
 		if (!isTracked && bHideWhenUntracked)
 		{
-			HideHand(true, Drs::XrGame::HandHideReason::Untracked);
+			HideHand(true, Drs::HandHideReason::Untracked);
 		}
 	}
 
 	// The translucency with no votes follows the device's mode. It is a default rather than a vote, so that nothing can
 	// withdraw it and so that it is never replicated: each machine's copy of the hand starts as its own device's mode says.
-	TranslucentVotes.SetDefaultResult(Drs::XrGame::GetHandTranslucencyMode() == EDrsHandTranslucencyMode::TranslucentByDefault);
+	TranslucentVotes.SetDefaultResult(Drs::Hand::GetHandTranslucencyMode() == EDrsHandTranslucencyMode::TranslucentByDefault);
 
 	Super::OnRegister();
 }
@@ -199,7 +211,7 @@ void UDrsHandMeshComponent::SetUpMaterials()
 
 void UDrsHandMeshComponent::SetUpTranslucentMaterial()
 {
-	if (!TranslucentMaterial || TranslucentMaterialInstance || Drs::XrGame::GetHandTranslucencyMode() == EDrsHandTranslucencyMode::OpaqueOnly || IsNetMode(NM_DedicatedServer))
+	if (!TranslucentMaterial || TranslucentMaterialInstance || Drs::Hand::GetHandTranslucencyMode() == EDrsHandTranslucencyMode::OpaqueOnly || IsNetMode(NM_DedicatedServer))
 	{
 		return;
 	}
@@ -249,7 +261,7 @@ void UDrsHandMeshComponent::CollectPSOPrecacheData(const FPSOPrecacheParams& bas
 
 	const FMaterialInterfacePSOPrecacheParams slotParamsCopy = *slotParams;
 	// With the OpaqueOnly hand translucency mode, the translucent material isn't precached: the device won't use it.
-	const bool canBeTranslucent = Drs::XrGame::GetHandTranslucencyMode() != EDrsHandTranslucencyMode::OpaqueOnly && TranslucentMaterial;
+	const bool canBeTranslucent = Drs::Hand::GetHandTranslucencyMode() != EDrsHandTranslucencyMode::OpaqueOnly && TranslucentMaterial;
 	UMaterialInterface* translucentMaterial = canBeTranslucent ? TranslucentMaterial.Get() : nullptr;
 	for (UMaterialInterface* material : { translucentMaterial, OpaqueMaterialInstance ? OpaqueMaterialInstance->Parent.Get() : nullptr })
 	{
@@ -302,7 +314,7 @@ EDataValidationResult UDrsHandMeshComponent::IsDataValid(FDataValidationContext&
 	}
 	else
 	{
-		for (int32 index = 0; index < Drs::XrGame::HandJointCount; ++index)
+		for (int32 index = 0; index < Drs::Hand::HandJointCount; ++index)
 		{
 			const FName name = JointLookup->GetJointName(static_cast<EDrsHandJoint>(index));
 			if (!name.IsNone() && mesh->GetRefSkeleton().FindBoneIndex(name) == INDEX_NONE && !mesh->FindSocket(name))
@@ -362,13 +374,13 @@ void UDrsHandMeshComponent::UpdateRestShape()
 
 	RestShapeMesh = mesh;
 	RestShapeJointLookup = JointLookup;
-	RestShape = Drs::XrGame::TrackedHand::FRestShape();
+	RestShape = Drs::TrackedHand::FRestShape();
 	BlendState.Reset();
 	bHasTrackedPose = false;
 
 	if (mesh && JointLookup)
 	{
-		RestShape = Drs::XrGame::TrackedHand::BuildRestShape(mesh->GetRefSkeleton(), *JointLookup);
+		RestShape = Drs::TrackedHand::BuildRestShape(mesh->GetRefSkeleton(), *JointLookup);
 	}
 }
 
@@ -413,7 +425,7 @@ void UDrsHandMeshComponent::UpdateTrackedPose(float deltaTime)
 	if (TrackedHandConfig.bEnablePoseBlend)
 	{
 		const USceneComponent* trackingSpace = controller ? controller->GetAttachParent() : nullptr;
-		Drs::XrGame::TrackedHand::BlendPose(TrackedHandConfig.PoseBlend, BlendState, trackingSpace ? trackingSpace->GetComponentTransform() : FTransform::Identity, rotations, locations, deltaTime);
+		Drs::TrackedHand::BlendPose(TrackedHandConfig.PoseBlend, BlendState, trackingSpace ? trackingSpace->GetComponentTransform() : FTransform::Identity, rotations, locations, deltaTime);
 	}
 	else
 	{
@@ -422,31 +434,31 @@ void UDrsHandMeshComponent::UpdateTrackedPose(float deltaTime)
 
 	if (!TrackedHandConfig.bAutoScale)
 	{
-		Drs::XrGame::TrackedHand::ScaleAboutWrist(locations, TrackedHandConfig.Scale);
+		Drs::TrackedHand::ScaleAboutWrist(locations, TrackedHandConfig.Scale);
 	}
 
 	// Each bone is placed at its joint and scaled to fit the joints, so the mesh takes the size of the tracked hand.
 	// While captured, the hand shows unstretched, at the mesh's own size, as the captured pose will look.
-	const float thicknessScale = Drs::XrGame::TrackedHand::GetThicknessScale(RestShape, locations);
-	TrackedPose.bIsUnstretched = Drs::XrGame::Debug::HandPoseCapture.IsSet(Hand);
+	const float thicknessScale = Drs::TrackedHand::GetThicknessScale(RestShape, locations);
+	TrackedPose.bIsUnstretched = Drs::Debug::HandPoseCapture.IsSet(Hand);
 	const float widthScale = thicknessScale * FMath::Clamp(TrackedHandThickness, 0.5f, 2.0f);
 	TrackedThicknessScale = TrackedPose.bIsUnstretched ? 1.0f : widthScale;
 	if (TrackedHandConfig.bFitWristToKnuckles)
 	{
-		Drs::XrGame::TrackedHand::FitWristToKnuckles(RestShape, locations, thicknessScale);
+		Drs::TrackedHand::FitWristToKnuckles(RestShape, locations, thicknessScale);
 	}
 
 	if (TrackedPose.bIsUnstretched)
 	{
-		TrackedPose.PalmBones = Drs::XrGame::TrackedHand::FindPalmBones(RestShape);
+		TrackedPose.PalmBones = Drs::TrackedHand::FindPalmBones(RestShape);
 	}
 
 	TrackedPose.BoneIndices.Reset(RestShape.Bones.Num());
 	TrackedPose.BoneTransforms.Reset(RestShape.Bones.Num());
-	for (const Drs::XrGame::TrackedHand::FBone& bone : RestShape.Bones)
+	for (const Drs::TrackedHand::FBone& bone : RestShape.Bones)
 	{
 		FTransform transform = FTransform(rotations[bone.Joint], locations[bone.Joint]).GetRelativeTransform(rawWrist);
-		transform.SetScale3D(Drs::XrGame::TrackedHand::GetBoneScale(bone, locations, widthScale));
+		transform.SetScale3D(Drs::TrackedHand::GetBoneScale(bone, locations, widthScale));
 		TrackedPose.BoneIndices.Add(bone.BoneIndex);
 		TrackedPose.BoneTransforms.Add(transform);
 	}
@@ -481,16 +493,16 @@ FName UDrsHandMeshComponent::GetJointName(EDrsHandJoint joint) const
 void UDrsHandMeshComponent::DrawDebugJoints() const
 {
 #if ENABLE_DRAW_DEBUG
-	if (!Drs::XrGame::Debug::DebugHands.IsSet(Hand) || !JointLookup || !IsVisible() || !Drs::CanDebugDraw())
+	if (!Drs::Debug::DebugHands.IsSet(Hand) || !JointLookup || !IsVisible() || !Drs::CanDebugDraw())
 	{
 		return;
 	}
 
 	const UWorld* world = GetWorld();
-	for (int32 index = 0; index < Drs::XrGame::HandJointCount; ++index)
+	for (int32 index = 0; index < Drs::Hand::HandJointCount; ++index)
 	{
 		const EDrsHandJoint joint = static_cast<EDrsHandJoint>(index);
-		const bool isSocket = !Drs::XrGame::IsTrackedHandJoint(joint);
+		const bool isSocket = !Drs::Hand::IsTrackedHandJoint(joint);
 		const FTransform transform = GetJointTransform(joint);
 		DrawDebugCoordinateSystem(world, transform.GetLocation(), transform.Rotator(), isSocket ? 2.0f : 1.0f, false, -1.0f, SDPG_Foreground, 0.05f);
 		if (isSocket)
@@ -499,7 +511,7 @@ void UDrsHandMeshComponent::DrawDebugJoints() const
 			DrawDebugSphere(world, transform.GetLocation(), 0.3f, 8, FColor::Yellow, false, -1.0f, SDPG_Foreground, 0.05f);
 		}
 
-		const EDrsHandJoint parent = Drs::XrGame::GetParentHandJoint(joint);
+		const EDrsHandJoint parent = Drs::Hand::GetParentHandJoint(joint);
 		if (parent != EDrsHandJoint::Invalid && !isSocket)
 		{
 			DrawDebugLine(world, GetJointTransform(parent).GetLocation(), transform.GetLocation(), FColor::White, false, -1.0f, SDPG_Foreground, 0.05f);
@@ -542,33 +554,27 @@ void UDrsHandMeshComponent::SetFixedPose(UAnimSequence* pose)
 {
 	if (pose && bIsHandTracking)
 	{
-		DRS_LOG(LogDrsXrGame, Verbose, "Ignoring fixed hand pose '%s', due to hand-tracking mode. (User: %s, Hand: %s).", *pose->GetName(), *Drs::GetUserName(this), *Drs::EnumToString(Hand));
+		DRS_LOG(LogDrsXrGame, Verbose, "Ignoring fixed hand pose '%s', due to hand-tracking mode. (User: %s, Hand: %s).", *pose->GetName(), *Drs::Player::GetUserName(this), *Drs::EnumToString(Hand));
 		return;
 	}
 
 	const USkeletalMesh* mesh = GetSkeletalMeshAsset();
 	if (pose && (!mesh || pose->GetSkeleton() != mesh->GetSkeleton()))
 	{
-		DRS_LOG(LogDrsXrGame, Warning, "Ignoring fixed hand pose '%s', due to incorrect skeleton. (User: %s, Hand: %s).", *pose->GetName(), *Drs::GetUserName(this), *Drs::EnumToString(Hand));
+		DRS_LOG(LogDrsXrGame, Warning, "Ignoring fixed hand pose '%s', due to incorrect skeleton. (User: %s, Hand: %s).", *pose->GetName(), *Drs::Player::GetUserName(this), *Drs::EnumToString(Hand));
 		return;
 	}
 
 	FixedPose = pose;
 }
 
-void UDrsHandMeshComponent::SetModeRelativeTransforms(const FTransform& controllerTransform, const FTransform& trackedHandTransform)
+void UDrsHandMeshComponent::SetControllerRelativeTransform(const FTransform& controllerTransform)
 {
 	ControllerRelativeTransform = controllerTransform;
-	TrackedHandRelativeTransform = trackedHandTransform;
 	if (!IsHandTransformOverridden())
 	{
 		SetRelativeTransform(GetDefaultRelativeTransform());
 	}
-}
-
-void UDrsHandMeshComponent::SetControllerRelativeTransform(const FTransform& controllerTransform)
-{
-	SetModeRelativeTransforms(controllerTransform, TrackedHandRelativeTransform);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -628,7 +634,7 @@ void UDrsHandMeshComponent::SetMeshHidden(bool hidden)
 	GetChildrenComponents(true, children);
 	for (USceneComponent* child : children)
 	{
-		if (child && child->ComponentHasTag(Drs::XrGame::HideWithHandTag))
+		if (child && child->ComponentHasTag(Drs::Hand::HideWithHandTag))
 		{
 			child->SetHiddenInGame(hidden);
 		}
@@ -681,7 +687,7 @@ void UDrsHandMeshComponent::ApplyFade(float fade)
 	Fade = fade;
 	if (UMaterialInstanceDynamic* material = GetActiveMaterialInstance())
 	{
-		material->SetScalarParameterValue(FadeParameterName, Fade);
+		material->SetScalarParameterValue(MaterialParameter::Fade, Fade);
 	}
 }
 
@@ -762,16 +768,16 @@ void UDrsHandMeshComponent::LogIfTranslucencyUnavailable() const
 	{
 		DRS_LOG_ONCE(LogDrsXrGame, Warning, "UDrsHandMeshComponent: owner class %s has no TranslucentMaterial, therefore the hand stays opaque.", *GetNameSafe(GetOwner() ? GetOwner()->GetClass() : nullptr));
 	}
-	else if (Drs::XrGame::GetHandTranslucencyMode() == EDrsHandTranslucencyMode::OpaqueOnly)
+	else if (Drs::Hand::GetHandTranslucencyMode() == EDrsHandTranslucencyMode::OpaqueOnly)
 	{
 		// Expected on devices that can't afford translucency, so not a warning. It tells a project that sees opaque hands why.
-		DRS_LOG_ONCE(LogDrsXrGame, Display, "UDrsHandMeshComponent: a hand was asked to be translucent, but %s is OpaqueOnly on this device, therefore the hand stays opaque. Set it in the device profiles of devices that can afford it.", *Drs::XrGame::HandTranslucencyMode.GetName());
+		DRS_LOG_ONCE(LogDrsXrGame, Display, "UDrsHandMeshComponent: a hand was asked to be translucent, but %s is OpaqueOnly on this device, therefore the hand stays opaque. Set it in the device profiles of devices that can afford it.", *Drs::Hand::HandTranslucencyMode.GetName());
 	}
 }
 
 bool UDrsHandMeshComponent::IsHandTranslucent() const
 {
-	return TranslucentVotes.GetVoteResult() && TranslucentMaterial && Drs::XrGame::GetHandTranslucencyMode() != EDrsHandTranslucencyMode::OpaqueOnly;
+	return TranslucentVotes.GetVoteResult() && TranslucentMaterial && Drs::Hand::GetHandTranslucencyMode() != EDrsHandTranslucencyMode::OpaqueOnly;
 }
 
 void UDrsHandMeshComponent::SwitchMaterial()
@@ -820,7 +826,7 @@ void UDrsHandMeshComponent::UpdateMaterial()
 	UpdateCullingMeshHidden();
 
 	SetMaterial(0, material);
-	material->SetScalarParameterValue(FadeParameterName, Fade);
+	material->SetScalarParameterValue(MaterialParameter::Fade, Fade);
 
 	// Each mode has its own default colour. A colour change under way is finished at once, in the new material.
 	ColourVotes.SetDefaultResult(GetDefaultHandColour(isTranslucent));
@@ -882,14 +888,14 @@ void UDrsHandMeshComponent::UpdateBodyScale(float deltaTime)
 	if (AppliedBodyScale.IsSet())
 	{
 		const float change = FMath::Abs(targetScale - AppliedBodyScale.GetValue()) / FMath::Max(AppliedBodyScale.GetValue(), UE_KINDA_SMALL_NUMBER);
-		if (change <= BodyScaleTolerance)
+		if (change <= BodyResize::ScaleTolerance)
 		{
 			BodyScaleChangeTime = 0.0f;
 			return;
 		}
 
-		BodyScaleChangeTime += FMath::Min(deltaTime, MaxBodyResizeStep);
-		if (BodyScaleChangeTime < BodyResizeDelay)
+		BodyScaleChangeTime += FMath::Min(deltaTime, BodyResize::MaxStep);
+		if (BodyScaleChangeTime < BodyResize::Delay)
 		{
 			return;
 		}
@@ -964,10 +970,8 @@ void UDrsHandMeshComponent::HandlePawnControllerChanged(APawn* pawn, AController
 
 void UDrsHandMeshComponent::UpdateHiding()
 {
-	using namespace Drs::XrGame;
-
 	const UMotionControllerComponent* controller = Cast<UMotionControllerComponent>(GetAttachParent());
-	HideHand(bHideWhenUntracked && !(controller && controller->IsTracked()), HandHideReason::Untracked);
+	HideHand(bHideWhenUntracked && !(controller && controller->IsTracked()), Drs::HandHideReason::Untracked);
 }
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -1301,7 +1305,7 @@ void UDrsHandMeshComponent::ApplyColour(const FLinearColor& colour)
 	AppliedColour = colour;
 	if (UMaterialInstanceDynamic* material = GetActiveMaterialInstance())
 	{
-		material->SetVectorParameterValue(ColourParameterName, colour);
+		material->SetVectorParameterValue(MaterialParameter::Colour, colour);
 	}
 }
 

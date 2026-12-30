@@ -105,7 +105,7 @@ void UDrsXrMotionControllerComponent::UpdateTrackingStatus()
 void UDrsXrMotionControllerComponent::DrawDebug() const
 {
 #if ENABLE_DRAW_DEBUG
-	if (!Drs::XrGame::Debug::DebugControllers.IsSet(Hand))
+	if (!Drs::Debug::DebugControllers.IsSet(Hand))
 	{
 		return;
 	}

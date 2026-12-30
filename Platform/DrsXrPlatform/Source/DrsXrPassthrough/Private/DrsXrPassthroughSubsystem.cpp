@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Steven Wright. Licensed under the MIT License.
 
-#include "DrsXrMixedReality/DrsXrPassthroughSubsystem.h"
+#include "DrsXrPassthrough/DrsXrPassthroughSubsystem.h"
 
 #include "DrsBase/DrsLog.h"
 #include "DrsGraphicsUtils/ViewFade/DrsViewFadeLibrary.h"
@@ -11,12 +11,21 @@
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(DrsXrPassthroughSubsystem)
 
-using Drs::XrMixedReality::FXrPassthroughBackend;
+using Drs::XrPassthrough::FXrPassthroughBackend;
 
 namespace
 {
-	const FName BlendRequestId(TEXT("(DRS) PassthroughBlend"));
-	const FName ViewFadeSuspendReason(TEXT("(DRS) ViewFade"));
+	namespace PassthroughRequestId
+	{
+		// SetPassthroughBlend's request. It also marks that a blend's holdout opacity is set, and needs resetting if the
+		// request is dropped.
+		const FName Blend(TEXT("DRS:PassthroughBlend"));
+	}
+
+	namespace PassthroughSuspendReason
+	{
+		const FName ViewFade(TEXT("DRS:ViewFade"));
+	}
 }
 
 UDrsXrPassthroughSubsystem* UDrsXrPassthroughSubsystem::Get(const UObject* worldContext, EGetWorldErrorMode errorMode)
@@ -43,7 +52,7 @@ void UDrsXrPassthroughSubsystem::Deinitialize()
 	UDrsViewFadeLibrary::OnViewFadeOpaqueChanged.RemoveAll(this);
 #endif
 
-	if (Requests.Contains(BlendRequestId))
+	if (Requests.Contains(PassthroughRequestId::Blend))
 	{
 		UDrsViewFadeLibrary::SetViewHoldoutOpacity(0.0f);
 	}
@@ -56,36 +65,37 @@ void UDrsXrPassthroughSubsystem::Deinitialize()
 
 bool UDrsXrPassthroughSubsystem::IsPassthroughSupported() const
 {
-	const FXrPassthroughBackend* backend = Drs::XrMixedReality::GetPassthroughBackend();
+	const FXrPassthroughBackend* backend = Drs::XrPassthrough::GetPassthroughBackend();
 	return backend && backend->IsSupported();
 }
 
-void UDrsXrPassthroughSubsystem::RequestPassthrough(const UObject* worldContext, FName requestId)
+bool UDrsXrPassthroughSubsystem::RequestPassthrough(const UObject* worldContext, FName requestId)
 {
 	if (requestId.IsNone())
 	{
-		DRS_LOG(LogDrsXrMixedReality, Warning, "Ignoring a passthrough request without an ID.");
-		return;
+		DRS_LOG(LogDrsXrPassthrough, Warning, "Passthrough request failed: Invalid ID.");
+		return false;
 	}
 
 	// A null world context makes the request persistent; one that resolves to no world is a mistake, so it is ignored.
 	const UWorld* world = GEngine ? GEngine->GetWorldFromContextObject(worldContext, EGetWorldErrorMode::ReturnNull) : nullptr;
 	if (worldContext != nullptr && world == nullptr)
 	{
-		DRS_LOG(LogDrsXrMixedReality, Warning, "Ignoring passthrough request '%s': '%s' has no world. Pass a null world context for a persistent request.", *requestId.ToString(), *GetNameSafe(worldContext));
-		return;
+		DRS_LOG(LogDrsXrPassthrough, Warning, "Passthrough request failed: Invalid world context '%s' for request ID '%s'.", *GetNameSafe(worldContext), *requestId.ToString());
+		return false;
 	}
 
-	DRS_CLOG(!Requests.Contains(requestId), LogDrsXrMixedReality, Log, "Passthrough requested: '%s'.", *requestId.ToString());
+	DRS_CLOG(!Requests.Contains(requestId), LogDrsXrPassthrough, Log, "Passthrough requested: '%s'.", *requestId.ToString());
 	Requests.Add(requestId, world);
 	UpdatePassthroughState();
+	return true;
 }
 
 void UDrsXrPassthroughSubsystem::ReleasePassthrough(FName requestId)
 {
 	if (Requests.Remove(requestId) > 0)
 	{
-		DRS_LOG(LogDrsXrMixedReality, Log, "Passthrough released: '%s'.", *requestId.ToString());
+		DRS_LOG(LogDrsXrPassthrough, Log, "Passthrough released: '%s'.", *requestId.ToString());
 		UpdatePassthroughState();
 	}
 }
@@ -94,13 +104,13 @@ void UDrsXrPassthroughSubsystem::SuspendPassthrough(FName reason)
 {
 	if (reason.IsNone())
 	{
-		DRS_LOG(LogDrsXrMixedReality, Warning, "Ignoring a passthrough suspension without a reason.");
+		DRS_LOG(LogDrsXrPassthrough, Warning, "Passthrough suspension failed: Invalid reason.");
 		return;
 	}
 
 	if (!Suspensions.WasVoteCast(reason))
 	{
-		DRS_LOG(LogDrsXrMixedReality, Log, "Passthrough suspended: '%s'.", *reason.ToString());
+		DRS_LOG(LogDrsXrPassthrough, Log, "Passthrough suspended: '%s'.", *reason.ToString());
 		Suspensions.CastVote(reason);
 		UpdatePassthroughState();
 	}
@@ -110,7 +120,7 @@ void UDrsXrPassthroughSubsystem::UnsuspendPassthrough(FName reason)
 {
 	if (Suspensions.WasVoteCast(reason))
 	{
-		DRS_LOG(LogDrsXrMixedReality, Log, "Passthrough unsuspended: '%s'.", *reason.ToString());
+		DRS_LOG(LogDrsXrPassthrough, Log, "Passthrough unsuspended: '%s'.", *reason.ToString());
 		Suspensions.WithdrawVote(reason);
 		UpdatePassthroughState();
 	}
@@ -119,14 +129,15 @@ void UDrsXrPassthroughSubsystem::UnsuspendPassthrough(FName reason)
 void UDrsXrPassthroughSubsystem::SetPassthroughBlend(const UObject* worldContext, float amount)
 {
 	amount = FMath::Clamp(amount, 0.0f, 1.0f);
-	UDrsViewFadeLibrary::SetViewHoldoutOpacity(amount);
-	if (amount > 0.0f)
+	
+	if (amount <= 0.0f)
 	{
-		RequestPassthrough(worldContext, BlendRequestId);
+		ReleasePassthrough(PassthroughRequestId::Blend);
+		UDrsViewFadeLibrary::SetViewHoldoutOpacity(amount);
 	}
-	else
+	else if (RequestPassthrough(worldContext, PassthroughRequestId::Blend))
 	{
-		ReleasePassthrough(BlendRequestId);
+		UDrsViewFadeLibrary::SetViewHoldoutOpacity(amount);
 	}
 }
 
@@ -137,7 +148,7 @@ float UDrsXrPassthroughSubsystem::GetPassthroughBlend() const
 
 void UDrsXrPassthroughSubsystem::UpdatePassthroughState()
 {
-	if (FXrPassthroughBackend* backend = Drs::XrMixedReality::GetPassthroughBackend())
+	if (FXrPassthroughBackend* backend = Drs::XrPassthrough::GetPassthroughBackend())
 	{
 		backend->SetPassthroughVisible(IsPassthroughRequested() && !IsPassthroughSuspended());
 	}
@@ -156,7 +167,7 @@ void UDrsXrPassthroughSubsystem::OnWorldCleanup(UWorld* world, bool hasSessionEn
 
 	for (const FName& requestId : releasedRequests)
 	{
-		if (requestId == BlendRequestId)
+		if (requestId == PassthroughRequestId::Blend)
 		{
 			UDrsViewFadeLibrary::SetViewHoldoutOpacity(0.0f);
 		}
@@ -172,10 +183,10 @@ void UDrsXrPassthroughSubsystem::OnViewFadeOpaqueChanged(bool isOpaque)
 	// loading screen. Switching early also covers runtimes that take a few frames to apply a blend mode (seen on Meta).
 	if (isOpaque)
 	{
-		SuspendPassthrough(ViewFadeSuspendReason);
+		SuspendPassthrough(PassthroughSuspendReason::ViewFade);
 	}
 	else
 	{
-		UnsuspendPassthrough(ViewFadeSuspendReason);
+		UnsuspendPassthrough(PassthroughSuspendReason::ViewFade);
 	}
 }

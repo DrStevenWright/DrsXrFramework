@@ -13,7 +13,7 @@ DrsXrFramework is an XR framework for Unreal Engine 5.8, built as layered plugin
 
 ## Design goals
 
-Design every feature for these from the start. The full list is in [`Docs/Overview.md`](Docs/Overview.md#development-pillars).
+Design every feature for these from the start.
 
 - **Multiplayer:** it works for remote users, late joiners and users who reconnect, and stays responsive under high latency.
 - **Motion controllers and tracked hands:** support both, in VR and in passthrough.

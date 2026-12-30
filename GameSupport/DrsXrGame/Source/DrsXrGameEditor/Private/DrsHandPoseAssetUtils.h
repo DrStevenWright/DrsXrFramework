@@ -10,7 +10,7 @@ class UAnimSequence;
 class USkeletalMesh;
 
 /** Utils for working with hand pose animation sequence assets. */
-namespace Drs::XrGame::Editor 
+namespace Drs::HandPose 
 {
 	/**
 	 * Finds the first free asset name in a folder (a long package path, such as /DrsXrGame/Hands/Poses) built from the

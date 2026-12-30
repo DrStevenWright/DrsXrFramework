@@ -25,7 +25,7 @@ Both hand materials have the parameters `Color` (the tint), `Opacity` (the mater
 
 ## Votes
 
-- **What follows a hidden hand:** hiding sets the mesh's hidden-in-game flag and doesn't propagate. Tag a child component `MatchHandHiddenState` (`Drs::XrGame::HideWithHandTag`) to hide with the hand, or listen to `OnHandHiddenChanged`.
+- **What follows a hidden hand:** hiding sets the mesh's hidden-in-game flag and doesn't propagate. Tag a child component `MatchHandHiddenState` (`Drs::Hand::HideWithHandTag`) to hide with the hand, or listen to `OnHandHiddenChanged`.
 - The hide, colour and translucency votes can replicate (see [`XrManager.md`](XrManager.md)).
 
 ## Collision

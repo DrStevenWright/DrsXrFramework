@@ -31,26 +31,27 @@ namespace
 	// sits with the surface of its palm there (the palm bone is 5 cm along the wrist, its surface 1.6 cm further and
 	// 1.8 cm below), fingers forward and thumb up. With hand tracking the source is the wrist joint, which has the same
 	// axes as the mesh's wrist bone at its origin.
-	const FTransform LeftControllerHandTransform(FRotator(0.0, 0.0, -90.0), FVector(-6.64, -1.83, 0.0));
-	const FTransform RightControllerHandTransform(FRotator(0.0, 0.0, 90.0), FVector(-6.64, 1.83, 0.0));
-	const FTransform TrackedHandTransform = FTransform::Identity;
+	namespace Input
+	{
+		// Reason for adding the motion controller input context, and the priority to add it at. The context is fundamental,
+		// so nothing may override it.
+		const FName MotionControllerReason(TEXT("DRS:MotionController"));
+		constexpr int32 MotionControllerPriority = TNumericLimits<int32>::Max();
+		const FName GeneralControlsReason(TEXT("DRS:GeneralControls"));
+		constexpr int32 GeneralControlsPriority = 0;
 
-	// Reason for adding the motion controller input context, and the priority to add it at. The context is fundamental,
-	// so nothing may override it.
-	const FName MotionControllerContextReason(TEXT("DrsPawnMotionController"));
-	constexpr int32 MotionControllerContextPriority = TNumericLimits<int32>::Max();
-	const FName GeneralControlsContextReason(TEXT("DrsPawnGeneralControls"));
-	constexpr int32 GeneralControlsContextPriority = 0;
-
-	// The general controls' action IDs (UDrsInputAction::ActionID).
-	const FName LaserHoldActionIds[2] = { TEXT("Laser_Left_Hold"), TEXT("Laser_Right_Hold") };
-	const FName LaserToggleActionIds[2] = { TEXT("Laser_Left_Toggle"), TEXT("Laser_Right_Toggle") };
-	const FName QuitActionId(TEXT("Quit"));
-
-	// The pawn's reasons for showing a laser.
-	const FName LaserHoldReason(TEXT("DRS: Hold"));
-	const FName LaserToggleReason(TEXT("DRS: Toggle"));
-
+		// The general controls' action IDs (UDrsInputAction::ActionID).
+		const FName LaserHoldActionIds[2] = { TEXT("Laser_Left_Hold"), TEXT("Laser_Right_Hold") };
+		const FName LaserToggleActionIds[2] = { TEXT("Laser_Left_Toggle"), TEXT("Laser_Right_Toggle") };
+		const FName QuitActionId(TEXT("Quit"));
+	}
+	
+	namespace LaserShowReason
+	{
+		const FName InputHeld(TEXT("DRS:InputHeld"));
+		const FName InputToggled(TEXT("DRS:InputToggled"));
+	}
+	
 	// Gets the Enhanced Input subsystem of the local player that controls the pawn, if there is one.
 	UEnhancedInputLocalPlayerSubsystem* GetControllingInputSubsystem(const APawn* pawn)
 	{
@@ -92,12 +93,12 @@ ADrsPawn::ADrsPawn()
 	LeftHand = CreateDefaultSubobject<UDrsHandMeshComponent>(TEXT("LeftHand"));
 	LeftHand->SetupAttachment(LeftController);
 	LeftHand->SetHand(EDrsHand::Left);
-	LeftHand->SetModeRelativeTransforms(LeftControllerHandTransform, TrackedHandTransform);
+	LeftHand->SetRelativeLocationAndRotation(FVector(-6.64, -1.83, 0.0), FRotator(0.0, 0.0, -90.0));
 
 	RightHand = CreateDefaultSubobject<UDrsHandMeshComponent>(TEXT("RightHand"));
 	RightHand->SetupAttachment(RightController);
 	RightHand->SetHand(EDrsHand::Right);
-	RightHand->SetModeRelativeTransforms(RightControllerHandTransform, TrackedHandTransform);
+	RightHand->SetRelativeLocationAndRotation(FVector(-6.64, 1.83, 0.0), FRotator(0.0, 0.0, 90.0));
 
 	// The XR manager attaches these to the hand mesh's sockets, named by its joint lookup.
 	LeftPalm = CreateDefaultSubobject<USceneComponent>(TEXT("LeftPalm"));
@@ -183,15 +184,15 @@ void ADrsPawn::BeginPlay()
 
 	XrManager->OnControllerModeChanged.AddDynamic(this, &ADrsPawn::HandleControllerModeChanged);
 
-	Drs::Core::Debug::DebugPointerAim.OnChanged().AddUObject(this, &ADrsPawn::HandleAimDebugChanged);
-	Drs::Core::Debug::DebugTeleportAim.OnChanged().AddUObject(this, &ADrsPawn::HandleAimDebugChanged);
+	Drs::Debug::DebugPointerAim.OnChanged().AddUObject(this, &ADrsPawn::HandleAimDebugChanged);
+	Drs::Debug::DebugTeleportAim.OnChanged().AddUObject(this, &ADrsPawn::HandleAimDebugChanged);
 	UpdateAimDebug();
 }
 
 void ADrsPawn::EndPlay(const EEndPlayReason::Type endPlayReason)
 {
-	Drs::Core::Debug::DebugPointerAim.OnChanged().RemoveAll(this);
-	Drs::Core::Debug::DebugTeleportAim.OnChanged().RemoveAll(this);
+	Drs::Debug::DebugPointerAim.OnChanged().RemoveAll(this);
+	Drs::Debug::DebugTeleportAim.OnChanged().RemoveAll(this);
 	RemoveInputContexts();
 
 	Super::EndPlay(endPlayReason);
@@ -199,20 +200,18 @@ void ADrsPawn::EndPlay(const EEndPlayReason::Type endPlayReason)
 
 void ADrsPawn::UpdateAimDebug()
 {
-	using namespace Drs::Core;
-
 	for (const EDrsHand hand : { EDrsHand::Left, EDrsHand::Right })
 	{
 		const bool isLeft = (hand == EDrsHand::Left);
 		UDrsAimPoseComponent* pointerAim = isLeft ? LeftPointerAim : RightPointerAim;
 		UDrsAimPoseComponent* teleportAim = isLeft ? LeftTeleportAim : RightTeleportAim;
 
-		pointerAim->SetDrawDebug(Debug::DebugPointerAim.IsSet(hand));
-		teleportAim->SetDrawDebug(Debug::DebugTeleportAim.IsSet(hand));
+		pointerAim->SetDrawDebug(Drs::Debug::DebugPointerAim.IsSet(hand));
+		teleportAim->SetDrawDebug(Drs::Debug::DebugTeleportAim.IsSet(hand));
 	}
 
 	// A hand's shoulder is drawn while either of its aims is.
-	Body->SetDrawDebug(Debug::DebugPointerAim.Get() | Debug::DebugTeleportAim.Get());
+	Body->SetDrawDebug(Drs::Debug::DebugPointerAim.Get() | Drs::Debug::DebugTeleportAim.Get());
 }
 
 void ADrsPawn::HandleAimDebugChanged(EDrsHandMask hands)
@@ -266,7 +265,7 @@ void ADrsPawn::AddInputContexts()
 	}
 	else if (!bMotionControllerContextAdded)
 	{
-		Drs::Input::AddInputContextToSubsystem(subsystem, MotionControllerContext, MotionControllerContextPriority, MotionControllerContextReason);
+		Drs::Input::AddInputContextToSubsystem(subsystem, MotionControllerContext, Input::MotionControllerPriority, Input::MotionControllerReason);
 		bMotionControllerContextAdded = true;
 	}
 
@@ -276,7 +275,7 @@ void ADrsPawn::AddInputContexts()
 	}
 	else if (!bGeneralControlsContextAdded)
 	{
-		Drs::Input::AddInputContextToSubsystem(subsystem, GeneralControlsContext, GeneralControlsContextPriority, GeneralControlsContextReason);
+		Drs::Input::AddInputContextToSubsystem(subsystem, GeneralControlsContext, Input::GeneralControlsPriority, Input::GeneralControlsReason);
 		bGeneralControlsContextAdded = true;
 	}
 }
@@ -285,13 +284,13 @@ void ADrsPawn::RemoveInputContexts()
 {
 	if (bMotionControllerContextAdded)
 	{
-		Drs::Input::RemoveInputContextFromSubsystem(GetControllingInputSubsystem(this), MotionControllerContext, MotionControllerContextReason);
+		Drs::Input::RemoveInputContextFromSubsystem(GetControllingInputSubsystem(this), MotionControllerContext, Input::MotionControllerReason);
 		bMotionControllerContextAdded = false;
 	}
 
 	if (bGeneralControlsContextAdded)
 	{
-		Drs::Input::RemoveInputContextFromSubsystem(GetControllingInputSubsystem(this), GeneralControlsContext, GeneralControlsContextReason);
+		Drs::Input::RemoveInputContextFromSubsystem(GetControllingInputSubsystem(this), GeneralControlsContext, Input::GeneralControlsReason);
 		bGeneralControlsContextAdded = false;
 	}
 }
@@ -319,20 +318,20 @@ void ADrsPawn::BindGeneralControls(UDrsEnhancedInputComponent* input)
 	for (const EDrsHand hand : { EDrsHand::Left, EDrsHand::Right })
 	{
 		const int32 index = static_cast<int32>(hand);
-		if (const UInputAction* hold = findAction(LaserHoldActionIds[index]))
+		if (const UInputAction* hold = findAction(Input::LaserHoldActionIds[index]))
 		{
 			input->BindAction(hold, ETriggerEvent::Started, this, &ADrsPawn::HandleLaserHold, hand, true);
 			input->BindAction(hold, ETriggerEvent::Completed, this, &ADrsPawn::HandleLaserHold, hand, false);
 			input->BindAction(hold, ETriggerEvent::Canceled, this, &ADrsPawn::HandleLaserHold, hand, false);
 		}
 
-		if (const UInputAction* toggle = findAction(LaserToggleActionIds[index]))
+		if (const UInputAction* toggle = findAction(Input::LaserToggleActionIds[index]))
 		{
 			input->BindAction(toggle, ETriggerEvent::Started, this, &ADrsPawn::HandleLaserToggle, hand);
 		}
 	}
 
-	if (const UInputAction* quit = findAction(QuitActionId))
+	if (const UInputAction* quit = findAction(Input::QuitActionId))
 	{
 		input->BindAction(quit, ETriggerEvent::Started, this, &ADrsPawn::HandleQuit);
 	}
@@ -340,12 +339,12 @@ void ADrsPawn::BindGeneralControls(UDrsEnhancedInputComponent* input)
 
 void ADrsPawn::HandleLaserHold(EDrsHand hand, bool isHeld)
 {
-	GetPointerLaser(hand)->SetLaserShown(isHeld, LaserHoldReason);
+	GetPointerLaser(hand)->SetLaserShown(isHeld, LaserShowReason::InputHeld);
 }
 
 void ADrsPawn::HandleLaserToggle(EDrsHand hand)
 {
-	GetPointerLaser(hand)->ToggleLaserShown(LaserToggleReason);
+	GetPointerLaser(hand)->ToggleLaserShown(LaserShowReason::InputToggled);
 }
 
 void ADrsPawn::HandleQuit()
@@ -358,8 +357,8 @@ void ADrsPawn::HandleControllerModeChanged(EDrsHand hand, EDrsXrControllerMode m
 	// A tracked hand can't press the toggle again, and a trigger release may never arrive, so the new mode starts with
 	// the laser off.
 	UDrsLaserPointerComponent* laser = GetPointerLaser(hand);
-	laser->SetLaserShown(false, LaserHoldReason);
-	laser->SetLaserShown(false, LaserToggleReason);
+	laser->SetLaserShown(false, LaserShowReason::InputHeld);
+	laser->SetLaserShown(false, LaserShowReason::InputToggled);
 }
 
 UDrsLaserPointerComponent* ADrsPawn::GetPointerLaser(EDrsHand hand) const

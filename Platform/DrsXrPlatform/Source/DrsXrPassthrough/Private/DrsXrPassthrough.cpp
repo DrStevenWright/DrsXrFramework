@@ -1,17 +1,17 @@
 // Copyright (c) 2026 Steven Wright. Licensed under the MIT License.
 
-#include "DrsXrMixedReality/DrsXrPassthroughSubsystem.h"
+#include "DrsXrPassthrough/DrsXrPassthroughSubsystem.h"
 #include "DrsXrPassthroughBackend.h"
 #include "Modules/ModuleManager.h"
 
-using Drs::XrMixedReality::FXrPassthroughBackend;
+using Drs::XrPassthrough::FXrPassthroughBackend;
 
-DEFINE_LOG_CATEGORY(LogDrsXrMixedReality);
+DEFINE_LOG_CATEGORY(LogDrsXrPassthrough);
 
 namespace
 {
 	/** Owns the passthrough backend, which is created at PostConfigInit so that it registers before OpenXR starts. */
-	class FDrsXrMixedRealityModule : public IModuleInterface
+	class FDrsXrPassthroughModule : public IModuleInterface
 	{
 	public:
 		virtual void StartupModule() override
@@ -31,10 +31,10 @@ namespace
 	};
 }
 
-IMPLEMENT_MODULE(FDrsXrMixedRealityModule, DrsXrMixedReality)
+IMPLEMENT_MODULE(FDrsXrPassthroughModule, DrsXrPassthrough)
 
-FXrPassthroughBackend* Drs::XrMixedReality::GetPassthroughBackend()
+FXrPassthroughBackend* Drs::XrPassthrough::GetPassthroughBackend()
 {
-	const FDrsXrMixedRealityModule* module = FModuleManager::GetModulePtr<FDrsXrMixedRealityModule>(TEXT("DrsXrMixedReality"));
+	const FDrsXrPassthroughModule* module = FModuleManager::GetModulePtr<FDrsXrPassthroughModule>(TEXT("DrsXrPassthrough"));
 	return module ? module->GetPassthroughBackend() : nullptr;
 }

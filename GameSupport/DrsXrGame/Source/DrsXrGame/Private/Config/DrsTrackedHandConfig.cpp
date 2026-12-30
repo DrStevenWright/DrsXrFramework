@@ -8,15 +8,15 @@
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(DrsTrackedHandConfig)
 
-const FDrsTrackedHandConfigEntry* UDrsTrackedHandConfigLookup::FindEntry(const Drs::XrGame::Config::FLookupQuery& query) const
+const FDrsTrackedHandConfigEntry* UDrsTrackedHandConfigLookup::FindEntry(const FDrsTrackedHandConfigKey::FQuery& query) const
 {
-	return Drs::XrGame::Config::FindFirstEntry(Entries, query);
+	return Drs::XrConfig::FindFirstEntry(Entries, query);
 }
 
 #if WITH_EDITOR
 EDataValidationResult UDrsTrackedHandConfigLookup::IsDataValid(FDataValidationContext& context) const
 {
-	Drs::XrGame::Config::ValidateEntries(Entries, context);
+	Drs::XrConfig::ValidateEntries(Entries, context);
 	return Super::IsDataValid(context);
 }
 #endif

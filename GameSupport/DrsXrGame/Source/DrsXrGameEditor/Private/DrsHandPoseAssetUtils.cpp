@@ -114,11 +114,11 @@ namespace
 			return true;
 		}
 
-		return Drs::XrGame::Editor::FindFreePoseName(folder, name, outPackageName, outAssetName);
+		return Drs::HandPose::FindFreePoseName(folder, name, outPackageName, outAssetName);
 	}
 }
 
-namespace Drs::XrGame::Editor
+namespace Drs::HandPose
 {
 	bool FindFreePoseName(const FString& folder, const FString& baseName, FString& outPackageName, FString& outAssetName)
 	{
@@ -242,7 +242,7 @@ namespace Drs::XrGame::Editor
 			}
 		}
 
-		const TArray<FTransform> targetPose = MirrorHandLocalPose(sourceSkeleton, *sourceJoints, sourcePose, targetMesh->GetRefSkeleton(), *targetJoints);
+		const TArray<FTransform> targetPose = Drs::XrGame::MirrorHandLocalPose(sourceSkeleton, *sourceJoints, sourcePose, targetMesh->GetRefSkeleton(), *targetJoints);
 
 		FString packageName;
 		FString assetName;

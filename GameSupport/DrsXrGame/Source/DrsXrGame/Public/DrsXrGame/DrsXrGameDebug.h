@@ -9,7 +9,7 @@
 enum class EDrsHandTranslucencyMode : uint8;
 
 /** DrsXrGame's debug variables. */
-namespace Drs::XrGame::Debug
+namespace Drs::Debug
 {
 	/** Drs.XrGame.DebugControllers: draws the motion controller transforms along with their OpenXR grip, aim and palm poses. */
 	extern DRSXRGAME_API FHandConsoleVar DebugControllers;
@@ -22,7 +22,7 @@ namespace Drs::XrGame::Debug
 }
 
 /** DrsXrGame's feature variables. */
-namespace Drs::XrGame
+namespace Drs::Hand
 {
 	/** The hand translucency mode on this device. Set by device profiles. Read-only at runtime. */
 	extern DRSXRGAME_API TConsoleVar<FString> HandTranslucencyMode;

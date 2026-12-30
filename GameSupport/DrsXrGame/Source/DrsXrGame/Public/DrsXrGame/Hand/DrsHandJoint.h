@@ -55,7 +55,7 @@ enum class EDrsHandJoint : uint8
 };
 
 
-namespace Drs::XrGame
+namespace Drs::Hand
 {
 	constexpr int32 HandJointCount = static_cast<int32>(EDrsHandJoint::Count);
 

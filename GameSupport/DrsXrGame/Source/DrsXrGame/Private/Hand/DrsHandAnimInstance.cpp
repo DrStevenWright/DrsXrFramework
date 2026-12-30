@@ -16,13 +16,13 @@
 // Proxy
 //----------------------------------------------------------------------------------------------------------------------
 
-void Drs::XrGame::FHandAnimInstanceProxy::Initialize(UAnimInstance* animInstance)
+void Drs::Hand::FHandAnimInstanceProxy::Initialize(UAnimInstance* animInstance)
 {
 	FAnimInstanceProxy::Initialize(animInstance);
 	HandMesh = Cast<UDrsHandMeshComponent>(animInstance->GetSkelMeshComponent());
 }
 
-void Drs::XrGame::FHandAnimInstanceProxy::PreUpdate(UAnimInstance* animInstance, float deltaSeconds)
+void Drs::Hand::FHandAnimInstanceProxy::PreUpdate(UAnimInstance* animInstance, float deltaSeconds)
 {
 	FAnimInstanceProxy::PreUpdate(animInstance, deltaSeconds);
 
@@ -33,7 +33,7 @@ void Drs::XrGame::FHandAnimInstanceProxy::PreUpdate(UAnimInstance* animInstance,
 	if (HandMesh && HandMesh->IsHandTracking())
 	{
 		bIsHandTracking = true;
-		if (const Drs::XrGame::TrackedHand::FPose* pose = HandMesh->GetTrackedPose())
+		if (const Drs::TrackedHand::FPose* pose = HandMesh->GetTrackedPose())
 		{
 			TrackedPose = *pose;
 			bHasTrackedPose = true;
@@ -41,7 +41,7 @@ void Drs::XrGame::FHandAnimInstanceProxy::PreUpdate(UAnimInstance* animInstance,
 	}
 }
 
-bool Drs::XrGame::FHandAnimInstanceProxy::Evaluate(FPoseContext& output)
+bool Drs::Hand::FHandAnimInstanceProxy::Evaluate(FPoseContext& output)
 {
 	// Yield to the anim graph.
 	if (!bIsHandTracking)
@@ -197,7 +197,7 @@ void UDrsHandAnimInstance::UpdateControllerState(float deltaSeconds)
 
 FAnimInstanceProxy* UDrsHandAnimInstance::CreateAnimInstanceProxy()
 {
-	return new Drs::XrGame::FHandAnimInstanceProxy(this);
+	return new Drs::Hand::FHandAnimInstanceProxy(this);
 }
 
 void UDrsHandAnimInstance::DestroyAnimInstanceProxy(FAnimInstanceProxy* proxy)

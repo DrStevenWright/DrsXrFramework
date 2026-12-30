@@ -14,7 +14,7 @@ enum class EDrsBaseTestVoter : uint8
 	Second
 };
 
-namespace Drs::BaseTests
+namespace Drs::Tests
 {
 	/** An enum without reflection, which the votable state shows as a number. */
 	enum class EPlainVoter : uint8

@@ -37,7 +37,7 @@ namespace Drs::XrPlatform
 		{
 			DRS_LOG(LogDrsXrPlatform, Log, "HMD worn: %d.", isWorn);
 			bIsHmdWorn = isWorn;
-			FXrDelegates::OnHmdWornStateChanged.Broadcast(isWorn);
+			XrDelegates::OnHmdWornStateChanged.Broadcast(isWorn);
 			UpdateFocus();
 		}
 	}
@@ -48,7 +48,7 @@ namespace Drs::XrPlatform
 		{
 			DRS_LOG(LogDrsXrPlatform, Log, "System menu open: %d.", isOpen);
 			bIsSystemMenuOpen = isOpen;
-			FXrDelegates::OnSystemMenuStateChanged.Broadcast(isOpen);
+			XrDelegates::OnSystemMenuStateChanged.Broadcast(isOpen);
 			UpdateFocus();
 		}
 	}
@@ -60,7 +60,7 @@ namespace Drs::XrPlatform
 		{
 			DRS_LOG(LogDrsXrPlatform, Log, "XR focus: %d.", hasFocus);
 			bHasFocus = hasFocus;
-			FXrDelegates::OnXrFocusStateChanged.Broadcast(hasFocus);
+			XrDelegates::OnXrFocusStateChanged.Broadcast(hasFocus);
 		}
 	}
 

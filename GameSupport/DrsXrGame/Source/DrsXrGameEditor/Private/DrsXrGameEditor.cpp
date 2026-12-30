@@ -29,7 +29,7 @@ namespace
 			TArray<TWeakObjectPtr<UAnimSequence>> sequences;
 			for (UAnimSequence* sequence : context->LoadSelectedObjects<UAnimSequence>())
 			{
-				if (!Drs::XrGame::Editor::FindHandForSequence(*sequence))
+				if (!Drs::HandPose::FindHandForSequence(*sequence))
 				{
 					return;
 				}
@@ -53,7 +53,7 @@ namespace
 					{
 						if (sequence.IsValid())
 						{
-							Drs::XrGame::Editor::MirrorHandPoseSequence(*sequence);
+							Drs::HandPose::MirrorHandPoseSequence(*sequence);
 						}
 					}
 				})));
@@ -68,7 +68,7 @@ class FDrsXrGameEditorModule : public IModuleInterface
 public:
 	virtual void StartupModule() override
 	{
-		Capture = MakeShared<Drs::XrGame::Editor::FHandPoseCapture>();
+		Capture = MakeShared<Drs::HandPose::FHandPoseCapture>();
 		Capture->Register();
 
 		MenuStartupHandle = UToolMenus::RegisterStartupCallback(FSimpleMulticastDelegate::FDelegate::CreateLambda([]()
@@ -94,7 +94,7 @@ public:
 	}
 
 private:
-	TSharedPtr<Drs::XrGame::Editor::FHandPoseCapture> Capture;
+	TSharedPtr<Drs::HandPose::FHandPoseCapture> Capture;
 	FDelegateHandle MenuStartupHandle;
 };
 

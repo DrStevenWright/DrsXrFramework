@@ -17,20 +17,6 @@ class UDrsMotionControllerInputComponent;
 class UDrsXrMotionControllerComponent;
 class USceneComponent;
 
-namespace Drs::XrGame
-{
-	/** What validating XR components found wrong, as the names of the components. */
-	struct FXrComponentsErrors
-	{
-		TArray<FString> Missing;
-		TArray<FString> BadAttachment; // Reports the expected attachment.
-		TArray<FString> BadHand;
-
-		bool IsEmpty() const { return Missing.IsEmpty() && BadHand.IsEmpty() && BadAttachment.IsEmpty(); }
-	};
-}
-
-
 /** A pawn's XR components for an individual hand. */
 USTRUCT(BlueprintType)
 struct DRSXRGAME_API FDrsXrHandComponents
@@ -57,8 +43,6 @@ struct DRSXRGAME_API FDrsXrHandComponents
 	
 	UPROPERTY(BlueprintReadWrite, Category = "DRS|XR Game")
 	TObjectPtr<UDrsMotionControllerInputComponent> MotionInput;
-	
-	bool Validate(EDrsHand hand, const USceneComponent* trackingOrigin, Drs::XrGame::FXrComponentsErrors& outErrors) const;
 };
 
 
@@ -67,6 +51,16 @@ USTRUCT(BlueprintType)
 struct DRSXRGAME_API FDrsXrComponents
 {
 	GENERATED_BODY()
+
+	/** Errors found during validation. */
+	struct FErrors
+	{
+		TArray<FString> Missing;		// Required component types that were not supplied.
+		TArray<FString> BadAttachment;	// Details of components that were not attached to the expected parent.
+		TArray<FString> BadHand;		// Names of components that are assigned to the wrong hand.
+
+		bool IsEmpty() const { return Missing.IsEmpty() && BadHand.IsEmpty() && BadAttachment.IsEmpty(); }
+	};
 
 	UPROPERTY(BlueprintReadWrite, Category = "DRS|XR Game")
 	TObjectPtr<USceneComponent> TrackingOrigin;
@@ -86,6 +80,7 @@ struct DRSXRGAME_API FDrsXrComponents
 	const FDrsXrHandComponents& GetHand(EDrsHand hand) const { return (hand == EDrsHand::Left) ? Left : Right; }
 	
 	bool Validate(FString& outErrors) const;
+	bool ValidateHand(EDrsHand hand, FErrors& outErrors) const;
 };
 
 

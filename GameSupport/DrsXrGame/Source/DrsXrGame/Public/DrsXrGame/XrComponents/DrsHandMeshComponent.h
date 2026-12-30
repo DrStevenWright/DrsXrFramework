@@ -31,16 +31,16 @@ class UStaticMesh;
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FDrsHandColourChanged, class UDrsHandMeshComponent*, handMesh, FName, reason, bool, isFinished);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDrsHandHiddenChanged, class UDrsHandMeshComponent*, handMesh, bool, isHidden);
 
-namespace Drs::XrGame
+namespace Drs::Hand
 {
 	// A component below a hand mesh with this tag is hidden and shown along with the hand.
 	const FName HideWithHandTag(TEXT("MatchHandHiddenState"));
 }
 
-namespace Drs::XrGame::HandHideReason
+namespace Drs::HandHideReason
 {
-	const FName Untracked(TEXT("DRS: Untracked")); // The hand's motion controller isn't tracked.
-	const FName Idle(TEXT("DRS: Idle"));           // The user is idle (e.g. headset removed or system menu open).
+	const FName Untracked(TEXT("DRS:Untracked")); // The hand's motion controller isn't tracked.
+	const FName Idle(TEXT("DRS:Idle"));           // The user is idle (e.g. headset removed or system menu open).
 }
 
 
@@ -106,7 +106,7 @@ public:
 	const FDrsTrackedHandConfig& GetTrackedHandConfig() const { return TrackedHandConfig; }
 
 	/** The tracked hand's pose on this mesh, worked out each tick, or null without one (with a controller, or before tracking). */
-	const Drs::XrGame::TrackedHand::FPose* GetTrackedPose() const { return bHasTrackedPose ? &TrackedPose : nullptr; }
+	const Drs::TrackedHand::FPose* GetTrackedPose() const { return bHasTrackedPose ? &TrackedPose : nullptr; }
 
 	/** The tracked hand's thickness scale against the mesh at rest, from the last tracked pose, or 1 without one. */
 	float GetTrackedThicknessScale() const { return TrackedThicknessScale; }
@@ -122,18 +122,15 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
 	bool IsHandTracking() const { return bIsHandTracking; }
 	
-	/** Sets the hand's transform relative to its motion controller, for each controller mode. */
-	void SetModeRelativeTransforms(const FTransform& controllerTransform, const FTransform& trackedHandTransform);
-
 	/** Sets the hand's transform relative to a physical controller. */
 	void SetControllerRelativeTransform(const FTransform& controllerTransform);
 
 	/** The hand's transform relative to a physical controller. */
-	const FTransform& GetControllerRelativeTransform() const { return ControllerRelativeTransform; }
+	FTransform GetControllerRelativeTransform() const { return ControllerRelativeTransform.Get(GetRelativeTransform()); }
 
 	/** The hand's transform relative to its motion controller in the current mode, when nothing has moved it. */
 	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
-	const FTransform& GetDefaultRelativeTransform() const { return bIsHandTracking ? TrackedHandRelativeTransform : ControllerRelativeTransform; }
+	FTransform GetDefaultRelativeTransform() const { return bIsHandTracking ? FTransform::Identity : GetControllerRelativeTransform(); }
 
 	//------------------------------------------------------------------------------------------------------------------
 	// Controller posing
@@ -374,14 +371,6 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DRS|Hand")
 	TObjectPtr<UMaterialInterface> TranslucentMaterial;
 
-	/** The hand's transform relative to its motion controller while a physical controller drives it. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DRS|Hand")
-	FTransform ControllerRelativeTransform = FTransform::Identity;
-
-	/** The hand's transform relative to its motion controller while the hand is tracked. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DRS|Hand")
-	FTransform TrackedHandRelativeTransform = FTransform::Identity;
-
 private:
 	struct FColourTransition
 	{
@@ -446,6 +435,9 @@ private:
 	bool bShowsTranslucentMaterial = false;
 
 	bool bIsHandTracking = false;
+	// The hand's transform relative to a physical controller. Unset until the component is first registered or
+	// SetControllerRelativeTransform is called.
+	TOptional<FTransform> ControllerRelativeTransform;
 	FDrsTrackedHandConfig TrackedHandConfig;
 
 	UPROPERTY(Transient)
@@ -462,11 +454,11 @@ private:
 
 	// Tracked posing: the bones that follow tracked joints (rebuilt when the mesh or joint lookup changes), the smoothing
 	// state, and the last pose, kept while the hand loses tracking (when it is hidden anyway).
-	Drs::XrGame::TrackedHand::FRestShape RestShape;
+	Drs::TrackedHand::FRestShape RestShape;
 	TWeakObjectPtr<const USkeletalMesh> RestShapeMesh;
 	TWeakObjectPtr<const UDrsHandJointLookup> RestShapeJointLookup;
-	Drs::XrGame::TrackedHand::FBlendState BlendState;
-	Drs::XrGame::TrackedHand::FPose TrackedPose;
+	Drs::TrackedHand::FBlendState BlendState;
+	Drs::TrackedHand::FPose TrackedPose;
 	bool bHasTrackedPose = false;
 	float TrackedThicknessScale = 1.0f;
 

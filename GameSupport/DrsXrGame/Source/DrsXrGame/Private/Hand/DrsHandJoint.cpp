@@ -18,9 +18,9 @@ static_assert(static_cast<int32>(EDrsHandJoint::RingMetacarpal) == static_cast<i
 static_assert(static_cast<int32>(EDrsHandJoint::RingTip) == static_cast<int32>(EHandKeypoint::RingTip));
 static_assert(static_cast<int32>(EDrsHandJoint::LittleMetacarpal) == static_cast<int32>(EHandKeypoint::LittleMetacarpal));
 static_assert(static_cast<int32>(EDrsHandJoint::LittleTip) == static_cast<int32>(EHandKeypoint::LittleTip));
-static_assert(Drs::XrGame::TrackedHandJointCount == EHandKeypointCount);
+static_assert(Drs::Hand::TrackedHandJointCount == EHandKeypointCount);
 
-namespace Drs::XrGame
+namespace Drs::Hand
 {
 	EDrsHandJoint GetParentHandJoint(EDrsHandJoint joint)
 	{
