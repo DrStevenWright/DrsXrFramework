@@ -15,7 +15,7 @@ namespace Drs::XrPlatform
 
 	/**
 	 * The state of the hands and controllers, including each hand's controller mode.
-	 * Broadcasts FXrDelegates::OnControllerTypeChanged.
+	 * Broadcasts Drs::XrDelegates::OnControllerTypeChanged.
 	 * Built upon FXrHandExtensions and owned by FDrsXrPlatformModule.
 	 */
 	class FXrControllerTracker : public FTickableGameObject, public IXrControllerSource
@@ -44,7 +44,7 @@ namespace Drs::XrPlatform
 		void OnInteractionProfilesChanged();
 		void OnSessionDestroyed();
 
-		/** Updates the controller type, and broadcasts FXrDelegates::OnControllerTypeChanged when it changes. */
+		/** Updates the controller type, and broadcasts Drs::XrDelegates::OnControllerTypeChanged when it changes. */
 		void SetControllerStates(const FDrsXrControllerState& left, const FDrsXrControllerState& right);
 
 		const IMotionController* GetEngineMotionController() const;

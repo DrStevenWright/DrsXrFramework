@@ -28,7 +28,7 @@
 			"PlatformAllowList": [ "Win64", "Android" ]
 		},
 		{
-			"Name": "DrsXrMixedReality",
+			"Name": "DrsXrPassthrough",
 			"Type": "Runtime",
 			"LoadingPhase": "PostConfigInit",
 			"PlatformAllowList": [ "Win64", "Android" ]

@@ -16,23 +16,23 @@ struct FDrsInputContextDefinitionTwoHands;
 namespace Drs::Input
 {
 	// Reason used when a C++ caller doesn't give one. It is deliberately not NAME_None, which is the default reason that
-	// Blueprint callers use for add/remove behaviour, so that Blueprint logic never withdraws a reason that C++ code
-	// added. C++ callers should normally pass a reason of their own that says why the context is needed.
-	const FName DefaultInputReason("DrsDefault");
+	// Blueprint callers use, discouraging Blueprint logic from erroneously withdrawing a reason that C++ code submitted.
+	// Callers should normally pass a reason of their own, saying why the context is needed.
+	const FName DefaultReason("DRS:Default");
 	
 	DRSINPUT_API UEnhancedInputLocalPlayerSubsystem* GetEnhancedInputSubsystem(const UObject* worldContext);
 
-	DRSINPUT_API void AddInputContext(const UObject* worldContext, const FDrsInputContextDefinition& contextDefinition, FName reason = DefaultInputReason);
-	DRSINPUT_API void RemoveInputContext(const UObject* worldContext, const FDrsInputContextDefinition& contextDefinition, FName reason = DefaultInputReason);
+	DRSINPUT_API void AddInputContext(const UObject* worldContext, const FDrsInputContextDefinition& contextDefinition, FName reason = DefaultReason);
+	DRSINPUT_API void RemoveInputContext(const UObject* worldContext, const FDrsInputContextDefinition& contextDefinition, FName reason = DefaultReason);
 
-	DRSINPUT_API void AddInputContext(const UObject* worldContext, const FDrsInputContextDefinitionTwoHands& contextDefinition, EDrsHandMask hands, FName reason = DefaultInputReason);
-	DRSINPUT_API void RemoveInputContext(const UObject* worldContext, const FDrsInputContextDefinitionTwoHands& contextDefinition, EDrsHandMask hands, FName reason = DefaultInputReason);
+	DRSINPUT_API void AddInputContext(const UObject* worldContext, const FDrsInputContextDefinitionTwoHands& contextDefinition, EDrsHandMask hands, FName reason = DefaultReason);
+	DRSINPUT_API void RemoveInputContext(const UObject* worldContext, const FDrsInputContextDefinitionTwoHands& contextDefinition, EDrsHandMask hands, FName reason = DefaultReason);
 	
-	DRSINPUT_API void AddInputContext(const UObject* worldContext, const UInputMappingContext* context, int32 priority, FName reason = DefaultInputReason);
-	DRSINPUT_API void RemoveInputContext(const UObject* worldContext, const UInputMappingContext* context, FName reason = DefaultInputReason);
+	DRSINPUT_API void AddInputContext(const UObject* worldContext, const UInputMappingContext* context, int32 priority, FName reason = DefaultReason);
+	DRSINPUT_API void RemoveInputContext(const UObject* worldContext, const UInputMappingContext* context, FName reason = DefaultReason);
 	
-	DRSINPUT_API void AddInputContextToSubsystem(UEnhancedInputLocalPlayerSubsystem* enhancedInput, const UInputMappingContext* context, int32 priority, FName reason = DefaultInputReason);
-	DRSINPUT_API void RemoveInputContextFromSubsystem(UEnhancedInputLocalPlayerSubsystem* enhancedInput, const UInputMappingContext* context, FName reason = DefaultInputReason);
+	DRSINPUT_API void AddInputContextToSubsystem(UEnhancedInputLocalPlayerSubsystem* enhancedInput, const UInputMappingContext* context, int32 priority, FName reason = DefaultReason);
+	DRSINPUT_API void RemoveInputContextFromSubsystem(UEnhancedInputLocalPlayerSubsystem* enhancedInput, const UInputMappingContext* context, FName reason = DefaultReason);
 
 	DRSINPUT_API bool HasMappingForAction(const UInputMappingContext* context, const UInputAction* action);
 	

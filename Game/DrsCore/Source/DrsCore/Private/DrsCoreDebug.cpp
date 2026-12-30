@@ -2,7 +2,7 @@
 
 #include "DrsCore/DrsCoreDebug.h"
 
-namespace Drs::Core::Debug
+namespace Drs::Debug
 {
 	FHandConsoleVar DebugPointerAim(TEXT("Drs.Core.DebugPointerAim"), EDrsHandMask::None,
 		TEXT("Draw the laser pointer aims and their shoulder estimates: Off, Left, Right or Both."));

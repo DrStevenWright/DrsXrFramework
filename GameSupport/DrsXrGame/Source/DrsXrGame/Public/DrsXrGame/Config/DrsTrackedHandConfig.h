@@ -69,6 +69,9 @@ USTRUCT(BlueprintType)
 struct DRSXRGAME_API FDrsTrackedHandConfigKey : public FDrsXrConfigLookupKey
 {
 	GENERATED_BODY()
+
+	/** The query for tracked hand entries. It adds nothing to the general one yet. */
+	struct FQuery : FDrsXrConfigLookupKey::FQuery {};
 };
 
 
@@ -97,7 +100,7 @@ class DRSXRGAME_API UDrsTrackedHandConfigLookup : public UDataAsset
 
 public:
 	/** The first entry whose key matches, or null. */
-	const FDrsTrackedHandConfigEntry* FindEntry(const Drs::XrGame::Config::FLookupQuery& query) const;
+	const FDrsTrackedHandConfigEntry* FindEntry(const FDrsTrackedHandConfigKey::FQuery& query) const;
 
 	const TArray<FDrsTrackedHandConfigEntry>& GetEntries() const { return Entries; }
 

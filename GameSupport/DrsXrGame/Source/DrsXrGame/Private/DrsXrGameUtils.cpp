@@ -44,7 +44,7 @@ namespace Drs::XrGame
 		// Joints come parents first. A joint a mesh lacks names its parent's bone, which is already set, so it is skipped.
 		for (int32 joint = 0; joint < EHandKeypointCount; ++joint)
 		{
-			const EDrsHandJoint handJoint = ToHandJoint(static_cast<EHandKeypoint>(joint));
+			const EDrsHandJoint handJoint = Drs::Hand::ToHandJoint(static_cast<EHandKeypoint>(joint));
 			const int32 sourceIndex = source.FindBoneIndex(sourceJoints.GetJointName(handJoint));
 			const int32 targetIndex = target.FindBoneIndex(targetJoints.GetJointName(handJoint));
 			if (sourceIndex == INDEX_NONE || targetIndex == INDEX_NONE || !sourcePose.IsValidIndex(sourceIndex) || isSet[targetIndex])

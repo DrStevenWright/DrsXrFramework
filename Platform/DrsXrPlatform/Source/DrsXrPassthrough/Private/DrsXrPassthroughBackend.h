@@ -4,11 +4,11 @@
 
 #include "CoreMinimal.h"
 
-// DRS_PASSTHROUGH_SUPPORTED is defined by DrsXrMixedReality.Build.cs.
+// DRS_PASSTHROUGH_SUPPORTED is defined by DrsXrPassthrough.Build.cs.
 #if DRS_PASSTHROUGH_SUPPORTED
 #include "IOpenXRExtensionPlugin.h"
 
-namespace Drs::XrMixedReality
+namespace Drs::XrPassthrough
 {
 	/**
 	 * Drives passthrough through the OpenXR environment blend mode. In ALPHA_BLEND mode the runtime shows the passthrough
@@ -41,7 +41,7 @@ namespace Drs::XrMixedReality
 
 #else
 
-namespace Drs::XrMixedReality
+namespace Drs::XrPassthrough
 {
 	class FXrPassthroughBackend
 	{
@@ -53,8 +53,8 @@ namespace Drs::XrMixedReality
 
 #endif
 
-namespace Drs::XrMixedReality
+namespace Drs::XrPassthrough
 {
-	/** The passthrough backend owned by the DrsXrMixedReality module, or null if the module isn't loaded. */
+	/** The passthrough backend owned by the DrsXrPassthrough module, or null if the module isn't loaded. */
 	FXrPassthroughBackend* GetPassthroughBackend();
 }

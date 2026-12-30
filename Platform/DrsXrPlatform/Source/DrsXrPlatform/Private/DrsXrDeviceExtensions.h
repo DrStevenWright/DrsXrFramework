@@ -37,7 +37,7 @@ namespace Drs::XrPlatform
 		virtual void UpdateDeviceLocations(XrSession inSession, XrTime displayTime, XrSpace trackingSpace) override;
 
 	private:
-		// Device state updates. Each broadcasts the matching FXrDelegates event when the state changes.
+		// Device state updates. Each broadcasts the matching Drs::XrDelegates event when the state changes.
 		void SetHmdWorn(bool isWorn);
 		void SetSystemMenuOpen(bool isOpen);
 		void UpdateFocus();

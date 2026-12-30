@@ -9,7 +9,7 @@
 
 #include "DrsXrPassthroughSubsystem.generated.h"
 
-DRSXRMIXEDREALITY_API DECLARE_LOG_CATEGORY_EXTERN(LogDrsXrMixedReality, Log, All);
+DRSXRPASSTHROUGH_API DECLARE_LOG_CATEGORY_EXTERN(LogDrsXrPassthrough, Log, All);
 
 /**
  * Turns platform-agnostic passthrough on and off.
@@ -21,7 +21,7 @@ DRSXRMIXEDREALITY_API DECLARE_LOG_CATEGORY_EXTERN(LogDrsXrMixedReality, Log, All
  * Local-only: holds no replicated state.
  */
 UCLASS()
-class DRSXRMIXEDREALITY_API UDrsXrPassthroughSubsystem : public UGameInstanceSubsystem
+class DRSXRPASSTHROUGH_API UDrsXrPassthroughSubsystem : public UGameInstanceSubsystem
 {
 	GENERATED_BODY()
 
@@ -41,7 +41,7 @@ public:
 	 * @param requestId Unique ID of this request; release it with the same ID.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "DRS|XR Platform|Passthrough", meta = (WorldContext = "worldContext"))
-	void RequestPassthrough(const UObject* worldContext, FName requestId);
+	bool RequestPassthrough(const UObject* worldContext, FName requestId);
 
 	/** Releases a passthrough request. */
 	UFUNCTION(BlueprintCallable, Category = "DRS|XR Platform|Passthrough")

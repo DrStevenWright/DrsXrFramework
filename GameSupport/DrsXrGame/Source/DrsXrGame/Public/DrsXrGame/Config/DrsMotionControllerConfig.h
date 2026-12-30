@@ -12,19 +12,6 @@
 #include "DrsMotionControllerConfig.generated.h"
 
 
-namespace Drs::XrGame::Config
-{
-	/** Extends the general lookup query (local device and runtime) to include matching against controller profile and hand. */
-	struct FMotionControllerQuery : FLookupQuery
-	{
-		/** The controller's interaction profile path, such as "/interaction_profiles/meta/touch_controller_plus". */
-		FString InteractionProfile;
-
-		EDrsHand Hand = EDrsHand::Left;
-	};
-}
-
-
 /** Specifies how the hand mesh's offset from the motion controller is obtained. */
 UENUM(BlueprintType)
 enum class EDrsHandMeshOffsetMode : uint8
@@ -98,10 +85,19 @@ struct DRSXRGAME_API FDrsMotionControllerConfigKey : public FDrsXrConfigLookupKe
 {
 	GENERATED_BODY()
 
+	/** Extends the general lookup query (local device and runtime) to include matching against controller profile and hand. */
+	struct FQuery : FDrsXrConfigLookupKey::FQuery
+	{
+		/** The controller's interaction profile path, such as "/interaction_profiles/meta/touch_controller_plus". */
+		FString InteractionProfile;
+
+		EDrsHand Hand = EDrsHand::Left;
+	};
+
 	/**
 	 * The hand(s) that this config entry applies to. An entry for both hands is authored for the left hand and mirrored
 	 * for the right. An entry authored for a specific hand is mirrored only as a last resort, when no other entry matches
-	 * that hand (including the default). To make an entry avasilable to the other hand ahead of later entries, set this
+	 * that hand (including the default). To make an entry available to the other hand ahead of later entries, set this
 	 * property to 'Both'.
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DRS|XR Game")
@@ -112,7 +108,7 @@ struct DRSXRGAME_API FDrsMotionControllerConfigKey : public FDrsXrConfigLookupKe
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DRS|XR Game")
 	TArray<FString> InteractionProfiles;
 
-	bool Matches(const Drs::XrGame::Config::FMotionControllerQuery& query) const;
+	bool Matches(const FQuery& query) const;
 	
 	/** Determines whether a config's transforms need to be mirrored for a specific hand. */
 	EDrsHand GetAuthoredHand() const;
@@ -153,7 +149,7 @@ class DRSXRGAME_API UDrsMotionControllerConfigLookup : public UDataAsset
 
 public:
 	/** The first entry whose key matches, or null. */
-	const FDrsMotionControllerConfigEntry* FindEntry(const Drs::XrGame::Config::FMotionControllerQuery& query) const;
+	const FDrsMotionControllerConfigEntry* FindEntry(const FDrsMotionControllerConfigKey::FQuery& query) const;
 
 	const TArray<FDrsMotionControllerConfigEntry>& GetEntries() const { return Entries; }
 

@@ -1,6 +1,6 @@
 # DrsXrPlatform
 
-The XR platform API over OpenXR, the XR arbiter and passthrough. Startup order matters: `DrsXrArbiter` starts at `EarliestPossible` and selects the desktop OpenXR runtime, OpenXR creates its instance at `PostConfigInit`, and the arbiter picks the vendor plugin at the same phase, once config is ready. `DrsXrPlatform` and `DrsXrMixedReality` load at `PostConfigInit`, because their OpenXR extension plugins must register before engine subsystems exist.
+The XR platform API over OpenXR, the XR arbiter and passthrough. Startup order matters: `DrsXrArbiter` starts at `EarliestPossible` and selects the desktop OpenXR runtime, OpenXR creates its instance at `PostConfigInit`, and the arbiter picks the vendor plugin at the same phase, once config is ready. `DrsXrPlatform` and `DrsXrPassthrough` load at `PostConfigInit`, because their OpenXR extension plugins must register before engine subsystems exist.
 
 ## Vendor plugins
 

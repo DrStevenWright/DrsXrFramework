@@ -11,7 +11,7 @@
 
 namespace
 {
-	using Drs::XrGame::TrackedHand::EFinger;
+	using Drs::TrackedHand::EFinger;
 
 	constexpr float MinBoneScale = 0.5f;
 	constexpr float MaxBoneScale = 2.0f;
@@ -19,7 +19,7 @@ namespace
 	constexpr int32 FirstFingerJoint = static_cast<int32>(EHandKeypoint::ThumbMetacarpal);
 
 	// Each finger's proximal and tip joints, indexed by EFinger. A finger's joints between them are consecutive.
-	constexpr EHandKeypoint FingerJoints[Drs::XrGame::TrackedHand::EFingerCount][2] = {
+	constexpr EHandKeypoint FingerJoints[Drs::TrackedHand::EFingerCount][2] = {
 		{ EHandKeypoint::ThumbProximal, EHandKeypoint::ThumbTip },
 		{ EHandKeypoint::IndexProximal, EHandKeypoint::IndexTip },
 		{ EHandKeypoint::MiddleProximal, EHandKeypoint::MiddleTip },
@@ -91,7 +91,7 @@ namespace
 		return static_cast<int32>(FingerJoints[static_cast<int32>(finger)][1]);
 	}
 	
-	void BlendJointRotations(const FDrsTrackedHandPoseBlend& blend, Drs::XrGame::TrackedHand::FBlendState& state, TArray<FQuat>& inOutJointRotations, TArray<FVector>& inOutJointLocations, float deltaTime)
+	void BlendJointRotations(const FDrsTrackedHandPoseBlend& blend, Drs::TrackedHand::FBlendState& state, TArray<FQuat>& inOutJointRotations, TArray<FVector>& inOutJointLocations, float deltaTime)
 	{
 		const float maxError = FMath::Max(blend.PoseBlendMaxError, 0.1f);
 
@@ -138,7 +138,7 @@ namespace
 		}
 	}
 
-	void BlendRoot(float blendSpeed, Drs::XrGame::TrackedHand::FBlendState& state, const FTransform& trackingSpace, TArray<FQuat>& inOutJointRotations, TArray<FVector>& inOutJointLocations, float deltaTime)
+	void BlendRoot(float blendSpeed, Drs::TrackedHand::FBlendState& state, const FTransform& trackingSpace, TArray<FQuat>& inOutJointRotations, TArray<FVector>& inOutJointLocations, float deltaTime)
 	{
 		const FTransform rawWrist(inOutJointRotations[WristIndex], inOutJointLocations[WristIndex]);
 		const FTransform rawRoot = rawWrist.GetRelativeTransform(trackingSpace);
@@ -164,7 +164,7 @@ namespace
 	}
 }
 
-namespace Drs::XrGame::TrackedHand
+namespace Drs::TrackedHand
 {
 	FRestShape BuildRestShape(const FReferenceSkeleton& skeleton, const UDrsHandJointLookup& joints)
 	{
@@ -173,7 +173,7 @@ namespace Drs::XrGame::TrackedHand
 
 		for (int32 joint = 0; joint < EHandKeypointCount; ++joint)
 		{
-			const FName boneName = joints.GetJointName(ToHandJoint(static_cast<EHandKeypoint>(joint)));
+			const FName boneName = joints.GetJointName(Drs::Hand::ToHandJoint(static_cast<EHandKeypoint>(joint)));
 			const int32 boneIndex = skeleton.FindBoneIndex(boneName);
 			if (boneIndex != INDEX_NONE)
 			{

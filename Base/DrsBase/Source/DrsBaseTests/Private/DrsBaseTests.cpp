@@ -19,7 +19,7 @@
 #include <type_traits>
 
 using Drs::TVotableState;
-using Drs::BaseTests::EPlainVoter;
+using Drs::Tests::EPlainVoter;
 
 IMPLEMENT_MODULE(FDefaultModuleImpl, DrsBaseTests)
 
@@ -304,7 +304,7 @@ bool FDrsBaseConsoleVarTest::RunTest(const FString& parameters)
 	return true;
 }
 
-namespace Drs::BaseTests
+namespace Drs::Tests
 {
 	class FBadgeOwner;
 
@@ -329,7 +329,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDrsBaseBadgeTest, "Drs.Base.Badge", EAutomatio
 bool FDrsBaseBadgeTest::RunTest(const FString& parameters)
 {
 	// The static_asserts above check that nothing else can create the badge; this checks that its owner can.
-	TestTrue(TEXT("The owner calls a badge-gated function"), Drs::BaseTests::FBadgeOwner::Call());
+	TestTrue(TEXT("The owner calls a badge-gated function"), Drs::Tests::FBadgeOwner::Call());
 
 	return true;
 }

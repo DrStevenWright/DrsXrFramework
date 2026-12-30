@@ -6,7 +6,6 @@
 #include "Controller/DrsXrHandExtensions.h"
 #include "DrsBase/DrsLog.h"
 #include "DrsXrDeviceExtensions.h"
-#include "DrsXrPlatform/DrsXrDelegates.h"
 #include "DrsXrPlatform/DrsXrMode.h"
 #include "Engine/Engine.h"
 #include "Features/IModularFeatures.h"
@@ -21,16 +20,10 @@
 using Drs::XrPlatform::FXrHandExtensions;
 using Drs::XrPlatform::FXrDeviceExtensions;
 using Drs::XrPlatform::FXrControllerTracker;
-using Drs::XrPlatform::FXrDelegates;
 
 DEFINE_LOG_CATEGORY(LogDrsXrPlatform);
 
 IMPLEMENT_MODULE(FDrsXrPlatformModule, DrsXrPlatform)
-
-FXrDelegates::FHmdWornStateChanged FXrDelegates::OnHmdWornStateChanged;
-FXrDelegates::FSystemMenuStateChanged FXrDelegates::OnSystemMenuStateChanged;
-FXrDelegates::FFocusStateChanged FXrDelegates::OnXrFocusStateChanged;
-FXrDelegates::FControllerTypeChanged FXrDelegates::OnControllerTypeChanged;
 
 namespace
 {

@@ -8,12 +8,11 @@
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(DrsXrConfigLookup)
 
-using Drs::XrGame::Config::FLookupQuery;
-using Drs::XrGame::Config::HasNonEmptyString;
-using Drs::XrGame::Config::HasNonEmptyName;
+using Drs::XrConfig::HasNonEmptyString;
+using Drs::XrConfig::HasNonEmptyName;
 
 
-bool FDrsXrConfigLookupKey::Matches(const FLookupQuery& query) const
+bool FDrsXrConfigLookupKey::Matches(const FQuery& query) const
 {
 	if (HasNonEmptyString(DeviceNameKeywords))
 	{
@@ -41,12 +40,12 @@ bool FDrsXrConfigLookupKey::IsEmpty() const
 	return !HasNonEmptyString(DeviceNameKeywords) && !HasNonEmptyName(RuntimeTypes);
 }
 
-bool Drs::XrGame::Config::HasNonEmptyString(const TArray<FString>& strings)
+bool Drs::XrConfig::HasNonEmptyString(const TArray<FString>& strings)
 {
 	return strings.ContainsByPredicate([](const FString& string) { return !string.IsEmpty(); });
 }
 
-bool Drs::XrGame::Config::HasNonEmptyName(const TArray<FName>& names)
+bool Drs::XrConfig::HasNonEmptyName(const TArray<FName>& names)
 {
 	return names.ContainsByPredicate([](FName name) { return !name.IsNone(); });
 }
@@ -67,7 +66,7 @@ void FDrsXrConfigLookupKey::Validate(const FText& entryLabel, FDataValidationCon
 #endif
 
 #if WITH_EDITOR
-void Drs::XrGame::Config::ValidateEntry(int32 index, int32 entryCount, const FString& description, const FDrsXrConfigLookupKey& key, FDataValidationContext& context)
+void Drs::XrConfig::ValidateEntry(int32 index, int32 entryCount, const FString& description, const FDrsXrConfigLookupKey& key, FDataValidationContext& context)
 {
 	const FText entryLabel = FText::Format(INVTEXT("Entry {0} ('{1}')"), index, FText::FromString(description));
 	key.Validate(entryLabel, context);

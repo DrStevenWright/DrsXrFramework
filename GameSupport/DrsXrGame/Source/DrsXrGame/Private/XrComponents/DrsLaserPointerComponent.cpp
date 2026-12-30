@@ -16,28 +16,38 @@
 
 namespace
 {
-	const FName LaserColourParameterName(TEXT("Color"));
-	const FName LaserFadeParameterName(TEXT("Fade"));
-	const FName LaserBeamLengthParameterName(TEXT("BeamLength"));
-	const FName LaserFadeInLengthParameterName(TEXT("FadeInLength"));
-	const FName LaserFadeOutLengthParameterName(TEXT("FadeOutLength"));
-	const FName LaserProfileParameterName(TEXT("Profile"));
-	const FName LaserCoreAndEdgeParameterName(TEXT("CoreAndEdge"));
-	const FName LaserEdgeWidthParameterName(TEXT("EdgeWidth"));
-	const FName LaserDepthFadeDistanceParameterName(TEXT("DepthFadeDistance"));
-	const FName LaserConstantScreenWidthParameterName(TEXT("ConstantScreenWidth"));
-	const FName LaserWidenBeyondDistanceParameterName(TEXT("WidenBeyondDistance"));
-	const FName LaserMaxWidthScaleParameterName(TEXT("MaxWidthScale"));
-	const FName LaserViewOffsetParameterName(TEXT("ViewOffset"));
-	const FName HideReason_HandHidden(TEXT("DRS: Hand hidden"));
+	namespace LaserParameter
+	{
+		const FName Colour(TEXT("Color"));
+		const FName Fade(TEXT("Fade"));
+		const FName BeamLength(TEXT("BeamLength"));
+		const FName FadeInLength(TEXT("FadeInLength"));
+		const FName FadeOutLength(TEXT("FadeOutLength"));
+		const FName Profile(TEXT("Profile"));
+		const FName CoreAndEdge(TEXT("CoreAndEdge"));
+		const FName EdgeWidth(TEXT("EdgeWidth"));
+		const FName DepthFadeDistance(TEXT("DepthFadeDistance"));
+		const FName ConstantScreenWidth(TEXT("ConstantScreenWidth"));
+		const FName WidenBeyondDistance(TEXT("WidenBeyondDistance"));
+		const FName MaxWidthScale(TEXT("MaxWidthScale"));
+		const FName ViewOffset(TEXT("ViewOffset"));
+	}
+
+	namespace LaserHideReason
+	{
+		const FName HandHidden(TEXT("DRS:HandHidden"));
+	}
 
 	// The beam and dot meshes are 100 units long and across.
 	constexpr float LaserMeshSize = 100.0f;
 
-	// The material's "Profile": how far across a part each pixel is.
-	constexpr float LaserProfileViewAngle = 0.0f;
-	constexpr float LaserProfileStrip = 1.0f;
-	constexpr float LaserProfileDisc = 2.0f;
+	namespace LaserProfile
+	{
+		// The material's "Profile": how far across a part each pixel is.
+		constexpr float ViewAngle = 0.0f;
+		constexpr float Strip = 1.0f;
+		constexpr float Disc = 2.0f;
+	}
 
 	// How far the disc dot sits off the surface, in cm per metre from the viewer (but at least this), so it doesn't flicker
 	// into it: the depth buffer is coarser further away.
@@ -93,7 +103,7 @@ void UDrsLaserPointerComponent::BeginPlay()
 	if (UDrsHandMeshComponent* handMesh = XrManager.IsValid() ? XrManager->GetHandMesh(Hand) : nullptr)
 	{
 		handMesh->OnHandHiddenChanged.AddDynamic(this, &UDrsLaserPointerComponent::OnHandHiddenChanged);
-		SetLaserHidden(handMesh->IsHandHidden(), HideReason_HandHidden);
+		SetLaserHidden(handMesh->IsHandHidden(), LaserHideReason::HandHidden);
 	}
 
 	// One instance each, since only the beam fades in and widens.
@@ -138,7 +148,7 @@ void UDrsLaserPointerComponent::EndPlay(const EEndPlayReason::Type endPlayReason
 void UDrsLaserPointerComponent::OnHandHiddenChanged(UDrsHandMeshComponent* handMesh, bool isHidden)
 {
 	// Fades with the hand.
-	if (HideVotes.SetVoteCast(HideReason_HandHidden, isHidden))
+	if (HideVotes.SetVoteCast(LaserHideReason::HandHidden, isHidden))
 	{
 		OnVisibilityVotesChanged(handMesh ? handMesh->GetDefaultFadeTime() : FadeTime);
 	}
@@ -236,7 +246,7 @@ void UDrsLaserPointerComponent::UpdateFade(float deltaTime)
 	{
 		if (materialInstance)
 		{
-			materialInstance->SetScalarParameterValue(LaserFadeParameterName, Fade);
+			materialInstance->SetScalarParameterValue(LaserParameter::Fade, Fade);
 		}
 	}
 }
@@ -305,24 +315,24 @@ void UDrsLaserPointerComponent::UpdateAppearance()
 		Beam->SetBoundsScale(maxWidthScale);
 	}
 
-	BeamMaterialInstance->SetVectorParameterValue(LaserColourParameterName, Colour);
-	BeamMaterialInstance->SetScalarParameterValue(LaserFadeInLengthParameterName, FMath::Max(FadeInLength, 0.0f));
-	BeamMaterialInstance->SetScalarParameterValue(LaserProfileParameterName, BeamShape == EDrsLaserBeamShape::Strip ? LaserProfileStrip : LaserProfileViewAngle);
-	BeamMaterialInstance->SetScalarParameterValue(LaserCoreAndEdgeParameterName, bCoreAndEdge ? 1.0f : 0.0f);
-	BeamMaterialInstance->SetScalarParameterValue(LaserEdgeWidthParameterName, FMath::Max(EdgeWidth, 0.0f));
-	BeamMaterialInstance->SetScalarParameterValue(LaserDepthFadeDistanceParameterName, 0.0f);
-	BeamMaterialInstance->SetScalarParameterValue(LaserConstantScreenWidthParameterName, bConstantScreenWidth ? 1.0f : 0.0f);
-	BeamMaterialInstance->SetScalarParameterValue(LaserWidenBeyondDistanceParameterName, FMath::Max(WidenBeyondDistance, 1.0f));
-	BeamMaterialInstance->SetScalarParameterValue(LaserMaxWidthScaleParameterName, maxWidthScale);
+	BeamMaterialInstance->SetVectorParameterValue(LaserParameter::Colour, Colour);
+	BeamMaterialInstance->SetScalarParameterValue(LaserParameter::FadeInLength, FMath::Max(FadeInLength, 0.0f));
+	BeamMaterialInstance->SetScalarParameterValue(LaserParameter::Profile, BeamShape == EDrsLaserBeamShape::Strip ? LaserProfile::Strip : LaserProfile::ViewAngle);
+	BeamMaterialInstance->SetScalarParameterValue(LaserParameter::CoreAndEdge, bCoreAndEdge ? 1.0f : 0.0f);
+	BeamMaterialInstance->SetScalarParameterValue(LaserParameter::EdgeWidth, FMath::Max(EdgeWidth, 0.0f));
+	BeamMaterialInstance->SetScalarParameterValue(LaserParameter::DepthFadeDistance, 0.0f);
+	BeamMaterialInstance->SetScalarParameterValue(LaserParameter::ConstantScreenWidth, bConstantScreenWidth ? 1.0f : 0.0f);
+	BeamMaterialInstance->SetScalarParameterValue(LaserParameter::WidenBeyondDistance, FMath::Max(WidenBeyondDistance, 1.0f));
+	BeamMaterialInstance->SetScalarParameterValue(LaserParameter::MaxWidthScale, maxWidthScale);
 
 	// The dot is one flat colour, with no fades; the laser scales it and sets its depth fade (see UpdateLaser).
-	DotMaterialInstance->SetVectorParameterValue(LaserColourParameterName, Colour);
-	DotMaterialInstance->SetScalarParameterValue(LaserFadeInLengthParameterName, 0.0f);
-	DotMaterialInstance->SetScalarParameterValue(LaserFadeOutLengthParameterName, 0.0f);
-	DotMaterialInstance->SetScalarParameterValue(LaserProfileParameterName, DotShape == EDrsLaserDotShape::Disc ? LaserProfileDisc : LaserProfileViewAngle);
-	DotMaterialInstance->SetScalarParameterValue(LaserCoreAndEdgeParameterName, 0.0f);
-	DotMaterialInstance->SetScalarParameterValue(LaserEdgeWidthParameterName, FMath::Max(EdgeWidth, 0.0f));
-	DotMaterialInstance->SetScalarParameterValue(LaserConstantScreenWidthParameterName, 0.0f);
+	DotMaterialInstance->SetVectorParameterValue(LaserParameter::Colour, Colour);
+	DotMaterialInstance->SetScalarParameterValue(LaserParameter::FadeInLength, 0.0f);
+	DotMaterialInstance->SetScalarParameterValue(LaserParameter::FadeOutLength, 0.0f);
+	DotMaterialInstance->SetScalarParameterValue(LaserParameter::Profile, DotShape == EDrsLaserDotShape::Disc ? LaserProfile::Disc : LaserProfile::ViewAngle);
+	DotMaterialInstance->SetScalarParameterValue(LaserParameter::CoreAndEdge, 0.0f);
+	DotMaterialInstance->SetScalarParameterValue(LaserParameter::EdgeWidth, FMath::Max(EdgeWidth, 0.0f));
+	DotMaterialInstance->SetScalarParameterValue(LaserParameter::ConstantScreenWidth, 0.0f);
 }
 
 void UDrsLaserPointerComponent::UpdateLaser()
@@ -351,10 +361,10 @@ void UDrsLaserPointerComponent::UpdateLaser()
 
 	if (BeamMaterialInstance)
 	{
-		BeamMaterialInstance->SetScalarParameterValue(LaserBeamLengthParameterName, length);
-		BeamMaterialInstance->SetScalarParameterValue(LaserFadeOutLengthParameterName, bHasHit ? FMath::Max(FadeOutLength, 0.0f) * hitWidthScale : 0.0f);
+		BeamMaterialInstance->SetScalarParameterValue(LaserParameter::BeamLength, length);
+		BeamMaterialInstance->SetScalarParameterValue(LaserParameter::FadeOutLength, bHasHit ? FMath::Max(FadeOutLength, 0.0f) * hitWidthScale : 0.0f);
 		// Relative to the start, so the material needs no large world coordinates.
-		BeamMaterialInstance->SetVectorParameterValue(LaserViewOffsetParameterName, GetViewOrigin() - start);
+		BeamMaterialInstance->SetVectorParameterValue(LaserParameter::ViewOffset, GetViewOrigin() - start);
 	}
 
 	if (bHasHit)
@@ -376,7 +386,7 @@ void UDrsLaserPointerComponent::UpdateLaser()
 		if (DotMaterialInstance)
 		{
 			const float fade = DotShape == EDrsLaserDotShape::Sphere ? FMath::Clamp(DotIntersectionFade, 0.0f, 1.0f) * dotSize : 0.0f;
-			DotMaterialInstance->SetScalarParameterValue(LaserDepthFadeDistanceParameterName, fade);
+			DotMaterialInstance->SetScalarParameterValue(LaserParameter::DepthFadeDistance, fade);
 		}
 	}
 }

@@ -6,7 +6,7 @@
 #include "DrsXrGame/DrsXrGame.h"
 #include "DrsXrGame/Hand/DrsHandTranslucencyMode.h"
 
-namespace Drs::XrGame::Debug
+namespace Drs::Debug
 {
 	FHandConsoleVar DebugControllers(TEXT("Drs.XrGame.DebugControllers"), EDrsHandMask::None,
 		TEXT("Draw the motion controller transforms along with their OpenXR grip, aim and palm poses: Off, Left, Right or Both."));
@@ -21,7 +21,7 @@ namespace Drs::XrGame::Debug
 		TEXT("Once enabled in PIE, press the space key to start the capture countdown."));
 }
 
-namespace Drs::XrGame
+namespace Drs::Hand
 {
 	// Read-only, because a hand configures itself (and its parts) for translucency at BeginPlay or else never.
 	TConsoleVar<FString> HandTranslucencyMode(TEXT("Drs.XrGame.HandTranslucencyMode"), TEXT("OpaqueByDefault"),

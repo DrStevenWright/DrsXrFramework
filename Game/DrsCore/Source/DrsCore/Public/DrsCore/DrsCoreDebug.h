@@ -7,7 +7,7 @@
 #include "DrsBase/DrsConsoleVar.h"
 
 /** DrsCore debug variables. */
-namespace Drs::Core::Debug
+namespace Drs::Debug
 {
 	/** Drs.Core.DebugPointerAim: draws the laser pointer aims, with their shoulder estimates. */
 	extern DRSCORE_API FHandConsoleVar DebugPointerAim;

@@ -8,15 +8,14 @@
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(DrsMotionControllerConfig)
 
-using Drs::XrGame::Config::FMotionControllerQuery;
-using Drs::XrGame::Config::HasNonEmptyString;
+using Drs::XrConfig::HasNonEmptyString;
 
 
 //----------------------------------------------------------------------------------------------------------------------
 // Key
 //----------------------------------------------------------------------------------------------------------------------
 
-bool FDrsMotionControllerConfigKey::Matches(const FMotionControllerQuery& query) const
+bool FDrsMotionControllerConfigKey::Matches(const FQuery& query) const
 {
 	if (!FDrsXrConfigLookupKey::Matches(query))
 	{
@@ -63,15 +62,15 @@ void FDrsMotionControllerConfigKey::Validate(const FText& entryLabel, FDataValid
 // Lookup
 //----------------------------------------------------------------------------------------------------------------------
 
-const FDrsMotionControllerConfigEntry* UDrsMotionControllerConfigLookup::FindEntry(const FMotionControllerQuery& query) const
+const FDrsMotionControllerConfigEntry* UDrsMotionControllerConfigLookup::FindEntry(const FDrsMotionControllerConfigKey::FQuery& query) const
 {
-	return Drs::XrGame::Config::FindFirstEntry(Entries, query);
+	return Drs::XrConfig::FindFirstEntry(Entries, query);
 }
 
 #if WITH_EDITOR
 EDataValidationResult UDrsMotionControllerConfigLookup::IsDataValid(FDataValidationContext& context) const
 {
-	Drs::XrGame::Config::ValidateEntries(Entries, context);
+	Drs::XrConfig::ValidateEntries(Entries, context);
 	return Super::IsDataValid(context);
 }
 #endif

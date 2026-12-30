@@ -7,3 +7,8 @@
 DEFINE_LOG_CATEGORY(LogDrsMathUtils);
 
 IMPLEMENT_MODULE(FDefaultModuleImpl, DrsMathUtils)
+
+FQuat Drs::Math::ToYawOnly(const FQuat& rotation)
+{
+	return FRotator(0.0, rotation.Rotator().Yaw, 0.0).Quaternion();
+}

@@ -8,20 +8,6 @@
 
 class FDataValidationContext;
 
-namespace Drs::XrGame::Config
-{
-	/** The local device and runtime, matched against config entries. Only the owning client can build it. */
-	struct FLookupQuery
-	{
-		/** The HMD's device name. */
-		FString DeviceName;
-
-		/** The OpenXR runtime, as the arbiter names it ("Android" on standalone devices). */
-		FName RuntimeType;
-	};
-}
-
-
 /**
  * Which devices and runtimes a config entry applies to. Every field that is set must match, and an empty field matches
  * anything. (A set field never matches a device or runtime that isn't known.)
@@ -30,6 +16,16 @@ USTRUCT(BlueprintType)
 struct DRSXRGAME_API FDrsXrConfigLookupKey
 {
 	GENERATED_BODY()
+
+	/** The local device and runtime, matched against config entries. Only the owning client can build it. */
+	struct FQuery
+	{
+		/** The HMD's device name. */
+		FString DeviceName;
+
+		/** The OpenXR runtime, as the arbiter names it ("Android" on standalone devices). */
+		FName RuntimeType;
+	};
 
 	virtual ~FDrsXrConfigLookupKey() = default;
 
@@ -41,7 +37,7 @@ struct DRSXRGAME_API FDrsXrConfigLookupKey
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DRS|XR Game", meta = (GetOptions = "DrsXrArbiter.DrsXrArbiterSettings.GetXrRuntimeOptions"))
 	TArray<FName> RuntimeTypes;
 
-	bool Matches(const Drs::XrGame::Config::FLookupQuery& query) const;
+	bool Matches(const FQuery& query) const;
 	
 	virtual bool IsEmpty() const;
 
@@ -52,7 +48,7 @@ struct DRSXRGAME_API FDrsXrConfigLookupKey
 };
 
 
-namespace Drs::XrGame::Config
+namespace Drs::XrConfig
 {
 	/**
 	 * Returns the first entry whose key matches the query, or null. Entries match in order, so an entry with an empty key

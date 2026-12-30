@@ -59,7 +59,7 @@ namespace
 	class FHandPoseCaptureInputProcessor : public IInputProcessor
 	{
 	public:
-		explicit FHandPoseCaptureInputProcessor(TWeakPtr<Drs::XrGame::Editor::FHandPoseCapture> capture)
+		explicit FHandPoseCaptureInputProcessor(TWeakPtr<Drs::HandPose::FHandPoseCapture> capture)
 			: Capture(MoveTemp(capture))
 		{
 		}
@@ -70,7 +70,7 @@ namespace
 
 		virtual bool HandleKeyDownEvent(FSlateApplication& slateApp, const FKeyEvent& keyEvent) override
 		{
-			const TSharedPtr<Drs::XrGame::Editor::FHandPoseCapture> capture = Capture.Pin();
+			const TSharedPtr<Drs::HandPose::FHandPoseCapture> capture = Capture.Pin();
 			if (!capture || !capture->IsCaptureModeOn() || keyEvent.GetKey() != EKeys::SpaceBar || keyEvent.IsRepeat() || !GEditor || !GEditor->PlayWorld)
 			{
 				return false;
@@ -91,7 +91,7 @@ namespace
 		}
 
 	private:
-		TWeakPtr<Drs::XrGame::Editor::FHandPoseCapture> Capture;
+		TWeakPtr<Drs::HandPose::FHandPoseCapture> Capture;
 	};
 
 	// Plays a capture sound in the play world, which reaches the headset's audio.
@@ -131,21 +131,21 @@ namespace
 	{
 		FString packageName;
 		FString assetName;
-		if (!Drs::XrGame::Editor::FindFreePoseName(folder, baseName, packageName, assetName))
+		if (!Drs::HandPose::FindFreePoseName(folder, baseName, packageName, assetName))
 		{
 			DRS_LOG(LogDrsXrGame, Error, "No free name for hand pose %s in %s.", *baseName, *folder);
 			return nullptr;
 		}
 
-		return Drs::XrGame::Editor::SavePoseSequence(mesh, localPose, packageName, assetName);
+		return Drs::HandPose::SavePoseSequence(mesh, localPose, packageName, assetName);
 	}
 }
 
-namespace Drs::XrGame::Editor
+namespace Drs::HandPose
 {
 	void FHandPoseCapture::Register()
 	{
-		CaptureChangedHandle = Drs::XrGame::Debug::HandPoseCapture.OnChanged().AddSP(this, &FHandPoseCapture::HandleCaptureChanged);
+		CaptureChangedHandle = Drs::Debug::HandPoseCapture.OnChanged().AddSP(this, &FHandPoseCapture::HandleCaptureChanged);
 
 		if (FSlateApplication::IsInitialized())
 		{
@@ -156,7 +156,7 @@ namespace Drs::XrGame::Editor
 
 	void FHandPoseCapture::Unregister()
 	{
-		Drs::XrGame::Debug::HandPoseCapture.OnChanged().Remove(CaptureChangedHandle);
+		Drs::Debug::HandPoseCapture.OnChanged().Remove(CaptureChangedHandle);
 		CaptureChangedHandle.Reset();
 
 		if (InputProcessor && FSlateApplication::IsInitialized())
@@ -172,7 +172,7 @@ namespace Drs::XrGame::Editor
 
 	bool FHandPoseCapture::IsCaptureModeOn() const
 	{
-		return Drs::XrGame::Debug::HandPoseCapture.Get() != EDrsHandMask::None;
+		return Drs::Debug::HandPoseCapture.Get() != EDrsHandMask::None;
 	}
 
 	void FHandPoseCapture::HandleCaptureChanged(EDrsHandMask hands)
@@ -265,7 +265,7 @@ namespace Drs::XrGame::Editor
 		TArray<FString> saved;
 		for (const EDrsHand hand : { EDrsHand::Left, EDrsHand::Right })
 		{
-			if (!Drs::XrGame::Debug::HandPoseCapture.IsSet(hand))
+			if (!Drs::Debug::HandPoseCapture.IsSet(hand))
 			{
 				continue;
 			}
