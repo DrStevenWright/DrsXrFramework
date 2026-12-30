@@ -9,7 +9,7 @@ DrsXrFramework is an XR framework for Unreal Engine 5.8, built as layered plugin
 - **`DrsCore` is the entry point.** Its `.uplugin` lists every other framework plugin, so a project enables only `DrsCore`. When you add a plugin, add it to `Game/DrsCore/DrsCore.uplugin`.
 - The framework must not depend on any host project or on the host's dev-only tooling (such as the MCP tooling in DrsXrTestProject).
 - **No vendor plugins in this repo.** Vendor XR plugins (such as the private MetaXR fork) live in host projects and may be absent. The framework calls OpenXR directly, and never links a vendor plugin or lists one in a `.uplugin`. The XR arbiter starts an integrated vendor plugin's modules only when they fit the device (see [`XrArbiter.md`](AgentDocs/DrsXrPlatform/XrArbiter.md)).
-- **The engine settings a host project needs** for XR rendering and Android/Quest packaging are in [`Docs/ProjectSettings.md`](Docs/ProjectSettings.md). When a change makes the framework depend on another project setting, add it there.
+- **The engine settings the framework needs** are set in the host projects' `Config/` files, with the reasons in comments. When a change needs another one, set it in DrsXrTestProject with a comment saying why (DrsXrProject is synced from it), and tell the user, so that the setup guide for people can be updated.
 
 ## Design goals
 
@@ -31,7 +31,7 @@ powershell -ExecutionPolicy Bypass -File Tools/CheckTestOnly.ps1
 powershell -ExecutionPolicy Bypass -File Tools/CheckAgentFiles.ps1
 ```
 
-`CheckLayers.ps1` checks the layer rules: run it after changing a `.Build.cs` or `.uplugin` dependency. `CheckNaming.ps1` checks the DRS spelling: run it after adding a `Category`, `ClassGroup`, settings class or `.uplugin`. `CheckTestOnly.ps1` checks that `Drs::CounterfeitBadge` stays in test modules (see `Docs/Testing.md`): run it after changing tests or badged functions. `CheckAgentFiles.ps1` checks the `AGENTS.md` and `AgentDocs/` files for broken links, and for a `CLAUDE.md` that would hide them; it warns about files that are too large and names that no longer exist: run it after changing any of them, or after renaming a class or file.
+`CheckLayers.ps1` checks the layer rules: run it after changing a `.Build.cs` or `.uplugin` dependency. `CheckNaming.ps1` checks the DRS spelling: run it after adding a `Category`, `ClassGroup`, settings class or `.uplugin`. `CheckTestOnly.ps1` checks that `Drs::CounterfeitBadge` stays in test modules (see `ProjectRules/Testing.md`): run it after changing tests or badged functions. `CheckAgentFiles.ps1` checks the `AGENTS.md`, `AgentDocs/` and `ProjectRules/` files for broken links and links to `Docs/`, and looks for a `CLAUDE.md` that would hide the `AGENTS.md` files; it warns about files that are too large and names that no longer exist: run it after changing any of them, or after renaming a class or file.
 
 Build from the **host project's** root. Bootstrap fetches submodules, finds the engine from the `.uproject`'s `EngineAssociation` (launcher install or registered source build), generates project files and, with `-Build`, builds `<Project>Editor` Win64 Development. Options: `-EngineDir <path>`, `-SkipSubmodules`, `-ProjectFile <path>`.
 
@@ -39,7 +39,7 @@ Build from the **host project's** root. Bootstrap fetches submodules, finds the 
 powershell -ExecutionPolicy Bypass -File Plugins/DrsXrFramework/Tools/Bootstrap.ps1 -Build
 ```
 
-Run the tests through the host project: the command is in [`Docs/Testing.md`](Docs/Testing.md#running-the-tests).
+Run the tests through the host project: the command is in [`ProjectRules/Testing.md`](ProjectRules/Testing.md#running-the-tests).
 
 `Tools/CheckXrRuntime.ps1` checks which desktop OpenXR runtime DRS selects; see [`XrArbiter.md`](AgentDocs/DrsXrPlatform/XrArbiter.md).
 
@@ -71,15 +71,15 @@ This file covers the whole framework. Each layer folder has its own for what bel
 
 - **Give a plugin an AGENTS.md once it has something non-obvious:** load-order or platform limits, a rule that spans files, a project-facing contract such as config paths, or a design decision a reader of one file would miss.
 - **Long reference goes in `AgentDocs/<Plugin>/`,** linked from the plugin's AGENTS.md with when to read it.
-- **Links go one way.** Both kinds of file may point to source and `Docs/`, but source, config comments, READMEs and `Docs/` never point to them. Setup steps and other text for people go in `Docs/`.
+- **Never link them to `Docs/`,** which is documentation for people and changes to suit them. Source, config comments, READMEs, `ProjectRules/` and `Docs/` never point to these files either.
 - **Check them before committing,** as [`Conventions/GitWorkflow.md`](Conventions/GitWorkflow.md) says. Usually nothing needs to change.
 
 ## Conventions
 
-The shared conventions are [DevConventions](https://github.com/DrStevenWright/DevConventions), a submodule at `Conventions/`. `Docs/` adds what is specific to this framework, and [`Branding.json`](Branding.json) sets the brand values.
+The shared conventions are [DevConventions](https://github.com/DrStevenWright/DevConventions), a submodule at `Conventions/`. `ProjectRules/` adds what is specific to this framework, and [`Branding.json`](Branding.json) sets the brand values.
 
-- **Code style:** [`Conventions/UnrealCpp.md`](Conventions/UnrealCpp.md) and [`Docs/CodingConventions.md`](Docs/CodingConventions.md). In short: Epic's standard with the `Drs` prefix, except that arguments and locals are camelCase with no `b`, and every code file starts with the MIT copyright line.
-- **Git:** [`Docs/GitWorkflow.md`](Docs/GitWorkflow.md), which builds on [`Conventions/GitWorkflow.md`](Conventions/GitWorkflow.md). In short: Conventional Commits (`feat(core): summary`); no breaking-change markers while the major version is 0; no AI attribution; squash merges; a host's submodule pointer moves only after the framework PR merges, to the squash commit on `main`.
-- **Tests:** [`Conventions/UnrealTesting.md`](Conventions/UnrealTesting.md) and [`Docs/Testing.md`](Docs/Testing.md). In short: test settled decisions and contracts, not wiring; don't reorganise code to test it, and leave code in flux untested on purpose. Tests go in the plugin's `*Tests` module, named `Drs.<Plugin>.<Area>` (model: `Base/DrsBase/Source/DrsBaseTests`).
+- **Code style:** [`Conventions/UnrealCpp.md`](Conventions/UnrealCpp.md) and [`ProjectRules/CodingConventions.md`](ProjectRules/CodingConventions.md). In short: Epic's standard with the `Drs` prefix, except that arguments and locals are camelCase with no `b`, and every code file starts with the MIT copyright line.
+- **Git:** [`ProjectRules/GitWorkflow.md`](ProjectRules/GitWorkflow.md), which builds on [`Conventions/GitWorkflow.md`](Conventions/GitWorkflow.md). In short: Conventional Commits (`feat(core): summary`); no breaking-change markers while the major version is 0; no AI attribution; squash merges; a host's submodule pointer moves only after the framework PR merges, to the squash commit on `main`.
+- **Tests:** [`Conventions/UnrealTesting.md`](Conventions/UnrealTesting.md) and [`ProjectRules/Testing.md`](ProjectRules/Testing.md). In short: test settled decisions and contracts, not wiring; don't reorganise code to test it, and leave code in flux untested on purpose. Tests go in the plugin's `*Tests` module, named `Drs.<Plugin>.<Area>` (model: `Base/DrsBase/Source/DrsBaseTests`).
 - **New conventions** go in DevConventions unless they name something only this repo has; see "Where a new rule goes" in [`Conventions/README.md`](Conventions/README.md). Ask when unsure.
 - **Hands are `EDrsHand` and `EDrsHandMask`** from `DrsBase`, never `EControllerHand`. `EDrsHand` is exactly one hand; the mask selects which hand(s) something applies to. The engine's `AnyHand` converts to `Both`. Convert to `EControllerHand` with `Drs::ToControllerHand`, and only at the engine calls that need it.

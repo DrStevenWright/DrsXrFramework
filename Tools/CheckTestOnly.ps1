@@ -8,7 +8,7 @@
     DrsCounterfeitBadge.h or Drs::CounterfeitBadge appears outside a module whose name ends in Tests. CounterfeitBadge can
     make any badge, so code that used it could call any badged function. DrsBadge.h and DrsCounterfeitBadge.h themselves
     are allowed.
-    See Docs/Testing.md. Works with Windows PowerShell 5.1 and PowerShell 7.
+    See ProjectRules/Testing.md. Works with Windows PowerShell 5.1 and PowerShell 7.
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File Tools/CheckTestOnly.ps1
