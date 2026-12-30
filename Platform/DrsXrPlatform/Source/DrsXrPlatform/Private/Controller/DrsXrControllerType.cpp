@@ -7,6 +7,8 @@
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(DrsXrControllerType)
 
+DEFINE_LOG_CATEGORY_STATIC(LogDrsXrControllerType, Log, All);
+
 namespace
 {
 	/** Known hand-tracking interaction profiles. */
@@ -35,7 +37,7 @@ EDrsXrControllerMode Drs::XrInteractionProfiles::DetermineControllerMode(const F
 	profile.Split(TEXT("/"), nullptr, &profileName, ESearchCase::CaseSensitive, ESearchDir::FromEnd);
 	if (profileName.Contains(TEXT("hand")))
 	{
-		DRS_LOG(LogDrsXrPlatform, Warning, "Treating the unknown interaction profile '%s' as a tracked-hand profile.", *profile);
+		DRS_LOG(LogDrsXrControllerType, Warning, "Treating the unknown interaction profile '%s' as a tracked-hand profile.", *profile);
 		return EDrsXrControllerMode::TrackedHand;
 	}
 

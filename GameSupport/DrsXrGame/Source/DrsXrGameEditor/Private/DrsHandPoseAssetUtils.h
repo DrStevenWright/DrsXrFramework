@@ -9,6 +9,9 @@
 class UAnimSequence;
 class USkeletalMesh;
 
+/** Hand pose capture and the work on hand pose assets. */
+DECLARE_LOG_CATEGORY_EXTERN(LogDrsHandPose, Log, All);
+
 /** Utils for working with hand pose animation sequence assets. */
 namespace Drs::HandPose 
 {

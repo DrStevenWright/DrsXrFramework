@@ -4,7 +4,6 @@
 
 #include "Camera/CameraComponent.h"
 #include "DrsBase/DrsLog.h"
-#include "DrsCore/DrsCore.h"
 #include "DrsCore/DrsCoreDebug.h"
 #include "DrsCore/DrsCoreLibrary.h"
 #include "DrsInput/DrsEnhancedInputComponent.h"
@@ -23,6 +22,8 @@
 #include "GameFramework/PlayerController.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(DrsPawn)
+
+DEFINE_LOG_CATEGORY_STATIC(LogDrsPawn, Log, All);
 
 namespace
 {
@@ -230,7 +231,7 @@ void ADrsPawn::SetupPlayerInputComponent(UInputComponent* playerInputComponent)
 	UDrsEnhancedInputComponent* drsInput = Cast<UDrsEnhancedInputComponent>(playerInputComponent);
 	if (!drsInput)
 	{
-		DRS_LOG(LogDrsCore, Error, "The input component is not a UDrsEnhancedInputComponent, so motion controller input will not be forwarded. Set DefaultInputComponentClass in the project's input settings.");
+		DRS_LOG(LogDrsPawn, Error, "The input component is not a UDrsEnhancedInputComponent, so motion controller input will not be forwarded. Set DefaultInputComponentClass in the project's input settings.");
 		return;
 	}
 
@@ -261,7 +262,7 @@ void ADrsPawn::AddInputContexts()
 
 	if (!MotionControllerContext)
 	{
-		DRS_LOG(LogDrsCore, Warning, "No motion controller input context is set, so motion controller input will not be forwarded.");
+		DRS_LOG(LogDrsPawn, Warning, "No motion controller input context is set, so motion controller input will not be forwarded.");
 	}
 	else if (!bMotionControllerContextAdded)
 	{
@@ -271,7 +272,7 @@ void ADrsPawn::AddInputContexts()
 
 	if (!GeneralControlsContext)
 	{
-		DRS_LOG(LogDrsCore, Warning, "No general controls input context is set, so the laser and quit controls won't work.");
+		DRS_LOG(LogDrsPawn, Warning, "No general controls input context is set, so the laser and quit controls won't work.");
 	}
 	else if (!bGeneralControlsContextAdded)
 	{
@@ -309,7 +310,7 @@ void ADrsPawn::BindGeneralControls(UDrsEnhancedInputComponent* input)
 		const UInputAction* action = GeneralControlsContext->FindActionByID(actionId);
 		if (!action)
 		{
-			DRS_LOG(LogDrsCore, Warning, "%s has no action with ID '%s'.", *GeneralControlsContext->GetName(), *actionId.ToString());
+			DRS_LOG(LogDrsPawn, Warning, "%s has no action with ID '%s'.", *GeneralControlsContext->GetName(), *actionId.ToString());
 		}
 
 		return action;

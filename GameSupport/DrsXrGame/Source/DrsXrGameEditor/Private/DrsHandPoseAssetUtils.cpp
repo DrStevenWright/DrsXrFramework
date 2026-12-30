@@ -7,7 +7,6 @@
 #include "Animation/AnimSequence.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "DrsBase/DrsLog.h"
-#include "DrsXrGame/DrsXrGame.h"
 #include "DrsXrGame/DrsXrGameUtils.h"
 #include "DrsXrGame/Hand/DrsHandJointLookup.h"
 #include "DrsXrGameEditor/DrsXrGameEditorSettings.h"
@@ -15,6 +14,8 @@
 #include "Misc/PackageName.h"
 #include "UObject/Package.h"
 #include "UObject/SavePackage.h"
+
+DEFINE_LOG_CATEGORY(LogDrsHandPose);
 
 #define LOCTEXT_NAMESPACE "DrsHandPoseAssetUtils"
 
@@ -143,7 +144,7 @@ namespace Drs::HandPose
 		const FReferenceSkeleton& refSkeleton = mesh.GetRefSkeleton();
 		if (!skeleton || localPose.Num() != refSkeleton.GetNum())
 		{
-			DRS_LOG(LogDrsXrGame, Error, "Can't save hand pose %s: %s has no skeleton, or the pose doesn't match its bones.", *assetName, *mesh.GetName());
+			DRS_LOG(LogDrsHandPose, Error, "Can't save hand pose %s: %s has no skeleton, or the pose doesn't match its bones.", *assetName, *mesh.GetName());
 			return nullptr;
 		}
 
@@ -185,7 +186,7 @@ namespace Drs::HandPose
 		if (!UPackage::SavePackage(package, sequence, *filename, saveArgs))
 		{
 			// The sequence stays in memory, unsaved, so the editor's own save can still try.
-			DRS_LOG(LogDrsXrGame, Error, "Created hand pose %s but couldn't save it to %s. It is left unsaved in the editor.", *packageName, *filename);
+			DRS_LOG(LogDrsHandPose, Error, "Created hand pose %s but couldn't save it to %s. It is left unsaved in the editor.", *packageName, *filename);
 			return nullptr;
 		}
 
@@ -213,7 +214,7 @@ namespace Drs::HandPose
 		const TOptional<EDrsHand> sourceHand = FindHandForSequence(source);
 		if (!sourceHand)
 		{
-			DRS_LOG(LogDrsXrGame, Error, "Can't mirror %s: it isn't for the skeleton of either hand's joint lookup (Project Settings > DRS > Hand Pose Tools).", *source.GetName());
+			DRS_LOG(LogDrsHandPose, Error, "Can't mirror %s: it isn't for the skeleton of either hand's joint lookup (Project Settings > DRS > Hand Pose Tools).", *source.GetName());
 			return nullptr;
 		}
 
@@ -225,7 +226,7 @@ namespace Drs::HandPose
 		USkeletalMesh* targetMesh = targetJoints ? targetJoints->GetMesh().LoadSynchronous() : nullptr;
 		if (!sourceMesh || !targetMesh)
 		{
-			DRS_LOG(LogDrsXrGame, Error, "Can't mirror %s: both hands need a joint lookup with a mesh (Project Settings > DRS > Hand Pose Tools).", *source.GetName());
+			DRS_LOG(LogDrsHandPose, Error, "Can't mirror %s: both hands need a joint lookup with a mesh (Project Settings > DRS > Hand Pose Tools).", *source.GetName());
 			return nullptr;
 		}
 
@@ -249,7 +250,7 @@ namespace Drs::HandPose
 		const FString folder = FPackageName::GetLongPackagePath(source.GetPackage()->GetName());
 		if (!FindFreeMirrorName(folder, source.GetName(), targetHand, packageName, assetName))
 		{
-			DRS_LOG(LogDrsXrGame, Error, "No free name to mirror %s in %s.", *source.GetName(), *folder);
+			DRS_LOG(LogDrsHandPose, Error, "No free name to mirror %s in %s.", *source.GetName(), *folder);
 			return nullptr;
 		}
 

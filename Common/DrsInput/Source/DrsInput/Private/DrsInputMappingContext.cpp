@@ -2,13 +2,15 @@
 
 #include "DrsInput/DrsInputMappingContext.h"
 
+#include "DrsBase/DrsLog.h"
 #include "DrsInput/DrsInputAction.h"
-#include "DrsInput/DrsInputLog.h"
 #if WITH_EDITOR
 #include "Editor.h"
 #endif
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(DrsInputMappingContext)
+
+DEFINE_LOG_CATEGORY_STATIC(LogDrsInputMappingContext, Log, All);
 
 void UDrsInputMappingContext::PostInitProperties()
 {
@@ -57,7 +59,7 @@ const UInputAction* UDrsInputMappingContext::FindActionByName(FName actionName) 
 		}
 	}
 
-	DRS_LOG(LogDrsInput, Verbose, "Could not find named InputAction '%s' in InputMappingContext '%s'", *actionName.ToString(), *GetName());
+	DRS_LOG(LogDrsInputMappingContext, Verbose, "Could not find named InputAction '%s' in InputMappingContext '%s'", *actionName.ToString(), *GetName());
 	
 	return nullptr;
 }
@@ -85,7 +87,7 @@ const UInputAction* UDrsInputMappingContext::FindActionByID(FName actionID) cons
 		}
 	}
 
-	DRS_LOG(LogDrsInput, Verbose, "Could not find DrsInputAction with ID '%s' in DrsInputMappingContext '%s'", *actionID.ToString(), *GetName());
+	DRS_LOG(LogDrsInputMappingContext, Verbose, "Could not find DrsInputAction with ID '%s' in DrsInputMappingContext '%s'", *actionID.ToString(), *GetName());
 	
 	return nullptr;
 }

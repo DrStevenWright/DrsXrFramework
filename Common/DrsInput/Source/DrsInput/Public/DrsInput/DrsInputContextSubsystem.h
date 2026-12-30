@@ -9,6 +9,7 @@
 
 #include "DrsInputContextSubsystem.generated.h"
 
+class UEnhancedInputLocalPlayerSubsystem;
 class UInputMappingContext;
 
 /**
@@ -23,10 +24,19 @@ class DRSINPUT_API UDrsInputContextSubsystem : public ULocalPlayerSubsystem
 
 public:
 
-	/** Records a reason for the context to be added. */
+	/**
+	 * Adds a context for a reason, or raises or lowers its priority if it is already added. Releases any inputs that this
+	 * leaves dangling or overridden.
+	 */
+	static void AddContext(UEnhancedInputLocalPlayerSubsystem* enhancedInput, const UInputMappingContext* context, int32 priority, FName reason);
+
+	/** Withdraws a reason for a context, and removes the context once it has no reasons left. */
+	static void RemoveContext(UEnhancedInputLocalPlayerSubsystem* enhancedInput, const UInputMappingContext* context, FName reason);
+
+	/** Records a reason for the context to be added, without adding it. Prefer AddContext. */
 	void AddReason(const UInputMappingContext* context, FName reason);
 
-	/** Withdraws a reason. Returns true if the context has no reasons left, or never had any. */
+	/** Withdraws a reason, without removing the context. Returns true if no reasons are left, or there never were any. */
 	bool RemoveReason(const UInputMappingContext* context, FName reason);
 
 	bool HasReason(const UInputMappingContext* context, FName reason) const;

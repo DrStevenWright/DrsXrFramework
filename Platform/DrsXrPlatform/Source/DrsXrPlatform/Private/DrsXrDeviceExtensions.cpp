@@ -11,6 +11,8 @@
 #include "IOpenXRHMDModule.h"
 #include "OpenXRCore.h"
 
+DEFINE_LOG_CATEGORY_STATIC(LogDrsXrDeviceExtensions, Log, All);
+
 namespace Drs::XrPlatform
 {
 	FXrDeviceExtensions::FXrDeviceExtensions()
@@ -35,7 +37,7 @@ namespace Drs::XrPlatform
 	{
 		if (isWorn != bIsHmdWorn)
 		{
-			DRS_LOG(LogDrsXrPlatform, Log, "HMD worn: %d.", isWorn);
+			DRS_LOG(LogDrsXrDeviceExtensions, Log, "HMD worn: %d.", isWorn);
 			bIsHmdWorn = isWorn;
 			XrDelegates::OnHmdWornStateChanged.Broadcast(isWorn);
 			UpdateFocus();
@@ -46,7 +48,7 @@ namespace Drs::XrPlatform
 	{
 		if (isOpen != bIsSystemMenuOpen)
 		{
-			DRS_LOG(LogDrsXrPlatform, Log, "System menu open: %d.", isOpen);
+			DRS_LOG(LogDrsXrDeviceExtensions, Log, "System menu open: %d.", isOpen);
 			bIsSystemMenuOpen = isOpen;
 			XrDelegates::OnSystemMenuStateChanged.Broadcast(isOpen);
 			UpdateFocus();
@@ -58,7 +60,7 @@ namespace Drs::XrPlatform
 		const bool hasFocus = bIsHmdWorn && !bIsSystemMenuOpen;
 		if (hasFocus != bHasFocus)
 		{
-			DRS_LOG(LogDrsXrPlatform, Log, "XR focus: %d.", hasFocus);
+			DRS_LOG(LogDrsXrDeviceExtensions, Log, "XR focus: %d.", hasFocus);
 			bHasFocus = hasFocus;
 			XrDelegates::OnXrFocusStateChanged.Broadcast(hasFocus);
 		}
@@ -81,7 +83,7 @@ namespace Drs::XrPlatform
 		if (inHeader->type == XR_TYPE_EVENT_DATA_SESSION_STATE_CHANGED)
 		{
 			const XrEventDataSessionStateChanged& sessionState = reinterpret_cast<const XrEventDataSessionStateChanged&>(*inHeader);
-			DRS_LOG(LogDrsXrPlatform, Log, "OpenXR session state: %s.", OpenXRSessionStateToString(sessionState.state));
+			DRS_LOG(LogDrsXrDeviceExtensions, Log, "OpenXR session state: %s.", OpenXRSessionStateToString(sessionState.state));
 			SessionState = sessionState.state;
 
 			// The system menu moves the session between FOCUSED and VISIBLE only. Any other state (READY, SYNCHRONIZED,
@@ -122,14 +124,14 @@ namespace Drs::XrPlatform
 		{
 			// The accurate worn state, where supported. From now on it replaces the session-state fallback.
 			const XrEventDataUserPresenceChangedEXT& presenceChanged = reinterpret_cast<const XrEventDataUserPresenceChangedEXT&>(*inHeader);
-			DRS_LOG(LogDrsXrPlatform, Log, "OpenXR user present: %s.", *LexToString(presenceChanged.isUserPresent == XR_TRUE));
+			DRS_LOG(LogDrsXrDeviceExtensions, Log, "OpenXR user present: %s.", *LexToString(presenceChanged.isUserPresent == XR_TRUE));
 			bUserPresenceReported = true;
 			SetHmdWorn(presenceChanged.isUserPresent == XR_TRUE);
 		}
 		else if (inHeader->type == XR_TYPE_EVENT_DATA_DISPLAY_REFRESH_RATE_CHANGED_FB)
 		{
 			const XrEventDataDisplayRefreshRateChangedFB& refreshRateChanged = reinterpret_cast<const XrEventDataDisplayRefreshRateChangedFB&>(*inHeader);
-			DRS_LOG(LogDrsXrPlatform, Log, "OpenXR display refresh rate changed from %.1f Hz to %.1f Hz.", refreshRateChanged.fromDisplayRefreshRate, refreshRateChanged.toDisplayRefreshRate);
+			DRS_LOG(LogDrsXrDeviceExtensions, Log, "OpenXR display refresh rate changed from %.1f Hz to %.1f Hz.", refreshRateChanged.fromDisplayRefreshRate, refreshRateChanged.toDisplayRefreshRate);
 			CurrentDisplayRefreshRate = refreshRateChanged.toDisplayRefreshRate;
 		}
 	}
@@ -140,7 +142,7 @@ namespace Drs::XrPlatform
 			&& XR_ENSURE(xrGetInstanceProcAddr(inInstance, "xrEnumerateDisplayRefreshRatesFB", reinterpret_cast<PFN_xrVoidFunction*>(&EnumerateDisplayRefreshRates)))
 			&& XR_ENSURE(xrGetInstanceProcAddr(inInstance, "xrGetDisplayRefreshRateFB", reinterpret_cast<PFN_xrVoidFunction*>(&GetDisplayRefreshRate)))
 			&& XR_ENSURE(xrGetInstanceProcAddr(inInstance, "xrRequestDisplayRefreshRateFB", reinterpret_cast<PFN_xrVoidFunction*>(&RequestDisplayRefreshRate)));
-		DRS_LOG(LogDrsXrPlatform, Log, "OpenXR display refresh rate control supported: %s.", *LexToString(bDisplayRefreshRateSupported));
+		DRS_LOG(LogDrsXrDeviceExtensions, Log, "OpenXR display refresh rate control supported: %s.", *LexToString(bDisplayRefreshRateSupported));
 
 		Instance = inInstance;
 		bPerformanceMetricsSupported = IOpenXRHMDModule::Get().IsExtensionEnabled(XR_META_PERFORMANCE_METRICS_EXTENSION_NAME)
@@ -165,7 +167,7 @@ namespace Drs::XrPlatform
 			}
 		}
 
-		DRS_LOG(LogDrsXrPlatform, Log, "OpenXR user presence (XR_EXT_user_presence) supported: %s.", *LexToString(bUserPresenceSupported));
+		DRS_LOG(LogDrsXrDeviceExtensions, Log, "OpenXR user presence (XR_EXT_user_presence) supported: %s.", *LexToString(bUserPresenceSupported));
 
 		return inNext;
 	}
@@ -188,7 +190,7 @@ namespace Drs::XrPlatform
 
 			XR_ENSURE(GetDisplayRefreshRate(Session, &CurrentDisplayRefreshRate));
 
-			DRS_LOG(LogDrsXrPlatform, Log, "OpenXR display refresh rate: %.1f Hz (supported: %s).", CurrentDisplayRefreshRate,
+			DRS_LOG(LogDrsXrDeviceExtensions, Log, "OpenXR display refresh rate: %.1f Hz (supported: %s).", CurrentDisplayRefreshRate,
 				*FString::JoinBy(SupportedDisplayRefreshRates, TEXT(", "), [](float rate) { return FString::Printf(TEXT("%.1f"), rate); }));
 		}
 
@@ -228,7 +230,7 @@ namespace Drs::XrPlatform
 			GpuUtilisationPath = gpuUtilisationPath;
 		}
 
-		DRS_LOG(LogDrsXrPlatform, Log, "OpenXR GPU utilisation (XR_META_performance_metrics) reported: %s.", *LexToString(GpuUtilisationPath != XR_NULL_PATH));
+		DRS_LOG(LogDrsXrDeviceExtensions, Log, "OpenXR GPU utilisation (XR_META_performance_metrics) reported: %s.", *LexToString(GpuUtilisationPath != XR_NULL_PATH));
 	}
 
 	void FXrDeviceExtensions::OnDestroySession(XrSession inSession)
@@ -274,19 +276,19 @@ namespace Drs::XrPlatform
 
 		if (Session == XR_NULL_HANDLE)
 		{
-			DRS_LOG(LogDrsXrPlatform, Warning, "Cannot set the display refresh rate to %.1f Hz: no OpenXR session.", frequency);
+			DRS_LOG(LogDrsXrDeviceExtensions, Warning, "Cannot set the display refresh rate to %.1f Hz: no OpenXR session.", frequency);
 			return false;
 		}
 
 		if (!bDisplayRefreshRateSupported)
 		{
-			DRS_LOG(LogDrsXrPlatform, Warning, "Cannot set the display refresh rate to %.1f Hz: XR_FB_display_refresh_rate not supported.", frequency);
+			DRS_LOG(LogDrsXrDeviceExtensions, Warning, "Cannot set the display refresh rate to %.1f Hz: XR_FB_display_refresh_rate not supported.", frequency);
 			return false;
 		}
 
 		if (SupportedDisplayRefreshRates.IsEmpty())
 		{
-			DRS_LOG(LogDrsXrPlatform, Warning, "Cannot set the display refresh rate to %.1f Hz: no supported rates reported.", frequency);
+			DRS_LOG(LogDrsXrDeviceExtensions, Warning, "Cannot set the display refresh rate to %.1f Hz: no supported rates reported.", frequency);
 			return false;
 		}
 
@@ -300,13 +302,13 @@ namespace Drs::XrPlatform
 			}
 		}
 
-		DRS_CLOG(!FMath::IsNearlyEqual(closestRate, frequency, 0.5f), LogDrsXrPlatform, Warning, "Display refresh rate %.1f Hz is not supported; using the closest, %.1f Hz.", frequency, closestRate);
-		DRS_LOG(LogDrsXrPlatform, Log, "Requesting the OpenXR display refresh rate %.1f Hz.", closestRate);
+		DRS_CLOG(!FMath::IsNearlyEqual(closestRate, frequency, 0.5f), LogDrsXrDeviceExtensions, Warning, "Display refresh rate %.1f Hz is not supported; using the closest, %.1f Hz.", frequency, closestRate);
+		DRS_LOG(LogDrsXrDeviceExtensions, Log, "Requesting the OpenXR display refresh rate %.1f Hz.", closestRate);
 
 		const XrResult result = RequestDisplayRefreshRate(Session, closestRate);
 		if (XR_FAILED(result)) // Not an ensure: some runtimes refuse (e.g. PC streaming runtimes).
 		{
-			DRS_LOG(LogDrsXrPlatform, Warning, "OpenXR refused the display refresh rate %.1f Hz: %s.", closestRate, OpenXRResultToString(result));
+			DRS_LOG(LogDrsXrDeviceExtensions, Warning, "OpenXR refused the display refresh rate %.1f Hz: %s.", closestRate, OpenXRResultToString(result));
 			return false;
 		}
 

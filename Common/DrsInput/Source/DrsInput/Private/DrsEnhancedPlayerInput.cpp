@@ -2,12 +2,14 @@
 
 #include "DrsInput/DrsEnhancedPlayerInput.h"
 
+#include "DrsBase/DrsLog.h"
 #include "DrsInput/DrsEnhancedInputComponent.h"
-#include "DrsInput/DrsInputLog.h"
 #include "EnhancedInputSubsystems.h"
 #include "InputMappingContext.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(DrsEnhancedPlayerInput)
+
+DEFINE_LOG_CATEGORY_STATIC(LogDrsEnhancedPlayerInput, Log, All);
 
 void UDrsEnhancedPlayerInput::ReleaseDanglingInputs(const UInputMappingContext* contextBeingRemoved) const
 {
@@ -28,7 +30,7 @@ void UDrsEnhancedPlayerInput::ReleaseDanglingInputs(const UInputMappingContext* 
 			case ETriggerEvent::Triggered:
 				if (!danglingActions.Contains(instance))
 				{
-					DRS_LOG(LogDrsInput, Log, "Releasing input action '%s' dangling from context '%s'.", *mapping.Action->GetName(), *contextBeingRemoved->GetName());
+					DRS_LOG(LogDrsEnhancedPlayerInput, Log, "Releasing input action '%s' dangling from context '%s'.", *mapping.Action->GetName(), *contextBeingRemoved->GetName());
 					danglingActions.Add(instance);
 				}
 
@@ -101,7 +103,7 @@ void UDrsEnhancedPlayerInput::ReleaseOverriddenInputs(const UInputMappingContext
 							{
 								// TODO: In some extreme edge cases we cannot be 100% certain that the input key being
 								// consumed is the one actually triggering the action.
-								DRS_LOG(LogDrsInput, Log, "Releasing input action '%s' in context '%s', overridden by key '%s' in context '%s'", *overriddenMapping.Action->GetName(), *overriddenContext->GetName(), *overriddenKey.ToString(), *contextBeingAdded->GetName());
+								DRS_LOG(LogDrsEnhancedPlayerInput, Log, "Releasing input action '%s' in context '%s', overridden by key '%s' in context '%s'", *overriddenMapping.Action->GetName(), *overriddenContext->GetName(), *overriddenKey.ToString(), *contextBeingAdded->GetName());
 								overriddenActions.Add(instance);
 							}
 

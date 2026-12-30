@@ -5,12 +5,13 @@
 #include "DrawDebugHelpers.h"
 #include "DrsBase/DrsLog.h"
 #include "DrsBase/Utils/DrsEnumToString.h"
-#include "DrsXrGame/DrsXrGame.h"
 #include "DrsXrGame/DrsXrGameDebug.h"
 #include "DrsXrPlatform/DrsXrPlatformLibrary.h"
 #include "GameFramework/Pawn.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(DrsXrMotionControllerComponent)
+
+DEFINE_LOG_CATEGORY_STATIC(LogDrsXrMotionController, Log, All);
 
 UDrsXrMotionControllerComponent::UDrsXrMotionControllerComponent()
 {
@@ -22,7 +23,7 @@ void UDrsXrMotionControllerComponent::SetHand(EDrsHand hand)
 {
 	if (HasBegunPlay())
 	{
-		DRS_LOG(LogDrsXrGame, Error, "UDrsXrMotionControllerComponent: Hand cannot be changed after BeginPlay.");
+		DRS_LOG(LogDrsXrMotionController, Error, "Hand cannot be changed after BeginPlay.");
 		return;
 	}
 
@@ -97,7 +98,7 @@ void UDrsXrMotionControllerComponent::UpdateTrackingStatus()
 	// A tracked hand is never inertial, but the status can stick when switching from a controller to a hand.
 	if (IsHandTracking() && CurrentTrackingStatus == ETrackingStatus::InertialOnly)
 	{
-		DRS_LOG(LogDrsXrGame, Verbose, "Cancelling the inertial tracking status of the tracked %s hand.", *Drs::EnumToString(Hand));
+		DRS_LOG(LogDrsXrMotionController, Verbose, "Cancelling the inertial tracking status of the tracked %s hand.", *Drs::EnumToString(Hand));
 		CurrentTrackingStatus = ETrackingStatus::NotTracked;
 	}
 }

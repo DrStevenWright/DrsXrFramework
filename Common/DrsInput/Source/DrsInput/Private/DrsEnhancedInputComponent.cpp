@@ -2,9 +2,11 @@
 
 #include "DrsInput/DrsEnhancedInputComponent.h"
 
-#include "DrsInput/DrsInputLog.h"
+#include "DrsBase/DrsLog.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(DrsEnhancedInputComponent)
+
+DEFINE_LOG_CATEGORY_STATIC(LogDrsEnhancedInput, Log, All);
 
 UDrsEnhancedInputComponent::FOnNotifyInputInterrupt UDrsEnhancedInputComponent::OnNotifyDanglingInput;
 UDrsEnhancedInputComponent::FOnNotifyInputInterrupt UDrsEnhancedInputComponent::OnNotifyOverriddenInput;
@@ -61,7 +63,7 @@ void UDrsEnhancedInputComponent::ReleaseInterruptedInputs(const TArray<const FIn
 
 		for (const TUniquePtr<FEnhancedInputActionEventBinding>& releaseBinding : releaseBindings)
 		{
-			DRS_LOG(LogDrsInput, Log, "Force executing '%s' event on input action '%s'.", *UEnum::GetValueAsString(releaseEvent), *interruptedAction->GetName());
+			DRS_LOG(LogDrsEnhancedInput, Log, "Force executing '%s' event on input action '%s'.", *UEnum::GetValueAsString(releaseEvent), *interruptedAction->GetName());
 			releaseBinding->Execute(*interruptedInstance);
 		}
 	}

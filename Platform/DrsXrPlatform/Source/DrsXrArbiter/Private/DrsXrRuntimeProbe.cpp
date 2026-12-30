@@ -15,6 +15,8 @@
 #include <openxr/openxr.h>
 #include <openxr/openxr_platform.h> // The Android loader and instance structs.
 
+DEFINE_LOG_CATEGORY_STATIC(LogDrsXrRuntimeProbe, Log, All);
+
 namespace Drs::XrArbiter
 {
 	namespace
@@ -42,14 +44,14 @@ namespace Drs::XrArbiter
 #endif
 			if (loaderHandle == nullptr)
 			{
-				DRS_LOG(LogDrsXrArbiter, Warning, "Runtime probe: couldn't load the OpenXR loader.");
+				DRS_LOG(LogDrsXrRuntimeProbe, Warning, "Couldn't load the OpenXR loader.");
 				return nullptr;
 			}
 			
 			const PFN_xrGetInstanceProcAddr getProc = reinterpret_cast<PFN_xrGetInstanceProcAddr>(FPlatformProcess::GetDllExport(loaderHandle, TEXT("xrGetInstanceProcAddr")));
 			if (getProc == nullptr)
 			{
-				DRS_LOG(LogDrsXrArbiter, Warning, "Runtime probe: the OpenXR loader has no xrGetInstanceProcAddr.");
+				DRS_LOG(LogDrsXrRuntimeProbe, Warning, "The OpenXR loader has no xrGetInstanceProcAddr.");
 				return nullptr;
 			}
 
@@ -63,7 +65,7 @@ namespace Drs::XrArbiter
 			loaderInfo.applicationContext = AndroidJavaEnv::GetGameActivityThis();
 			if (initializeLoader == nullptr || XR_FAILED(initializeLoader(reinterpret_cast<const XrLoaderInitInfoBaseHeaderKHR*>(&loaderInfo))))
 			{
-				DRS_LOG(LogDrsXrArbiter, Warning, "Runtime probe: couldn't initialise the OpenXR loader.");
+				DRS_LOG(LogDrsXrRuntimeProbe, Warning, "Couldn't initialise the OpenXR loader.");
 				return nullptr;
 			}
 #endif
@@ -101,7 +103,7 @@ namespace Drs::XrArbiter
 			const XrResult createResult = createInstance != nullptr ? createInstance(&createInfo, &instance) : XR_ERROR_FUNCTION_UNSUPPORTED;
 			if (XR_FAILED(createResult))
 			{
-				DRS_LOG(LogDrsXrArbiter, Log, "Runtime probe: the runtime refused an instance (%d), which means no headset.", static_cast<int32>(createResult));
+				DRS_LOG(LogDrsXrRuntimeProbe, Log, "The runtime refused an instance (%d), which means no headset.", static_cast<int32>(createResult));
 				return {};
 			}
 
@@ -135,7 +137,7 @@ namespace Drs::XrArbiter
 			}
 
 			// The vendor ID is logged only: Meta's runtime reports a different one over Link.
-			DRS_LOG(LogDrsXrArbiter, Log, "Runtime probe: runtime '%s', system '%s', vendor ID 0x%x, in %.0f ms.",
+			DRS_LOG(LogDrsXrRuntimeProbe, Log, "Runtime '%s', system '%s', vendor ID 0x%x, in %.0f ms.",
 				*probe.RuntimeName, *probe.SystemName, probe.VendorId, (FPlatformTime::Seconds() - startTime) * 1000.0);
 			return probe;
 		}

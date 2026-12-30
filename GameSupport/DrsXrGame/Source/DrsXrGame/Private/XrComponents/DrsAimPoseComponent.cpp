@@ -4,7 +4,6 @@
 
 #include "DrawDebugHelpers.h"
 #include "DrsBase/DrsLog.h"
-#include "DrsXrGame/DrsXrGame.h"
 #include "DrsXrGame/Hand/DrsHandJoint.h"
 #include "DrsXrGame/XrComponents/DrsAimPoseConfig.h"
 #include "DrsXrGame/XrComponents/DrsBodyComponent.h"
@@ -13,6 +12,8 @@
 #include "GameFramework/Actor.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(DrsAimPoseComponent)
+
+DEFINE_LOG_CATEGORY_STATIC(LogDrsAimPose, Log, All);
 
 namespace
 {
@@ -64,7 +65,7 @@ void UDrsAimPoseComponent::SetHand(EDrsHand hand)
 {
 	if (HasBegunPlay())
 	{
-		DRS_LOG(LogDrsXrGame, Error, "UDrsAimPoseComponent: Hand cannot be changed after BeginPlay.");
+		DRS_LOG(LogDrsAimPose, Error, "Hand cannot be changed after BeginPlay.");
 		return;
 	}
 
