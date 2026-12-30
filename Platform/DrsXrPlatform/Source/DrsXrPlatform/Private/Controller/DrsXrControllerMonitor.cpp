@@ -5,6 +5,8 @@
 #include "DrsBase/DrsLog.h"
 #include "DrsXrPlatform/DrsXrPlatform.h"
 
+DEFINE_LOG_CATEGORY_STATIC(LogDrsXrControllerMonitor, Log, All);
+
 namespace Drs::XrPlatform
 {
 	namespace
@@ -41,7 +43,7 @@ namespace Drs::XrPlatform
 		}
 
 		profileMode = Drs::XrInteractionProfiles::DetermineControllerMode(profile);
-		DRS_LOG(LogDrsXrPlatform, Log, "%s interaction profile: '%s' -> '%s' (%s).", handName, *state.ProfilePath, *profile, *ToString(profileMode));
+		DRS_LOG(LogDrsXrControllerMonitor, Log, "%s interaction profile: '%s' -> '%s' (%s).", handName, *state.ProfilePath, *profile, *ToString(profileMode));
 		state.ProfilePath = profile;
 
 		if (profileMode == EDrsXrControllerMode::PhysicalController && profile != state.PhysicalControllerProfilePath)
@@ -94,7 +96,7 @@ namespace Drs::XrPlatform
 				return false;
 			}
 
-			DRS_LOG(LogDrsXrPlatform, Log, "%s controller mode: %s (interaction profile: '%s').", handName, *ToString(mode), *state.ProfilePath);
+			DRS_LOG(LogDrsXrControllerMonitor, Log, "%s controller mode: %s (interaction profile: '%s').", handName, *ToString(mode), *state.ProfilePath);
 			state.Mode = mode;
 
 			return true;
@@ -120,7 +122,7 @@ namespace Drs::XrPlatform
 			presence.TimeWithoutPhysicalControllerProfile = 0.0f;
 			if (!presence.bPhysicalControllerActive && Source.IsPhysicalControllerGripTracked(hand))
 			{
-				DRS_LOG(LogDrsXrPlatform, Log, "%s physical controller active.", handName);
+				DRS_LOG(LogDrsXrControllerMonitor, Log, "%s physical controller active.", handName);
 				presence.bPhysicalControllerActive = true;
 			}
 		}
@@ -129,7 +131,7 @@ namespace Drs::XrPlatform
 			presence.TimeWithoutPhysicalControllerProfile += deltaTime;
 			if (presence.TimeWithoutPhysicalControllerProfile >= PhysicalControllerInactiveDelay)
 			{
-				DRS_LOG(LogDrsXrPlatform, Log, "%s physical controller inactive (controller profile: '%s', current profile: '%s').", handName, *state.PhysicalControllerProfilePath, *state.ProfilePath);
+				DRS_LOG(LogDrsXrControllerMonitor, Log, "%s physical controller inactive (controller profile: '%s', current profile: '%s').", handName, *state.PhysicalControllerProfilePath, *state.ProfilePath);
 				presence.bPhysicalControllerActive = false;
 				presence.TimeWithoutPhysicalControllerProfile = 0.0f;
 			}
@@ -142,7 +144,7 @@ namespace Drs::XrPlatform
 		}
 		else if (!presence.bTrackedHandSeen && Source.IsTrackedHandJointTracked(hand))
 		{
-			DRS_LOG(LogDrsXrPlatform, Log, "%s tracked hand seen.", handName);
+			DRS_LOG(LogDrsXrControllerMonitor, Log, "%s tracked hand seen.", handName);
 			presence.bTrackedHandSeen = true;
 		}
 	}

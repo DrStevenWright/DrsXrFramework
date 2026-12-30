@@ -5,7 +5,6 @@
 #include "DrsBase/DrsLog.h"
 #include "DrsBase/Utils/DrsEnumToString.h"
 #include "DrsInput/DrsEnhancedInputComponent.h"
-#include "DrsInput/DrsInputLog.h"
 #include "DrsInput/DrsInputMappingContext.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
@@ -15,6 +14,8 @@
 #include "InputActionValue.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(DrsMotionControllerInputComponent)
+
+DEFINE_LOG_CATEGORY_STATIC(LogDrsMotionControllerInput, Log, All);
 
 using Drs::Input::FMotionControllerHandKeys;
 using Drs::Input::FMotionInputKey;
@@ -58,7 +59,7 @@ void UDrsMotionControllerInputComponent::SetHand(EDrsHand hand)
 {
 	if (bInputBindingsAdded)
 	{
-		DRS_LOG(LogDrsInput, Error, "UDrsMotionControllerInputComponent: the hand can't be changed once input bindings have been added.");
+		DRS_LOG(LogDrsMotionControllerInput, Error, "The hand can't be changed once input bindings have been added.");
 		return;
 	}
 
@@ -192,7 +193,7 @@ void UDrsMotionControllerInputComponent::HandleInput(const FMotionInputKey& key,
 			if (!bIsTriggerTouched)
 			{
 				// Once per session: unreliable sensors keep regaining trust and missing again.
-				DRS_CLOG_ONCE(bHasTriggerSensor, LogDrsInput, Warning, "The %s trigger button was depressed without its sensor reporting a touch. Trigger touches will therefore be simulated until the fault is resolved (logged once per session).", *Drs::EnumToString(Hand));
+				DRS_CLOG_ONCE(bHasTriggerSensor, LogDrsMotionControllerInput, Warning, "The %s trigger button was depressed without its sensor reporting a touch. Trigger touches will therefore be simulated until the fault is resolved (logged once per session).", *Drs::EnumToString(Hand));
 				bHasTriggerSensor = false;
 				SetTriggerTouched(true);
 			}
@@ -370,7 +371,7 @@ void UDrsMotionControllerInputComponent::ForwardKeyReleased(const FMotionInputKe
 
 void UDrsMotionControllerInputComponent::ReleaseAllForwardedKeys()
 {
-	DRS_CLOG(!ForwardedKeys.IsEmpty(), LogDrsInput, Verbose, "Releasing %d forwarded input keys for %s hand.", ForwardedKeys.Num(), *Drs::EnumToString(Hand));
+	DRS_CLOG(!ForwardedKeys.IsEmpty(), LogDrsMotionControllerInput, Verbose, "Releasing %d forwarded input keys for %s hand.", ForwardedKeys.Num(), *Drs::EnumToString(Hand));
 	
 	// The touch state follows the forwarded keys.
 	bIsTriggerTouched = false;
@@ -511,7 +512,7 @@ void UDrsMotionControllerInputComponent::HandleTriggerTouch(bool isTouched)
 	}
 	else if (bIsTriggerTouched && TriggerAxisValue > 0.0f)
 	{
-		DRS_LOG(LogDrsInput, Verbose, "The trigger sensor lifted while the trigger was still pressed (%.2f), so the lift waits for the release.", TriggerAxisValue);
+		DRS_LOG(LogDrsMotionControllerInput, Verbose, "The trigger sensor lifted while the trigger was still pressed (%.2f), so the lift waits for the release.", TriggerAxisValue);
 		bIsTriggerLiftPending = true;
 	}
 	else
@@ -624,7 +625,7 @@ void UDrsMotionControllerInputComponent::ConfirmThumbSensorFault()
 	if (bHasThumbSensor && bIsThumbTouched && GetThumbstickIdleTime() > ThumbSensorFaultIdleTime)
 	{
 		// Once per session: unreliable sensors keep regaining trust and sticking again.
-		DRS_LOG_ONCE(LogDrsInput, Warning, "The %s thumb sensor seems stuck. Thumbstick touches will therefore be simulated until the fault is resolved (logged once per session).", *Drs::EnumToString(Hand));
+		DRS_LOG_ONCE(LogDrsMotionControllerInput, Warning, "The %s thumb sensor seems stuck. Thumbstick touches will therefore be simulated until the fault is resolved (logged once per session).", *Drs::EnumToString(Hand));
 		bHasThumbSensor = false;
 		SetThumbTouched(false);
 	}

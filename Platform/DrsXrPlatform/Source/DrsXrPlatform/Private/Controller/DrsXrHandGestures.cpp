@@ -11,6 +11,8 @@
 #include "IOpenXRHMDModule.h"
 #include "OpenXRCore.h"
 
+DEFINE_LOG_CATEGORY_STATIC(LogDrsXrHandGestures, Log, All);
+
 namespace
 {
 	XrPath ToPath(XrInstance instance, const FString& pathString)
@@ -79,7 +81,7 @@ namespace Drs::XrPlatform
 		Instance = instance;
 		ActionSet = XR_NULL_HANDLE; // Any earlier set went with the earlier instance.
 		bAreMicrogesturesEnabled = IOpenXRHMDModule::Get().IsExtensionEnabled(XR_META_HAND_TRACKING_MICROGESTURES_EXTENSION_NAME);
-		DRS_LOG(LogDrsXrPlatform, Log, "OpenXR microgestures extension (XR_META_hand_tracking_microgestures) enabled: %s.", *LexToString(bAreMicrogesturesEnabled));
+		DRS_LOG(LogDrsXrHandGestures, Log, "OpenXR microgestures extension (XR_META_hand_tracking_microgestures) enabled: %s.", *LexToString(bAreMicrogesturesEnabled));
 	}
 
 	XrActionSet FXrHandGestures::CreateActions()
@@ -132,19 +134,19 @@ namespace Drs::XrPlatform
 		// profile supports.
 		if (bAreMicrogesturesEnabled && SuggestBindings(EBindings::WithMicrogestures))
 		{
-			DRS_LOG(LogDrsXrPlatform, Log, "Suggested hand interaction bindings (XR_EXT_hand_interaction), with microgestures.");
+			DRS_LOG(LogDrsXrHandGestures, Log, "Suggested hand interaction bindings (XR_EXT_hand_interaction), with microgestures.");
 		}
 		else if (SuggestBindings(EBindings::Gestures))
 		{
-			DRS_LOG(LogDrsXrPlatform, Log, "Suggested hand interaction bindings (XR_EXT_hand_interaction)%s.", bAreMicrogesturesEnabled ? TEXT(", but the runtime rejected the microgestures") : TEXT(""));
+			DRS_LOG(LogDrsXrHandGestures, Log, "Suggested hand interaction bindings (XR_EXT_hand_interaction)%s.", bAreMicrogesturesEnabled ? TEXT(", but the runtime rejected the microgestures") : TEXT(""));
 		}
 		else if (SuggestBindings(EBindings::PinchOnly))
 		{
-			DRS_LOG(LogDrsXrPlatform, Warning, "The runtime rejected the full hand interaction bindings, so only the pinch value is bound.");
+			DRS_LOG(LogDrsXrHandGestures, Warning, "The runtime rejected the full hand interaction bindings, so only the pinch value is bound.");
 		}
 		else
 		{
-			DRS_LOG(LogDrsXrPlatform, Warning, "The runtime rejected the hand interaction bindings, so tracked hands may be seen through their joints only.");
+			DRS_LOG(LogDrsXrHandGestures, Warning, "The runtime rejected the hand interaction bindings, so tracked hands may be seen through their joints only.");
 		}
 	}
 

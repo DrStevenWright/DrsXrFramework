@@ -103,7 +103,7 @@ finally {
 if (-not (Test-Path $logPath)) { throw "No log was written to '$logPath'." }
 Write-Host ''
 Write-Host "DRS XR log lines ($logPath):"
-Select-String -Path $logPath -Pattern 'LogDrsXr(Runtime|Arbiter|Platform)' | ForEach-Object {
+Select-String -Path $logPath -Pattern 'LogDrsXr(Runtime|RuntimeProbe|Arbiter|ConfigText|Platform|Mode|DeviceExtensions|Controller\w+|Hand\w+)' | ForEach-Object {
     Write-Host ('  ' + ($_.Line -replace '^\[[^\]]*\]\[[^\]]*\]', ''))
 }
 

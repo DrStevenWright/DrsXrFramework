@@ -8,7 +8,6 @@
 #include "DrawDebugHelpers.h"
 #include "DrsBase/DrsLog.h"
 #include "DrsHandPoseAssetUtils.h"
-#include "DrsXrGame/DrsXrGame.h"
 #include "DrsXrGame/DrsXrGameDebug.h"
 #include "DrsXrGame/XrComponents/DrsHandMeshComponent.h"
 #include "DrsXrGameEditor/DrsXrGameEditorSettings.h"
@@ -133,7 +132,7 @@ namespace
 		FString assetName;
 		if (!Drs::HandPose::FindFreePoseName(folder, baseName, packageName, assetName))
 		{
-			DRS_LOG(LogDrsXrGame, Error, "No free name for hand pose %s in %s.", *baseName, *folder);
+			DRS_LOG(LogDrsHandPose, Error, "No free name for hand pose %s in %s.", *baseName, *folder);
 			return nullptr;
 		}
 
@@ -276,7 +275,7 @@ namespace Drs::HandPose
 			USkeletalMesh* mesh = handMesh ? handMesh->GetSkeletalMeshAsset() : nullptr;
 			if (!mesh || !handMesh->IsHandTracking() || handMesh->IsHandHidden())
 			{
-				DRS_LOG(LogDrsXrGame, Warning, "No tracked %s hand to capture.", side);
+				DRS_LOG(LogDrsHandPose, Warning, "No tracked %s hand to capture.", side);
 				continue;
 			}
 
@@ -299,7 +298,7 @@ namespace Drs::HandPose
 		PlayCaptureSound(saved.IsEmpty() ? settings->CaptureFailedSound : settings->CaptureSound);
 		if (!saved.IsEmpty())
 		{
-			DRS_LOG(LogDrsXrGame, Display, "Captured %s in %s.", *FString::Join(saved, TEXT(", ")), *GetCaptureFolder());
+			DRS_LOG(LogDrsHandPose, Display, "Captured %s in %s.", *FString::Join(saved, TEXT(", ")), *GetCaptureFolder());
 		}
 
 		return { saved.Num(), chosen };

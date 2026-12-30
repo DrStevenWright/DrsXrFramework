@@ -6,7 +6,6 @@
 #include "Components/SkinnedMeshComponent.h"
 #include "DrsBase/DrsLog.h"
 #include "DrsBase/Utils/DrsEnumToString.h"
-#include "DrsXrGame/DrsXrGame.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/SkeletalMeshSocket.h"
 
@@ -15,6 +14,8 @@
 #endif
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(DrsHandJointLookup)
+
+DEFINE_LOG_CATEGORY_STATIC(LogDrsHandJointLookup, Log, All);
 
 UDrsHandJointLookup::UDrsHandJointLookup()
 {
@@ -67,7 +68,7 @@ TOptional<FTransform> UDrsHandJointLookup::FindJointTransform(EDrsHandJoint join
 		return handMesh.GetSocketTransform(name);
 	}
 
-	DRS_LOG_ONCE(LogDrsXrGame, Warning, "%s names '%s' for joint %s, but %s has no such bone or socket.",
+	DRS_LOG_ONCE(LogDrsHandJointLookup, Warning, "%s names '%s' for joint %s, but %s has no such bone or socket.",
 		*GetName(), *name.ToString(), *Drs::EnumToString(joint), *handMesh.GetName());
 	return {};
 }
@@ -97,7 +98,7 @@ TOptional<FTransform> UDrsHandJointLookup::FindRestJointTransform(EDrsHandJoint 
 		}
 	}
 
-	DRS_LOG_ONCE(LogDrsXrGame, Warning, "DrsHandJointLookup: Could not find bone or socket named '%s' for joint '%s' in mesh '%s', as expected by lookup '%s'.",
+	DRS_LOG_ONCE(LogDrsHandJointLookup, Warning, "Could not find bone or socket named '%s' for joint '%s' in mesh '%s', as expected by lookup '%s'.",
 		*name.ToString(), *Drs::EnumToString(joint), *mesh.GetName(), *GetName());
 	
 	return {};

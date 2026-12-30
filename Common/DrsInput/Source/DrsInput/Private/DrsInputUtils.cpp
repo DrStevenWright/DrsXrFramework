@@ -13,16 +13,6 @@
 #include "InputMappingContext.h"
 #include "Kismet/GameplayStatics.h"
 
-namespace
-{
-	// Gets the object that remembers why contexts were added for the local player that the subsystem belongs to.
-	UDrsInputContextSubsystem* GetContextReasons(const UEnhancedInputLocalPlayerSubsystem* enhancedInput)
-	{
-		const ULocalPlayer* localPlayer = enhancedInput ? enhancedInput->GetLocalPlayer() : nullptr;
-		return localPlayer ? localPlayer->GetSubsystem<UDrsInputContextSubsystem>() : nullptr;
-	}
-}
-
 UEnhancedInputLocalPlayerSubsystem* Drs::Input::GetEnhancedInputSubsystem(const UObject* worldContext)
 {
 	if (const APlayerController* controller = UGameplayStatics::GetPlayerController(worldContext, 0))
@@ -37,7 +27,6 @@ void Drs::Input::AddInputContext(const UObject* worldContext, const FDrsInputCon
 {
 	AddInputContext(worldContext, contextDefinition.Context, contextDefinition.Priority, reason);
 }
-
 
 void Drs::Input::RemoveInputContext(const UObject* worldContext, const FDrsInputContextDefinition& contextDefinition, FName reason)
 {
@@ -86,101 +75,12 @@ void Drs::Input::RemoveInputContext(const UObject* worldContext, const FDrsInput
 
 void Drs::Input::AddInputContextToSubsystem(UEnhancedInputLocalPlayerSubsystem* enhancedInput, const UInputMappingContext* context, int32 priority, FName reason)
 {
-	// When an input context is added or removed, it can cause some active inputs to be left stuck in an active state.
-	// (Input actions will not receive 'Completed' or 'Canceled' events. Any logic that relies on those events will be
-	// broken as a result.) We therefore force complete/cancelled events on any dangling or overridden inputs.
-	
-	if (!ensure(IsValid(context)))
-	{
-		DRS_LOG(LogDrsInput, Error, "AddInputContextToSubsystem error: Could not add input context 'none' - Invalid context.");
-		return;
-	}
-	
-	if (!IsValid(enhancedInput))
-	{
-		DRS_LOG(LogDrsInput, Error, "AddInputContextToSubsystem error: Could not add input context '%s' - Invalid EnhancedInputLocalPlayerSubsystem.", *context->GetName());
-		return;
-	}
-
-	UDrsInputContextSubsystem* reasons = GetContextReasons(enhancedInput);
-	if (!ensure(reasons))
-	{
-		DRS_LOG(LogDrsInput, Error, "AddInputContextToSubsystem error: Could not add input context '%s' - The local player has no UDrsInputContextSubsystem.", *context->GetName());
-		return;
-	}
-	
-	int32 existingPriority = 0;
-	if (!enhancedInput->HasMappingContext(context, existingPriority))
-	{
-		DRS_LOG(LogDrsInput, Log, "Adding input context '%s' at priority '%d'", *context->GetName(), priority);
-		enhancedInput->AddMappingContext(context, priority);
-		ReleaseOverriddenInputs(enhancedInput, context, priority);
-	}
-	else if (priority > existingPriority)
-	{
-		DRS_LOG(LogDrsInput, Log, "Increasing priority of input context '%s' from '%d' to '%d'", *context->GetName(), existingPriority, priority);
-		enhancedInput->RemoveMappingContext(context);
-		enhancedInput->AddMappingContext(context, priority);
-		ReleaseDanglingInputs(enhancedInput, context);
-		ReleaseOverriddenInputs(enhancedInput, context, priority);
-	}
-	else if (priority < existingPriority)
-	{
-		DRS_LOG(LogDrsInput, Log, "Decreasing priority of input context '%s' from '%d' to '%d'", *context->GetName(), existingPriority, priority);
-		enhancedInput->RemoveMappingContext(context);
-		enhancedInput->AddMappingContext(context, priority);
-		ReleaseDanglingInputs(enhancedInput, context);
-	}
-	else
-	{
-		DRS_CLOG(reasons->HasReason(context, reason), LogDrsInput, Log, "Input context '%s' already added with reason '%s'.", *context->GetName(), *reason.ToString());
-	}
-
-	// Cache the reasons why we want this context added.
-	reasons->AddReason(context, reason);
+	UDrsInputContextSubsystem::AddContext(enhancedInput, context, priority, reason);
 }
 
 void Drs::Input::RemoveInputContextFromSubsystem(UEnhancedInputLocalPlayerSubsystem* enhancedInput, const UInputMappingContext* context, FName reason)
 {
-	// When an input context is added or removed, it can cause some active inputs to be left stuck in an active state.
-	// (Input actions will not receive 'Completed' or 'Canceled' events. Any logic that relies on those events will be
-	// broken as a result.) We therefore force complete/cancelled events on any dangling or overridden inputs.
-	
-	if (!ensure(IsValid(context)))
-	{
-		DRS_LOG(LogDrsInput, Error, "RemoveInputContextFromSubsystem error: Could not remove input context 'none' - Invalid context.");
-		return;
-	}
-
-	if (!IsValid(enhancedInput))
-	{
-		// This can happen legitimately during shutdown.
-		DRS_LOG(LogDrsInput, Verbose, "RemoveInputContextFromSubsystem error: Could not remove input context '%s' - Invalid EnhancedInputLocalPlayerSubsystem.", *context->GetName());
-
-		return;
-	}
-
-	UDrsInputContextSubsystem* reasons = GetContextReasons(enhancedInput);
-	if (!ensure(reasons))
-	{
-		DRS_LOG(LogDrsInput, Error, "RemoveInputContextFromSubsystem error: Could not remove input context '%s' - The local player has no UDrsInputContextSubsystem.", *context->GetName());
-		return;
-	}
-	
-	if (!reasons->RemoveReason(context, reason))
-	{
-		DRS_LOG(LogDrsInput, Log, "Skipping removal of input context '%s' for reasons: %s.", *context->GetName(), *reasons->GetReasonsString(context));
-	}
-	else if (enhancedInput->HasMappingContext(context))
-	{
-		DRS_LOG(LogDrsInput, Log, "Removing input context '%s'", *context->GetName());
-		enhancedInput->RemoveMappingContext(context);
-		ReleaseDanglingInputs(enhancedInput, context);
-	}
-	else
-	{
-		DRS_LOG(LogDrsInput, Log, "Input context '%s' already removed.", *context->GetName());
-	}
+	UDrsInputContextSubsystem::RemoveContext(enhancedInput, context, reason);
 }
 
 bool Drs::Input::HasMappingForAction(const UInputMappingContext* context, const UInputAction* action)

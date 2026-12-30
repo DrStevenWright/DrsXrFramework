@@ -13,6 +13,8 @@
 #include "IMotionController.h"
 #include "InputCoreTypes.h"
 
+DEFINE_LOG_CATEGORY_STATIC(LogDrsXrControllerTracker, Log, All);
+
 namespace Drs::XrPlatform
 {
 	FXrControllerTracker::FXrControllerTracker(FXrHandExtensions& handExtensions)
@@ -54,7 +56,7 @@ namespace Drs::XrPlatform
 		if (controllerType != ControllerType)
 		{
 			ControllerType = controllerType;
-			DRS_LOG(LogDrsXrPlatform, Log, "Controller type: %s.", *ControllerType.ToString());
+			DRS_LOG(LogDrsXrControllerTracker, Log, "Controller type: %s.", *ControllerType.ToString());
 			XrDelegates::OnControllerTypeChanged.Broadcast(ControllerType);
 		}
 	}

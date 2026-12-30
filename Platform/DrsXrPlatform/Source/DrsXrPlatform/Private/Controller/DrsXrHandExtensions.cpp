@@ -14,6 +14,8 @@
 #include "IXRTrackingSystem.h"
 #include "OpenXRCore.h"
 
+DEFINE_LOG_CATEGORY_STATIC(LogDrsXrHandExtensions, Log, All);
+
 // XR_META_simultaneous_hands_and_controllers, which the engine's OpenXR header doesn't declare. The name and the
 // structs below follow the OpenXR registry. The structs have DRS-branded names so they can't clash with MetaXR's copy.
 #define XR_META_SIMULTANEOUS_HANDS_AND_CONTROLLERS_EXTENSION_NAME "XR_META_simultaneous_hands_and_controllers"
@@ -97,14 +99,14 @@ namespace Drs::XrPlatform
 			&& XR_ENSURE(xrGetInstanceProcAddr(inInstance, "xrDestroyHandTrackerEXT", reinterpret_cast<PFN_xrVoidFunction*>(&DestroyHandTracker)))
 			&& XR_ENSURE(xrGetInstanceProcAddr(inInstance, "xrLocateHandJointsEXT", reinterpret_cast<PFN_xrVoidFunction*>(&LocateHandJoints)));
 
-		DRS_LOG(LogDrsXrPlatform, Log, "OpenXR hand aim extension (XR_FB_hand_tracking_aim) enabled: %s.", *LexToString(bIsAimEnabled));
+		DRS_LOG(LogDrsXrHandExtensions, Log, "OpenXR hand aim extension (XR_FB_hand_tracking_aim) enabled: %s.", *LexToString(bIsAimEnabled));
 		
 		bIsSimultaneousHandsAndControllersEnabled = openXr.IsExtensionEnabled(XR_META_SIMULTANEOUS_HANDS_AND_CONTROLLERS_EXTENSION_NAME)
 			&& XR_ENSURE(xrGetInstanceProcAddr(inInstance, "xrResumeSimultaneousHandsAndControllersTrackingMETA", reinterpret_cast<PFN_xrVoidFunction*>(&ResumeSimultaneousHandsAndControllers)));
 
-		DRS_LOG(LogDrsXrPlatform, Log, "Simultaneous hands and controllers extension (XR_META_simultaneous_hands_and_controllers) enabled: %s.", *LexToString(bIsSimultaneousHandsAndControllersEnabled));
+		DRS_LOG(LogDrsXrHandExtensions, Log, "Simultaneous hands and controllers extension (XR_META_simultaneous_hands_and_controllers) enabled: %s.", *LexToString(bIsSimultaneousHandsAndControllersEnabled));
 
-		DRS_LOG(LogDrsXrPlatform, Log, "OpenXR hand interaction profile (XR_EXT_hand_interaction) enabled: %s.", *LexToString(openXr.IsExtensionEnabled(XR_EXT_HAND_INTERACTION_EXTENSION_NAME)));
+		DRS_LOG(LogDrsXrHandExtensions, Log, "OpenXR hand interaction profile (XR_EXT_hand_interaction) enabled: %s.", *LexToString(openXr.IsExtensionEnabled(XR_EXT_HAND_INTERACTION_EXTENSION_NAME)));
 		
 		HandGestures.OnInstanceCreated(inInstance);
 	}
@@ -269,7 +271,7 @@ namespace Drs::XrPlatform
 
 		if (!(IsHandTrackingAvailable() && bSimultaneousHandsAndControllersSupported && Session != XR_NULL_HANDLE))
 		{
-			DRS_LOG(LogDrsXrPlatform, Log, "Mixed controller modes not supported.");
+			DRS_LOG(LogDrsXrHandExtensions, Log, "Mixed controller modes not supported.");
 			MixedControllerModesEnabled = false;
 
 			return;
@@ -280,13 +282,13 @@ namespace Drs::XrPlatform
 		const FXrSimultaneousHandsAndControllersResumeInfo resumeInfo;
 		if (XR_SUCCEEDED(ResumeSimultaneousHandsAndControllers(Session, &resumeInfo)))
 		{
-			DRS_LOG(LogDrsXrPlatform, Log, "Mixed controller modes enabled.");
+			DRS_LOG(LogDrsXrHandExtensions, Log, "Mixed controller modes enabled.");
 			MixedControllerModesEnabled = true;
 		}
 		else
 		{
 			// Left unset, so it is retried when the session is focused. Meanwhile, both hands share one mode.
-			DRS_LOG(LogDrsXrPlatform, Warning, "Failed to enable mixed controller modes.");
+			DRS_LOG(LogDrsXrHandExtensions, Warning, "Failed to enable mixed controller modes.");
 		}
 	}
 
@@ -319,14 +321,14 @@ namespace Drs::XrPlatform
 	{
 		if (UDrsXrPlatformSettings::ParseHandTrackingSupport() == EDrsXrHandTrackingSupport::ControllersOnly)
 		{
-			DRS_LOG(LogDrsXrPlatform, Log, "Hand tracking not available: the project supports controllers only (XR Platform settings).");
+			DRS_LOG(LogDrsXrHandExtensions, Log, "Hand tracking not available: the project supports controllers only (XR Platform settings).");
 			return false;
 		}
 
 		const TSharedPtr<IPlugin> handTrackingPlugin = IPluginManager::Get().FindPlugin(TEXT("OpenXRHandTracking"));
 		if (!(handTrackingPlugin.IsValid() && handTrackingPlugin->IsEnabled()))
 		{
-			DRS_LOG(LogDrsXrPlatform, Log, "Hand tracking not available: the OpenXRHandTracking plugin is not enabled.");
+			DRS_LOG(LogDrsXrHandExtensions, Log, "Hand tracking not available: the OpenXRHandTracking plugin is not enabled.");
 			return false;
 		}
 
@@ -338,11 +340,11 @@ namespace Drs::XrPlatform
 
 		if (!isSupported.GetValue())
 		{
-			DRS_LOG(LogDrsXrPlatform, Log, "Hand tracking not available: the OpenXR runtime or device does not support it.");
+			DRS_LOG(LogDrsXrHandExtensions, Log, "Hand tracking not available: the OpenXR runtime or device does not support it.");
 			return false;
 		}
 
-		DRS_LOG(LogDrsXrPlatform, Log, "Hand tracking available.");
+		DRS_LOG(LogDrsXrHandExtensions, Log, "Hand tracking available.");
 
 		return true;
 	}

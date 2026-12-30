@@ -11,7 +11,6 @@
 #include "DrsBase/Utils/DrsEnumToString.h"
 #include "DrsPlayerUtils/DrsPlayerUtils.h"
 #include "DrsXrGame/DrsCullingMeshComponent.h"
-#include "DrsXrGame/DrsXrGame.h"
 #include "DrsXrGame/DrsXrGameDebug.h"
 #include "DrsXrGame/DrsXrGameSettings.h"
 #include "DrsXrGame/DrsXrGameUtils.h"
@@ -39,6 +38,8 @@
 #endif
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(DrsHandMeshComponent)
+
+DEFINE_LOG_CATEGORY_STATIC(LogDrsHandMesh, Log, All);
 
 namespace
 {
@@ -95,7 +96,7 @@ void UDrsHandMeshComponent::SetHand(EDrsHand hand)
 {
 	if (HasBegunPlay())
 	{
-		DRS_LOG(LogDrsXrGame, Error, "UDrsHandMeshComponent: Hand cannot be changed after BeginPlay.");
+		DRS_LOG(LogDrsHandMesh, Error, "Hand cannot be changed after BeginPlay.");
 		return;
 	}
 
@@ -554,14 +555,14 @@ void UDrsHandMeshComponent::SetFixedPose(UAnimSequence* pose)
 {
 	if (pose && bIsHandTracking)
 	{
-		DRS_LOG(LogDrsXrGame, Verbose, "Ignoring fixed hand pose '%s', due to hand-tracking mode. (User: %s, Hand: %s).", *pose->GetName(), *Drs::Player::GetUserName(this), *Drs::EnumToString(Hand));
+		DRS_LOG(LogDrsHandMesh, Verbose, "Ignoring fixed hand pose '%s', due to hand-tracking mode. (User: %s, Hand: %s).", *pose->GetName(), *Drs::Player::GetUserName(this), *Drs::EnumToString(Hand));
 		return;
 	}
 
 	const USkeletalMesh* mesh = GetSkeletalMeshAsset();
 	if (pose && (!mesh || pose->GetSkeleton() != mesh->GetSkeleton()))
 	{
-		DRS_LOG(LogDrsXrGame, Warning, "Ignoring fixed hand pose '%s', due to incorrect skeleton. (User: %s, Hand: %s).", *pose->GetName(), *Drs::Player::GetUserName(this), *Drs::EnumToString(Hand));
+		DRS_LOG(LogDrsHandMesh, Warning, "Ignoring fixed hand pose '%s', due to incorrect skeleton. (User: %s, Hand: %s).", *pose->GetName(), *Drs::Player::GetUserName(this), *Drs::EnumToString(Hand));
 		return;
 	}
 
@@ -766,12 +767,12 @@ void UDrsHandMeshComponent::LogIfTranslucencyUnavailable() const
 {
 	if (!TranslucentMaterial)
 	{
-		DRS_LOG_ONCE(LogDrsXrGame, Warning, "UDrsHandMeshComponent: owner class %s has no TranslucentMaterial, therefore the hand stays opaque.", *GetNameSafe(GetOwner() ? GetOwner()->GetClass() : nullptr));
+		DRS_LOG_ONCE(LogDrsHandMesh, Warning, "Owner class %s has no TranslucentMaterial, therefore the hand stays opaque.", *GetNameSafe(GetOwner() ? GetOwner()->GetClass() : nullptr));
 	}
 	else if (Drs::Hand::GetHandTranslucencyMode() == EDrsHandTranslucencyMode::OpaqueOnly)
 	{
 		// Expected on devices that can't afford translucency, so not a warning. It tells a project that sees opaque hands why.
-		DRS_LOG_ONCE(LogDrsXrGame, Display, "UDrsHandMeshComponent: a hand was asked to be translucent, but %s is OpaqueOnly on this device, therefore the hand stays opaque. Set it in the device profiles of devices that can afford it.", *Drs::Hand::HandTranslucencyMode.GetName());
+		DRS_LOG_ONCE(LogDrsHandMesh, Display, "A hand was asked to be translucent, but %s is OpaqueOnly on this device, therefore the hand stays opaque. Set it in the device profiles of devices that can afford it.", *Drs::Hand::HandTranslucencyMode.GetName());
 	}
 }
 
@@ -928,7 +929,7 @@ void UDrsHandMeshComponent::WarnAboutScaledBodies() const
 	{
 		if (body && !body->bSkipScaleFromAnimation)
 		{
-			DRS_LOG_ONCE(LogDrsXrGame, Warning, "Physics asset '%s' has bodies without Skip Scale From Animation, so tracked hands won't push objects reliably.", *physicsAsset->GetName());
+			DRS_LOG_ONCE(LogDrsHandMesh, Warning, "Physics asset '%s' has bodies without Skip Scale From Animation, so tracked hands won't push objects reliably.", *physicsAsset->GetName());
 			return;
 		}
 	}
@@ -1031,7 +1032,7 @@ UInstancedStaticMeshComponent* UDrsHandMeshComponent::CreateCollisionViewPart(co
 	}
 	else
 	{
-		DRS_LOG(LogDrsXrGame, Warning, "UDrsHandMeshComponent: The hand collision render material in the XR Game settings is not set or can't be loaded, so the collision view uses the default material.");
+		DRS_LOG(LogDrsHandMesh, Warning, "The hand collision render material in the XR Game settings is not set or can't be loaded, so the collision view uses the default material.");
 	}
 
 	part->SetCollisionEnabled(ECollisionEnabled::NoCollision);

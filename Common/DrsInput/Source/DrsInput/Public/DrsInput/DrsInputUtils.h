@@ -56,12 +56,12 @@ namespace Drs::Input
 	DRSINPUT_API void FlushPressedKeys(const UObject* worldContext);
 }
 
-FORCEINLINE void Drs::Input::AddInputContext(const UObject* worldContext, const UInputMappingContext* context, int32 priority, FName reason)
+inline void Drs::Input::AddInputContext(const UObject* worldContext, const UInputMappingContext* context, int32 priority, FName reason)
 {
 	AddInputContextToSubsystem(GetEnhancedInputSubsystem(worldContext), context, priority, reason);
 }
 
-FORCEINLINE void Drs::Input::RemoveInputContext(const UObject* worldContext, const UInputMappingContext* context, FName reason)
+inline void Drs::Input::RemoveInputContext(const UObject* worldContext, const UInputMappingContext* context, FName reason)
 {
 	RemoveInputContextFromSubsystem(GetEnhancedInputSubsystem(worldContext), context, reason);
 }

@@ -7,7 +7,6 @@
 #include "DrsInput/MotionController/DrsMotionControllerInputComponent.h"
 #include "DrsPlayerUtils/DrsPlayerUtils.h"
 #include "DrsXrGame/Config/DrsMotionControllerConfig.h"
-#include "DrsXrGame/DrsXrGame.h"
 #include "DrsXrGame/DrsXrGameUtils.h"
 #include "DrsXrGame/Hand/DrsHandJointLookup.h"
 #include "DrsXrGame/XrComponents/DrsHandMeshComponent.h"
@@ -22,6 +21,7 @@
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(DrsXrManagerComponent)
 
+DEFINE_LOG_CATEGORY_STATIC(LogDrsXrManager, Log, All);
 
 UDrsXrManagerComponent* UDrsXrManagerComponent::LocalXrManager = nullptr;
 
@@ -41,13 +41,13 @@ void UDrsXrManagerComponent::InitializeComponent()
 	
 	if (!OwningPawn)
 	{
-		DRS_CLOG(GetOwner(), LogDrsXrGame, Error, "UDrsXrManagerComponent configuration error: Owner class '%s' is not a pawn.", *GetNameSafe(GetOwner()->GetClass()));
+		DRS_CLOG(GetOwner(), LogDrsXrManager, Error, "Configuration error: owner class '%s' is not a pawn.", *GetNameSafe(GetOwner()->GetClass()));
 		return;
 	}
 	
 	if (!OwningPawn->Implements<UDrsXrComponentsInterface>())
 	{
-		DRS_LOG(LogDrsXrGame, Error, "UDrsXrManagerComponent configuration error: Owner class '%s' does not implement IDrsXrComponentsInterface.", *GetNameSafe(OwningPawn->GetClass()));
+		DRS_LOG(LogDrsXrManager, Error, "Configuration error: owner class '%s' does not implement IDrsXrComponentsInterface.", *GetNameSafe(OwningPawn->GetClass()));
 		return;
 	}
 
@@ -56,7 +56,7 @@ void UDrsXrManagerComponent::InitializeComponent()
 	FString errors;
 	if (!XrComponents.Validate(errors))
 	{
-		DRS_LOG(LogDrsXrGame, Error, "UDrsXrManagerComponent configuration error (%s): %s", *GetNameSafe(OwningPawn->GetClass()), *errors);
+		DRS_LOG(LogDrsXrManager, Error, "Configuration error (%s): %s", *GetNameSafe(OwningPawn->GetClass()), *errors);
 		XrComponents = FDrsXrComponents();
 		return;
 	}
@@ -166,7 +166,7 @@ void UDrsXrManagerComponent::ConfigureLocalXrManager(bool isLocalPawn)
 		{
 			if (LocalXrManager && LocalXrManager != this)
 			{
-				DRS_LOG(LogDrsXrGame, Warning, "Caching a local XR manager for user '%s' while one already exists for user '%s'.", *Drs::Player::GetUserName(this), *Drs::Player::GetUserName(LocalXrManager));
+				DRS_LOG(LogDrsXrManager, Warning, "Caching a local XR manager for user '%s' while one already exists for user '%s'.", *Drs::Player::GetUserName(this), *Drs::Player::GetUserName(LocalXrManager));
 				LocalXrManager->ConfigureLocalXrManager(false); 
 			}
 			LocalXrManager = this;
@@ -203,7 +203,7 @@ UDrsXrManagerComponent* UDrsXrManagerComponent::FindXrManager(const UActorCompon
 	if (const AActor* owner = component ? component->GetOwner() : nullptr)
 	{
 		UDrsXrManagerComponent* xrManager = owner->FindComponentByClass<UDrsXrManagerComponent>();
-		DRS_CLOG(!xrManager, LogDrsXrGame, Warning, "%s' owner class '%s' has no XR manager, which is needed to access the other XR components.", *component->GetName(), *GetNameSafe(owner ? owner->GetClass() : nullptr));
+		DRS_CLOG(!xrManager, LogDrsXrManager, Warning, "'%s': owner class '%s' has no XR manager, which is needed to access the other XR components.", *component->GetName(), *GetNameSafe(owner ? owner->GetClass() : nullptr));
 		return xrManager;
 	}
 	
@@ -237,7 +237,7 @@ FTransform UDrsXrManagerComponent::GetLocalHandJointTransform(EDrsHand hand, EDr
 
 void UDrsXrManagerComponent::HandlePawnControllerChanged(APawn* pawn, AController* oldController, AController* newController)
 {
-	DRS_LOG(LogDrsXrGame, Verbose, "The controller changed from '%s' to '%s' for user '%s'.", *GetNameSafe(oldController), *GetNameSafe(newController), *Drs::Player::GetUserName(this));
+	DRS_LOG(LogDrsXrManager, Verbose, "The controller changed from '%s' to '%s' for user '%s'.", *GetNameSafe(oldController), *GetNameSafe(newController), *Drs::Player::GetUserName(this));
 
 	// Reset the user's idle state, as seen from the server.
 	if (GetOwner()->HasAuthority())
@@ -325,7 +325,7 @@ void UDrsXrManagerComponent::SetControllerMode(EDrsHand hand, EDrsXrControllerMo
 		handComponents.MotionInput->SetTrackedHand(mode == EDrsXrControllerMode::TrackedHand);
 	}
 
-	DRS_LOG(LogDrsXrGame, Log, "%s hand controller mode set to: %s.", *Drs::EnumToString(hand), *Drs::EnumToString(mode));
+	DRS_LOG(LogDrsXrManager, Log, "%s hand controller mode set to: %s.", *Drs::EnumToString(hand), *Drs::EnumToString(mode));
 	
 	OnControllerModeChanged.Broadcast(hand, mode);
 }
@@ -337,7 +337,7 @@ const FDrsMotionControllerConfig* UDrsXrManagerComponent::FindMotionControllerCo
 	const UDrsMotionControllerConfigLookup* lookup = MotionControllerConfigLookup;
 	if (!lookup)
 	{
-		DRS_LOG_ONCE(LogDrsXrGame, Warning, "No motion controller config lookup specified. Default configuration will be kept.");
+		DRS_LOG_ONCE(LogDrsXrManager, Warning, "No motion controller config lookup specified. Default configuration will be kept.");
 		return nullptr;
 	}
 
@@ -357,14 +357,14 @@ const FDrsMotionControllerConfig* UDrsXrManagerComponent::FindMotionControllerCo
 
 	if (!entry)
 	{
-		DRS_LOG(LogDrsXrGame, Warning, "No motion controller config entry in '%s' matches device name '%s', runtime '%s' and interaction profile '%s'.",
+		DRS_LOG(LogDrsXrManager, Warning, "No motion controller config entry in '%s' matches device name '%s', runtime '%s' and interaction profile '%s'.",
 			*lookup->GetName(), *query.DeviceName, *query.RuntimeType.ToString(), *query.InteractionProfile);
 		return nullptr;
 	}
 
 	outIsMirrored = entry->Key.GetAuthoredHand() != hand;
 	
-	DRS_LOG(LogDrsXrGame, Log, "%s motion controller config '%s' for %s hand.",
+	DRS_LOG(LogDrsXrManager, Log, "%s motion controller config '%s' for %s hand.",
 		outIsMirrored ? TEXT("Mirrored") : TEXT("Selected"), *entry->Description, *Drs::EnumToString(hand));
 	
 	return &entry->Config;
@@ -407,7 +407,7 @@ const FDrsTrackedHandConfig* UDrsXrManagerComponent::FindTrackedHandConfig() con
 	const UDrsTrackedHandConfigLookup* lookup = TrackedHandConfigLookup;
 	if (!lookup)
 	{
-		DRS_LOG_ONCE(LogDrsXrGame, Warning, "No tracked-hand config lookup specified. Default config will be used.");
+		DRS_LOG_ONCE(LogDrsXrManager, Warning, "No tracked-hand config lookup specified. Default config will be used.");
 		return nullptr;
 	}
 
@@ -418,11 +418,11 @@ const FDrsTrackedHandConfig* UDrsXrManagerComponent::FindTrackedHandConfig() con
 	const FDrsTrackedHandConfigEntry* entry = lookup->FindEntry(query);
 	if (!entry)
 	{
-		DRS_LOG(LogDrsXrGame, Warning, "No tracked-hand config entry in '%s' matches device name '%s' and runtime '%s'.", *lookup->GetName(), *query.DeviceName, *query.RuntimeType.ToString());
+		DRS_LOG(LogDrsXrManager, Warning, "No tracked-hand config entry in '%s' matches device name '%s' and runtime '%s'.", *lookup->GetName(), *query.DeviceName, *query.RuntimeType.ToString());
 		return nullptr;
 	}
 
-	DRS_LOG(LogDrsXrGame, Log, "Selected tracked hand config '%s'.", *entry->Description);
+	DRS_LOG(LogDrsXrManager, Log, "Selected tracked hand config '%s'.", *entry->Description);
 	return &entry->Config;
 }
 
@@ -483,7 +483,7 @@ void UDrsXrManagerComponent::ApplyUserIdleState()
 {
 	bIsUserIdleStatePending = false;
 	
-	DRS_LOG(LogDrsXrGame, Log, "User '%s' flagged as %s.", *Drs::Player::GetUserName(this), bIsUserIdle ? TEXT("idle") : TEXT("active"));
+	DRS_LOG(LogDrsXrManager, Log, "User '%s' flagged as %s.", *Drs::Player::GetUserName(this), bIsUserIdle ? TEXT("idle") : TEXT("active"));
 
 	// Hide hands while the user is idle.
 	if (bIsConfigured)
@@ -558,7 +558,7 @@ void UDrsXrManagerComponent::UpdateHeartbeat()
 	{
 		if (!bIsUserIdle && (now - LastHeartbeatReceivedTime) > HeartbeatTimeout)
 		{
-			DRS_LOG(LogDrsXrGame, Log, "No heartbeat received for %.1fs. User '%s' flagged as idle.", HeartbeatTimeout, *Drs::Player::GetUserName(this));
+			DRS_LOG(LogDrsXrManager, Log, "No heartbeat received for %.1fs. User '%s' flagged as idle.", HeartbeatTimeout, *Drs::Player::GetUserName(this));
 			SetUserIdleState(true);
 		}
 	}
@@ -594,7 +594,7 @@ void UDrsXrManagerComponent::ReplicateHandHiddenState(Drs::TBadge<UDrsHandMeshCo
 	}
 	else
 	{
-		DRS_LOG(LogDrsXrGame, Warning, "Invalid call to ReplicateHandHiddenState for remote user '%s'.", *Drs::Player::GetUserName(this));
+		DRS_LOG(LogDrsXrManager, Warning, "Invalid call to ReplicateHandHiddenState for remote user '%s'.", *Drs::Player::GetUserName(this));
 	}
 }
 
@@ -640,7 +640,7 @@ void UDrsXrManagerComponent::ReplicateHandTranslucency(Drs::TBadge<UDrsHandMeshC
 	}
 	else
 	{
-		DRS_LOG(LogDrsXrGame, Warning, "Invalid call to ReplicateHandTranslucency for remote user '%s'.", *Drs::Player::GetUserName(this));
+		DRS_LOG(LogDrsXrManager, Warning, "Invalid call to ReplicateHandTranslucency for remote user '%s'.", *Drs::Player::GetUserName(this));
 	}
 }
 
@@ -704,7 +704,7 @@ void UDrsXrManagerComponent::ReplicateHandColour(Drs::TBadge<UDrsHandMeshCompone
 	}
 	else
 	{
-		DRS_LOG(LogDrsXrGame, Warning, "Invalid call to ReplicateHandColour for remote user '%s'.", *Drs::Player::GetUserName(this));
+		DRS_LOG(LogDrsXrManager, Warning, "Invalid call to ReplicateHandColour for remote user '%s'.", *Drs::Player::GetUserName(this));
 	}
 }
 
@@ -781,7 +781,7 @@ void UDrsXrManagerComponent::ApplyHandReplicationData()
 		UDrsHandMeshComponent* handMesh = GetHandMesh(hand);
 		if (handMesh && OwningPawn && !OwningPawn->IsLocallyControlled())
 		{
-			DRS_LOG(LogDrsXrGame, Verbose, "Applying the replicated %s hand state of user '%s': %d hidden, %d translucency and %d colour entries.",
+			DRS_LOG(LogDrsXrManager, Verbose, "Applying the replicated %s hand state of user '%s': %d hidden, %d translucency and %d colour entries.",
 				*Drs::EnumToString(hand), *Drs::Player::GetUserName(this), data.HiddenState.Num(), data.TranslucencyState.Num(), data.ColourState.Num());
 
 			for (const FName& reason : data.HiddenState)

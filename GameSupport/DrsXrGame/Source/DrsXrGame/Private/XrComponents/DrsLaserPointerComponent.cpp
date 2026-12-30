@@ -5,7 +5,6 @@
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "DrsBase/DrsLog.h"
-#include "DrsXrGame/DrsXrGame.h"
 #include "DrsXrGame/XrComponents/DrsHandMeshComponent.h"
 #include "DrsXrGame/XrComponents/DrsXrManagerComponent.h"
 #include "Engine/StaticMesh.h"
@@ -13,6 +12,8 @@
 #include "Materials/MaterialInstanceDynamic.h"
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(DrsLaserPointerComponent)
+
+DEFINE_LOG_CATEGORY_STATIC(LogDrsLaserPointer, Log, All);
 
 namespace
 {
@@ -75,7 +76,7 @@ void UDrsLaserPointerComponent::BeginPlay()
 
 	if (!Material)
 	{
-		DRS_LOG(LogDrsXrGame, Warning, "UDrsLaserPointerComponent: %s on %s has no Material, therefore the laser isn't drawn.",
+		DRS_LOG(LogDrsLaserPointer, Warning, "%s on %s has no Material, therefore the laser isn't drawn.",
 			*GetName(), *GetNameSafe(GetOwner()));
 		SetComponentTickEnabled(false);
 		return;
@@ -87,7 +88,7 @@ void UDrsLaserPointerComponent::BeginPlay()
 	{
 		if (!mesh.Value)
 		{
-			DRS_LOG(LogDrsXrGame, Warning, "UDrsLaserPointerComponent: %s on %s has no %s, therefore that part isn't drawn.",
+			DRS_LOG(LogDrsLaserPointer, Warning, "%s on %s has no %s, therefore that part isn't drawn.",
 				*GetName(), *GetNameSafe(GetOwner()), mesh.Key);
 		}
 	}
@@ -158,7 +159,7 @@ void UDrsLaserPointerComponent::SetHand(EDrsHand hand)
 {
 	if (HasBegunPlay())
 	{
-		DRS_LOG(LogDrsXrGame, Error, "UDrsLaserPointerComponent: Hand cannot be changed after BeginPlay.");
+		DRS_LOG(LogDrsLaserPointer, Error, "Hand cannot be changed after BeginPlay.");
 		return;
 	}
 

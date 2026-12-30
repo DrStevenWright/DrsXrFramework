@@ -14,6 +14,8 @@
 
 #include <atomic>
 
+DEFINE_LOG_CATEGORY_STATIC(LogDrsXrMode, Log, All);
+
 namespace Drs::XrPlatform
 {
 	namespace
@@ -53,7 +55,7 @@ namespace Drs::XrPlatform
 		}
 #endif
 		XrModeState.store(isXrMode ? 1 : 0);
-		DRS_LOG(LogDrsXrPlatform, Log, "XR mode for this session: %s.", *LexToString(isXrMode));
+		DRS_LOG(LogDrsXrMode, Log, "XR mode for this session: %s.", *LexToString(isXrMode));
 	}
 
 	void ResetXrMode(TBadge<FDrsXrPlatformModule>)
