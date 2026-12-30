@@ -47,7 +47,7 @@ TBD
 ---
 
 
-DrsXrFramework follows [DevConventions](https://github.com/DrStevenWright/DevConventions), included at `Conventions/`, with its own additions for [code](CodingConventions.md), [Git](GitWorkflow.md) and [testing](Testing.md), and its brand values in [`Branding.json`](../Branding.json).
+DrsXrFramework follows [DevConventions](https://github.com/DrStevenWright/DevConventions), included at `Conventions/`, with its own additions for [code](../ProjectRules/CodingConventions.md), [Git](../ProjectRules/GitWorkflow.md) and [testing](../ProjectRules/Testing.md), and its brand values in [`Branding.json`](../Branding.json).
 
 
 ## DRS Project Layers

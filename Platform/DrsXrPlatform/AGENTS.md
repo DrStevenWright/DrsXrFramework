@@ -40,4 +40,5 @@ The XR platform API over OpenXR, the XR arbiter and passthrough. Startup order m
 
 ## Passthrough
 
-- `UDrsXrPassthroughSubsystem` turns passthrough on and off through requests and suspensions. It is compiled in only on Android (`DRS_PASSTHROUGH_SUPPORTED`); the project settings it needs are in [`Docs/ProjectSettings.md`](../../Docs/ProjectSettings.md).
+- `UDrsXrPassthroughSubsystem` turns passthrough on and off through requests and suspensions. It is compiled in only on Android (`DRS_PASSTHROUGH_SUPPORTED`).
+- **It needs `r.Mobile.PropagateAlpha=1` and `xr.OpenXRInvertAlpha=True`** in the host project's config, and reports passthrough as unsupported without both.

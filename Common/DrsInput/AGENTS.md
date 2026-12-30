@@ -2,7 +2,7 @@
 
 A wrapper around Enhanced Input: custom triggers and modifiers, input action and mapping context classes, the device-agnostic motion controller keys and the tracked-hand gesture keys.
 
-- **The input classes and `IMC_MotionController` are project-facing contracts:** a host project's config names them (see "Game classes and input" in [`Docs/ProjectSettings.md`](../../Docs/ProjectSettings.md)), so changing them is a host-project update.
+- **The input classes and `IMC_MotionController` are project-facing contracts:** a host project's `DefaultInput.ini` names them, so changing them is a host-project update.
 - **Add and remove contexts through the `Drs::Input` helpers (`DrsInputUtils.h`),** never Enhanced Input's local player subsystem directly. The helpers record why each context was added, and release inputs that the change would otherwise leave stuck.
 - **Keep the `DrsInput` module at `PreDefault`** (in `DrsInput.uplugin`), so that its keys exist before any asset that maps them loads.
 - **Triggers and modifiers live in `Private/`.** Reflection finds them, so they need no exports.
