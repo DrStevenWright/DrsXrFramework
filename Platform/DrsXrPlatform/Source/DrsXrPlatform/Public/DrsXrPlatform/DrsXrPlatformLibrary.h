@@ -26,7 +26,7 @@ enum class EDrsXrFoveationLevel : uint8
 /**
  * The XR platform API for higher layers: XR modes, HMD state, motion controller and hand-tracking queries, and
  * rendering options. Prefer these to the engine's HeadMountedDisplayFunctionLibrary, so that vendor and runtime details
- * stay in this plugin. The state lives in FDrsXrPlatformModule. Local-only: holds no replicated state.
+ * stay in this plugin. The state lives in FDrsXrPlatformModule.
  */
 UCLASS()
 class DRSXRPLATFORM_API UDrsXrPlatformLibrary : public UBlueprintFunctionLibrary
@@ -42,7 +42,7 @@ public:
 	UFUNCTION(BlueprintPure, Category = "DRS|XR Platform")
 	static bool IsXrSystemActive();
 
-	/** Name of the active XR tracking system, or None. */
+	/** Name of the active XR tracking system, or 'None'. */
 	UFUNCTION(BlueprintPure, Category = "DRS|XR Platform")
 	static FName GetXrSystemName();
 
@@ -53,11 +53,11 @@ public:
 	UFUNCTION(BlueprintPure, Category = "DRS|XR Platform", meta = (BlueprintThreadSafe))
 	static bool IsXrMode();
 
-	/** The vendor XR plugin in use, such as Meta or Pico, or None for plain OpenXR. Compare it with a vendor's ID. */
+	/** The vendor XR plugin in use, such as Meta or Pico, or 'None' for plain OpenXR. Compare it with a vendor's ID. */
 	UFUNCTION(BlueprintPure, Category = "DRS|XR Platform")
 	static FName GetXrPluginType();
 
-	/** The OpenXR runtime in use, such as SteamVR or Oculus, or Android on standalone devices. None if DRS selected none. */
+	/** The OpenXR runtime in use, such as SteamVR or Oculus, or Android on standalone devices. 'None' if DRS selected none. */
 	UFUNCTION(BlueprintPure, Category = "DRS|XR Platform")
 	static FName GetXrRuntimeType();
 
@@ -139,7 +139,7 @@ public:
 	UFUNCTION(BlueprintPure, Category = "DRS|XR Platform|Controllers")
 	static FDrsXrControllerType GetControllerType();
 
-	/** Whether every hand in the mask has an active controller: a physical device or a tracked hand. False for None. */
+	/** Whether every hand in the mask has an active controller: a physical device or a tracked hand. */
 	UFUNCTION(BlueprintPure, Category = "DRS|XR Platform|Controllers")
 	static bool IsControllerPresent(EDrsHandMask hands);
 
@@ -170,7 +170,7 @@ public:
 	UFUNCTION(BlueprintPure, Category = "DRS|XR Platform|Controllers")
 	static ETrackingStatus GetMotionControllerTrackingStatus(const UMotionControllerComponent* controller);
 
-	/** Whether a physical motion controller is driving the input of every hand in the mask. False for None. */
+	/** Whether a physical motion controller is driving the input of every hand in the mask. */
 	UFUNCTION(BlueprintPure, Category = "DRS|XR Platform|Controllers")
 	static bool IsPhysicalControllerActive(EDrsHandMask hands);
 
@@ -182,7 +182,7 @@ public:
 	UFUNCTION(BlueprintPure, Category = "DRS|XR Platform|Hand Tracking")
 	static bool IsHandTrackingAvailable();
 
-	/** Whether every hand in the mask is in tracked-hand mode. False for None. */
+	/** Whether every hand in the mask is in tracked-hand mode. */
 	UFUNCTION(BlueprintPure, Category = "DRS|XR Platform|Hand Tracking")
 	static bool IsHandTrackingActive(EDrsHandMask hands);
 

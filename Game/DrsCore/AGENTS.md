@@ -5,7 +5,7 @@ The framework's entry point: the game classes, and the pawn where features are p
 - **`DrsCore.uplugin` lists every other framework plugin,** so that enabling `DrsCore` enables the whole framework.
 - **Forward-declare feature types in public headers** and include them in `.cpp` files, with their modules as private dependencies, so that projects don't pull in every feature's headers. The exception is `DrsXrGame`, whose `IDrsXrComponentsInterface` the pawn implements.
 - **Each game class has a Blueprint in `Content/`** (`BP_DrsPawn` for `ADrsPawn`) for asset defaults that C++ shouldn't hard-code. `BP_DrsGameMode` points at the other Blueprints; the C++ `ADrsGameMode` keeps the C++ classes. Give a new game class a Blueprint, and wire it in.
-- **The Blueprints are a project-facing contract:** host config refers to them by path. If you rename or move a Blueprint or game class, add a redirector (assets) or a `CoreRedirects` entry (classes), or list it under "Host project updates" in the PR (see [`Conventions/GitWorkflow.md`](../../Conventions/GitWorkflow.md)).
+- **The Blueprints are a project-facing contract:** host config refers to them by path. If you rename or move a Blueprint or game class, add a redirector (assets) or a `CoreRedirects` entry (classes), or list it under "Host project updates" in the PR, which isn't required before version 1.0.0 (see [`Conventions/GitWorkflow.md`](../../Conventions/GitWorkflow.md)).
 - **`/DrsCore/Maps/FadeIn` fades the view in at the start of play.** Add it to a map as an always-loaded sublevel, locked in the Levels panel so that nothing is placed in it by mistake. Its level Blueprint waits for `UDrsXrGameLibrary::IsLocalPawnReady` before it fades in, and does nothing on a dedicated server.
 
 ## The pawn

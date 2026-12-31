@@ -13,9 +13,9 @@ namespace Drs
 {
 	/**
 	 * Converts a vote ID to a string for debug output:
-	 * - FName: the name, or "Anonymous" for None.
-	 * - UENUM enum class, or TEnumAsByte: the value name, without the enum prefix.
-	 * - Other enums: the underlying number.
+	 * - FName: returns the name text or "Anonymous" for a value of 'None'.
+	 * - UENUM enum class or TEnumAsByte: returns the value name (without the enum class prefix).
+	 * - Other enums: returns the underlying integer value.
 	 * - Anything else: LexToString, which must have an overload for the type.
 	 */
 	template <typename VoteIdType>

@@ -31,13 +31,13 @@ ENUM_CLASS_FLAGS(EDrsDeflectionDirections)
 
 /**
  * Input trigger that requires a controller's thumbstick to have been deflected in some specific direction (or directions).
- * This includes checking of the *initial* deflection direction, in order to capture 'deliberate' deflection inputs, rather
+ * This includes checking of the *initial* deflection direction, in order to capture deliberate deflection inputs, rather
  * than false positives that may occur when rotating the thumbstick from one quadrant to another. (The threshold defining
- * what is considered a 'deflection' is defined in the DrsInput project settings.)
+ * what is considered a deflection is defined in the DrsInput project settings.)
  * 
  * Deflection triggers are intended to be used in combination with other triggers in order to craft more sophisticated
  * input behaviour. In order for this to work reliably, you may need to choose the actuation threshold carefully on the
- * other triggers. In this role, one-shot "Hold" triggers can sometimes be more reliable than "Pressed" triggers (being
+ * other triggers. In this role, one-shot Hold triggers can sometimes be more reliable than Pressed triggers (being
  * more resistant to input race conditions).
  */
 UCLASS(NotBlueprintable, meta = (DisplayName = "Deflection", NotInputConfigurable = "true"))
@@ -74,9 +74,9 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Trigger Settings", meta = (DisplayThumbnail = "false", Units = "deg", ClampMin = 0, ClampMax = 90))
 	float AllowedAngle = 45.0f;
 
-	// By default, the AllowedAngle applies symmetrically either side of the allowed direction. The shift property allows
-	// asymmetric angle ranges to be constructed. (Positive shift value rotates the angle range clockwise and negative,
-	// anti-clockwise.)
+	// By default, 'Allowed Angle' applies symmetrically either side of the allowed direction. The
+	// 'Allowed Angle Shift' property allows asymmetric angle ranges to be constructed. (Positive shift value rotates the
+	// angle range clockwise and negative, anti-clockwise.)
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Trigger Settings", meta = (DisplayThumbnail = "false", Units = "deg", ClampMin = -45, ClampMax = 45))
 	float AllowedAngleShift = 0.0f;
 

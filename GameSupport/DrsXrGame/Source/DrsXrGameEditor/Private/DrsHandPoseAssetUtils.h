@@ -17,7 +17,7 @@ namespace Drs::HandPose
 {
 	/**
 	 * Finds the first free asset name in a folder (a long package path, such as /DrsXrGame/Hands/Poses) built from the
-	 * supplied 'baseName' argument, appended with a number (e.g. baseName_001). Returns false if none is free.
+	 * supplied baseName argument, appended with a number (e.g. baseName_001). Returns false if none is free.
 	 */
 	bool FindFreePoseName(const FString& folder, const FString& baseName, FString& outPackageName, FString& outAssetName);
 

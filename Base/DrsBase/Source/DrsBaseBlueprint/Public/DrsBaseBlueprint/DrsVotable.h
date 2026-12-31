@@ -11,7 +11,7 @@
 
 /**
  * A true/false state that several voters can hold. It is true while any vote is cast and turns false once every vote is
- * withdrawn. Each voter casts and withdraws with its own name, which must not be None.
+ * withdrawn. Each voter casts and withdraws with its own name, which must not be 'None'.
  */
 UCLASS(BlueprintType)
 class DRSBASEBLUEPRINT_API UDrsVotable : public UObject

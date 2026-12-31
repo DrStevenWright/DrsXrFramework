@@ -39,7 +39,7 @@ public:
 
 	/**
 	 * Forces the selection of a specific XR plugin for this project, whatever the hardware. Use it only where the hardware
-	 * is known and fixed. Do not use for projects that run on devices from several vendors. None leaves the arbiter to
+	 * is known and fixed. Do not use for projects that run on devices from several vendors. 'None' leaves the arbiter to
 	 * make the choice based on the current device.
 	 */
 	UPROPERTY(Config, EditAnywhere, Category = "Vendor Plugin", DisplayName = "Project Override", meta = (GetOptions = "GetXrPluginOptions"))

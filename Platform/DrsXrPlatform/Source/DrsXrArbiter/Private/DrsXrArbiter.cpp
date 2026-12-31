@@ -40,16 +40,19 @@ namespace
 	// DefaultDrsXrPlatform.ini holds the defaults, and a project changes them in its own file of the same name.
 	// (If the defaults were in the plugin's Game.ini instead, they would win over the project's DefaultGame.ini,
 	// because Unreal applies a plugin's Game.ini after the project's.)
-	const TCHAR* SettingsConfigName = TEXT("DrsXrPlatform");
-	const TCHAR* ProjectSettingsSection = TEXT("/Script/DrsXrArbiter.DrsXrArbiterSettings");
-	const TCHAR* XrArbiterProjectOverrideProperty = TEXT("XrArbiterProjectOverride");
-	const TCHAR* VendorsProperty = TEXT("Vendors");
-	const TCHAR* RuntimesProperty = TEXT("Runtimes");
-	const TCHAR* RuntimePriorityProperty = TEXT("RuntimePriority");
-	const TCHAR* EditorSettingsSection = TEXT("/Script/DrsXrPlatformEditor.DrsXrArbiterEditorSettings");
-	const TCHAR* XrArbiterEditorOverrideProperty = TEXT("XrArbiterEditorOverride");
-	const TCHAR* ArbitratedLoadingPhaseKey = TEXT("ArbitratedLoadingPhase");
-	const TCHAR* ArbitratedXrPluginKey = TEXT("ArbitratedXrPlugin");
+	namespace Config
+	{
+		const TCHAR* SettingsName = TEXT("DrsXrPlatform");
+		const TCHAR* ProjectSettingsSection = TEXT("/Script/DrsXrArbiter.DrsXrArbiterSettings");
+		const TCHAR* ProjectOverrideProperty = TEXT("XrArbiterProjectOverride");
+		const TCHAR* VendorsProperty = TEXT("Vendors");
+		const TCHAR* RuntimesProperty = TEXT("Runtimes");
+		const TCHAR* RuntimePriorityProperty = TEXT("RuntimePriority");
+		const TCHAR* EditorSettingsSection = TEXT("/Script/DrsXrPlatformEditor.DrsXrArbiterEditorSettings");
+		const TCHAR* EditorOverrideProperty = TEXT("XrArbiterEditorOverride");
+		const TCHAR* ArbitratedLoadingPhaseKey = TEXT("ArbitratedLoadingPhase");
+		const TCHAR* ArbitratedXrPluginKey = TEXT("ArbitratedXrPlugin");
+	}
 
 	// Shared state. The vendor is decided once, at PostConfigInit.
 	TOptional<FName> CurrentPluginType;
@@ -108,7 +111,10 @@ namespace
 		return ELoadingPhase::FromString(*token);
 	}
 
-	/** A vendor name from config or the command line. "None" (or empty) is None; an unknown vendor is logged but kept. */
+	/**
+	 * Parses a vendor name read from config or the command line. A name that isn't in the vendor table is still returned,
+	 * with a warning.
+	 */
 	FName ParseVendorName(const FString& value, const TCHAR* sourceName)
 	{
 		const FString trimmed = value.TrimStartAndEnd().TrimQuotes();
@@ -125,10 +131,10 @@ namespace
 	/** The config file that holds the arbiter's settings. */
 	FString GetSettingsFilename()
 	{
-		return GConfig ? GConfig->GetConfigFilename(SettingsConfigName) : FString();
+		return GConfig ? GConfig->GetConfigFilename(Config::SettingsName) : FString();
 	}
 
-	/** Reads a vendor from config. Only a vendor other than None counts as set. */
+	/** Reads a vendor from config. Only a vendor other than 'None' counts as set. */
 	bool GetPluginTypeFromConfig(const TCHAR* section, const TCHAR* property, const FString& filename, const TCHAR* sourceName, FName& outPluginType)
 	{
 		FString value;
@@ -152,7 +158,7 @@ namespace
 		FString argument;
 		if (FParse::Value(FCommandLine::Get(), TEXT("XrPlugin="), argument))
 		{
-			// None may be given, to load no vendor modules.
+			// 'None' may be given, to load no vendor modules.
 			outPluginType = ParseVendorName(argument, TEXT("-XrPlugin="));
 			DRS_LOG(LogDrsXrArbiter, Log, "XR plugin from the command line: '%s'.", *outPluginType.ToString());
 
@@ -164,13 +170,13 @@ namespace
 
 	bool GetPluginTypeFromProjectOverride(FName& outPluginType)
 	{
-		return GetPluginTypeFromConfig(ProjectSettingsSection, XrArbiterProjectOverrideProperty, GetSettingsFilename(), TEXT("The project override"), outPluginType);
+		return GetPluginTypeFromConfig(Config::ProjectSettingsSection, Config::ProjectOverrideProperty, GetSettingsFilename(), TEXT("The project override"), outPluginType);
 	}
 
 	bool GetPluginTypeFromEditorSettings(FName& outPluginType)
 	{
 #if WITH_EDITOR
-		return GetPluginTypeFromConfig(EditorSettingsSection, XrArbiterEditorOverrideProperty, GEditorSettingsIni, TEXT("The editor setting"), outPluginType);
+		return GetPluginTypeFromConfig(Config::EditorSettingsSection, Config::EditorOverrideProperty, GEditorSettingsIni, TEXT("The editor setting"), outPluginType);
 #else
 		return false;
 #endif
@@ -301,7 +307,7 @@ namespace
 
 	/**
 	 * Selects the desktop OpenXR runtime at startup, then loads the modules of the selected vendor plugin type. Opted-in
-	 * modules have LoadingPhase None in their descriptor, their real phase in ArbitratedLoadingPhase, and their type in
+	 * modules have LoadingPhase 'None' in their descriptor, their real phase in ArbitratedLoadingPhase, and their type in
 	 * ArbitratedXrPlugin (on the module or the plugin).
 	 */
 	class FDrsXrArbiterModule : public IModuleInterface
@@ -503,7 +509,7 @@ namespace Drs::XrArbiter
 		// The plugin's vendor applies to its modules that don't name their own.
 		FName pluginTypeForPlugin;
 		FString pluginTypeName;
-		if (descriptorObject->TryGetStringField(ArbitratedXrPluginKey, pluginTypeName))
+		if (descriptorObject->TryGetStringField(Config::ArbitratedXrPluginKey, pluginTypeName))
 		{
 			pluginTypeForPlugin = ParseVendorName(pluginTypeName, *pluginName);
 		}
@@ -518,7 +524,7 @@ namespace Drs::XrArbiter
 
 			FString moduleName;
 			FString originalPhase;
-			if (!(*moduleObject)->TryGetStringField(TEXT("Name"), moduleName) || !(*moduleObject)->TryGetStringField(ArbitratedLoadingPhaseKey, originalPhase))
+			if (!(*moduleObject)->TryGetStringField(TEXT("Name"), moduleName) || !(*moduleObject)->TryGetStringField(Config::ArbitratedLoadingPhaseKey, originalPhase))
 			{
 				continue; // Exempt: not arbitrated.
 			}
@@ -527,7 +533,7 @@ namespace Drs::XrArbiter
 			(*moduleObject)->TryGetStringField(TEXT("LoadingPhase"), declaredPhase);
 			if (ELoadingPhase::FromString(*declaredPhase) != ELoadingPhase::None)
 			{
-				DRS_LOG(LogDrsXrArbiter, Error, "Arbitrated module %s::%s still has a LoadingPhase. Set it to None, or remove %s to exempt the module.", *pluginName, *moduleName, ArbitratedLoadingPhaseKey);
+				DRS_LOG(LogDrsXrArbiter, Error, "Arbitrated module %s::%s still has a LoadingPhase. Set it to None, or remove %s to exempt the module.", *pluginName, *moduleName, Config::ArbitratedLoadingPhaseKey);
 				continue;
 			}
 
@@ -540,14 +546,14 @@ namespace Drs::XrArbiter
 			}
 
 			FName pluginType = pluginTypeForPlugin;
-			if ((*moduleObject)->TryGetStringField(ArbitratedXrPluginKey, pluginTypeName))
+			if ((*moduleObject)->TryGetStringField(Config::ArbitratedXrPluginKey, pluginTypeName))
 			{
 				pluginType = ParseVendorName(pluginTypeName, *pluginName);
 			}
 
 			if (pluginType.IsNone())
 			{
-				DRS_LOG(LogDrsXrArbiter, Error, "Arbitrated module %s::%s has no vendor. Set %s on the module or its plugin.", *pluginName, *moduleName, ArbitratedXrPluginKey);
+				DRS_LOG(LogDrsXrArbiter, Error, "Arbitrated module %s::%s has no vendor. Set %s on the module or its plugin.", *pluginName, *moduleName, Config::ArbitratedXrPluginKey);
 				continue;
 			}
 
@@ -612,7 +618,7 @@ namespace Drs::XrArbiter
 			TArray<FString> entries;
 			if (GConfig)
 			{
-				GConfig->GetArray(ProjectSettingsSection, VendorsProperty, entries, GetSettingsFilename());
+				GConfig->GetArray(Config::ProjectSettingsSection, Config::VendorsProperty, entries, GetSettingsFilename());
 			}
 
 			return ParseVendors(entries);
@@ -753,8 +759,8 @@ namespace Drs::XrArbiter
 		if (GConfig)
 		{
 			const FString filename = GetSettingsFilename();
-			GConfig->GetArray(ProjectSettingsSection, RuntimesProperty, runtimeEntries, filename);
-			GConfig->GetArray(ProjectSettingsSection, RuntimePriorityProperty, priorityEntries, filename);
+			GConfig->GetArray(Config::ProjectSettingsSection, Config::RuntimesProperty, runtimeEntries, filename);
+			GConfig->GetArray(Config::ProjectSettingsSection, Config::RuntimePriorityProperty, priorityEntries, filename);
 		}
 
 		TArray<FName> priority;

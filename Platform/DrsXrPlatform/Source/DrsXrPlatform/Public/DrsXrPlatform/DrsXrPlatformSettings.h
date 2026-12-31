@@ -49,7 +49,7 @@ public:
 
 	/**
 	 * Parses HandTrackingSupport from the config text rather than from this settings object, so it is safe to call at
-	 * the 'EarliestPossible' loading phase. Read the setting with this function, rather than with GetDefault. OpenXR
+	 * the EarliestPossible loading phase. Read the setting with this function, rather than with GetDefault. OpenXR
 	 * calls the extension plugins before UObjects can be created, where GetDefault would crash.
 	 */
 	static EDrsXrHandTrackingSupport ParseHandTrackingSupport();

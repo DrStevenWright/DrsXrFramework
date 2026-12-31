@@ -53,11 +53,11 @@ namespace Drs::XrPlatform
 		
 		/**
 		 * Whether every hand in the given mask has a controller (whether an active physical controller or a tracked hand
-		 * that has been 'seen'). False for None.
+		 * that has been "seen").
 		 */
 		bool IsControllerPresent(EDrsHandMask hands) const;
 
-		/** Whether every hand in the given mask is in tracked-hand mode. False for None. */
+		/** Whether every hand in the given mask is in tracked-hand mode. */
 		bool IsHandTracked(EDrsHandMask hands) const;
 
 		/**
@@ -65,7 +65,7 @@ namespace Drs::XrPlatform
 		 * profile and its grip pose has been tracked since the profile appeared). It turns inactive once the profile has
 		 * been gone for some delay specified by PhysicalControllerInactiveDelay. Note: this doesn't indicate whether the
 		 * controller is powered on/off. For example, a controller put down for hand tracking turns inactive while still
-		 * powered on. False for None.
+		 * powered on.
 		 */
 		bool IsPhysicalControllerActive(EDrsHandMask hands) const;
 
@@ -91,8 +91,8 @@ namespace Drs::XrPlatform
 		FDrsXrControllerState LeftState;
 		FDrsXrControllerState RightState;
 
-		// The mode that each hand's current interaction profile indicates, which acts as input to the final decided Mode.
-		// The two can differ (when the profile is Unknown, or when the hands share one mode).
+		// The mode that each hand's current interaction profile indicates, which acts as input to the final decided 'Mode'.
+		// The two can differ (when the profile is 'Unknown', or when the hands share one mode).
 		EDrsXrControllerMode LeftProfileMode = EDrsXrControllerMode::Unknown;
 		EDrsXrControllerMode RightProfileMode = EDrsXrControllerMode::Unknown;
 

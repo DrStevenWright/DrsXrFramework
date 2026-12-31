@@ -25,7 +25,7 @@ namespace Drs::Hand
 {
 	// Read-only, because a hand configures itself (and its parts) for translucency at BeginPlay or else never.
 	TConsoleVar<FString> HandTranslucencyMode(TEXT("Drs.XrGame.HandTranslucencyMode"), TEXT("OpaqueByDefault"),
-		TEXT("Whether hands can be translucent on this device, and whether they start translucent by default: OpaqueOnly, OpaqueByDefault or TranslucentByDefault. ")
+		TEXT("Whether hands can be translucent on this device, and whether they start translucent by default: \"OpaqueOnly\", \"OpaqueByDefault\" or \"TranslucentByDefault\". ")
 		TEXT("Translucent hands cost an extra custom depth pass. ")
 		TEXT("Set via device profiles only."),
 		ECVF_ReadOnly);

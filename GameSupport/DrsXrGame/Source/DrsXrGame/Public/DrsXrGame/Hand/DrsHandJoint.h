@@ -62,7 +62,7 @@ namespace Drs::Hand
 	/** The number of tracked joints per hand (i.e. excluding custom DRS sockets). */
 	constexpr int32 TrackedHandJointCount = static_cast<int32>(EDrsHandJoint::LittleTip) + 1;
 
-	/** The parent of a given DRS hand joint. Invalid for the root joint (wrist). */
+	/** The parent of a given DRS hand joint. 'Invalid' for the root joint (wrist). */
 	DRSXRGAME_API EDrsHandJoint GetParentHandJoint(EDrsHandJoint joint);
 
 	/** Whether a joint is one of the tracked joints rather than a custom DRS socket. */

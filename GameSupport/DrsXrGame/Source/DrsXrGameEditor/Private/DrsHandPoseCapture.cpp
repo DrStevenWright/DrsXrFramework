@@ -30,12 +30,15 @@ namespace
 	constexpr uint64 CaptureMessageKey = 0x44527348616e6450; // "DRsHandP"
 
 	// The cue in front of the camera: how far away, its text height, its ring and how long the result shows.
-	constexpr float CueDistance = 50.0f;
-	constexpr float CueTextSize = 6.0f;
-	constexpr float CueRingRadius = 6.0f;
-	constexpr float CueRingThickness = 0.4f;
-	constexpr int32 CueRingSegments = 48;
-	constexpr float CueResultTime = 1.5f;
+	namespace Cue
+	{
+		constexpr float Distance = 50.0f;
+		constexpr float TextSize = 6.0f;
+		constexpr float RingRadius = 6.0f;
+		constexpr float RingThickness = 0.4f;
+		constexpr int32 RingSegments = 48;
+		constexpr float ResultTime = 1.5f;
+	}
 
 	// Starts a countdown when the spacebar is pressed in capture mode, whatever the game binds to it.
 	// Whether a space typed now is text: a Slate text box has keyboard focus, or the play world's console is open.
@@ -181,12 +184,12 @@ namespace Drs::HandPose
 			FTSTicker::RemoveTicker(TickerHandle);
 			TickerHandle.Reset();
 			DestroyCue();
-			ShowMessage(TEXT("Hand pose capture off"), 2.0f, FColor::White);
+			ShowMessage(TEXT("Hand pose capture off."), 2.0f, FColor::White);
 			return;
 		}
 
 		const TCHAR* handsName = (hands == EDrsHandMask::Both) ? TEXT("both hands") : (hands == EDrsHandMask::Left) ? TEXT("left hand") : TEXT("right hand");
-		ShowMessage(FString::Printf(TEXT("Hand pose capture on (%s): press Space to capture into %s"), handsName, *GetCaptureFolder()), 4.0f, FColor::Cyan);
+		ShowMessage(FString::Printf(TEXT("Hand pose capture on (%s). Press Space to capture into %s"), handsName, *GetCaptureFolder()), 4.0f, FColor::Cyan);
 	}
 
 	bool FHandPoseCapture::StartCountdown()
@@ -237,7 +240,7 @@ namespace Drs::HandPose
 			const int32 chosen = result.Value;
 			ResultText = (saved == chosen) ? TEXT("SAVED") : (saved > 0) ? TEXT("PARTLY SAVED") : TEXT("NOT SAVED");
 			ResultColour = (saved == chosen) ? FColor::Green : (saved > 0) ? FColor::Orange : FColor::Red;
-			ResultRemaining = CueResultTime;
+			ResultRemaining = Cue::ResultTime;
 		}
 
 		if (ResultRemaining > 0.0f)
@@ -330,7 +333,7 @@ namespace Drs::HandPose
 			textComponent->RegisterComponent();
 			textComponent->SetHorizontalAlignment(EHTA_Center);
 			textComponent->SetVerticalAlignment(EVRTA_TextCenter);
-			textComponent->SetWorldSize(CueTextSize);
+			textComponent->SetWorldSize(Cue::TextSize);
 			textComponent->SetCastShadow(false);
 			CueActor = actor;
 			CueText = textComponent;
@@ -339,7 +342,7 @@ namespace Drs::HandPose
 		// In the middle of the view, facing the camera (the text faces along its +X).
 		const FVector eye = camera->GetCameraLocation();
 		const FRotator view = camera->GetCameraRotation();
-		const FVector centre = eye + view.Vector() * CueDistance;
+		const FVector centre = eye + view.Vector() * Cue::Distance;
 		CueActor->SetActorLocationAndRotation(centre, (eye - centre).Rotation());
 		CueText->SetText(FText::FromString(text));
 		CueText->SetTextRenderColor(colour);
@@ -348,16 +351,16 @@ namespace Drs::HandPose
 		const FRotationMatrix viewAxes(view);
 		const FVector right = viewAxes.GetUnitAxis(EAxis::Y);
 		const FVector up = viewAxes.GetUnitAxis(EAxis::Z);
-		const int32 segments = FMath::CeilToInt(CueRingSegments * FMath::Clamp(fraction, 0.0f, 1.0f));
+		const int32 segments = FMath::CeilToInt(Cue::RingSegments * FMath::Clamp(fraction, 0.0f, 1.0f));
 		const auto ringPoint = [&](int32 index)
 		{
-			const float angle = UE_TWO_PI * static_cast<float>(index) / CueRingSegments;
-			return centre + (up * FMath::Cos(angle) + right * FMath::Sin(angle)) * CueRingRadius;
+			const float angle = UE_TWO_PI * static_cast<float>(index) / Cue::RingSegments;
+			return centre + (up * FMath::Cos(angle) + right * FMath::Sin(angle)) * Cue::RingRadius;
 		};
 
 		for (int32 index = 0; index < segments; ++index)
 		{
-			DrawDebugLine(&world, ringPoint(index), ringPoint(index + 1), colour, false, -1.0f, SDPG_Foreground, CueRingThickness);
+			DrawDebugLine(&world, ringPoint(index), ringPoint(index + 1), colour, false, -1.0f, SDPG_Foreground, Cue::RingThickness);
 		}
 	}
 

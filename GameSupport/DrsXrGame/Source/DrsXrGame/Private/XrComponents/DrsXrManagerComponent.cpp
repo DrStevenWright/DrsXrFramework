@@ -83,8 +83,8 @@ void UDrsXrManagerComponent::BeginPlay()
 	if (bIsConfigured)
 	{
 		// A pawn spawned during play may be possessed after BeginPlay. On a client, the controller may therefore
-		// not have replicated yet, leading to false negatives from the 'is locally controlled' checks. Therefore,
-		// we must wait until the controller is available.
+		// not have replicated yet, leading to false negatives from the local controller checks. Therefore, we must
+		// wait until the controller is available.
 		OwningPawn->ReceiveControllerChangedDelegate.AddDynamic(this, &UDrsXrManagerComponent::HandlePawnControllerChanged);
 
 		// Initialise the user's idle/heartbeat state on the server.

@@ -45,8 +45,8 @@ namespace Drs::Input
 	DRSINPUT_API void ClearBindingsForContext(UEnhancedInputComponent* inputComponent, const UObject* owner, const UInputMappingContext* context);
 	
 	/**
-	 * Clears the owner's bindings for actions tagged with exactly the given hand. Specifying Both clears every binding the
-	 * owner has on the component, including those for actions that are not hand-specific. None clears nothing.
+	 * Clears the owner's bindings for actions tagged with exactly the given hand. Specifying 'Both' clears every binding the
+	 * owner has on the component, including those for actions that are not hand-specific.
 	 */
 	DRSINPUT_API void ClearBindingsForHands(UEnhancedInputComponent* inputComponent, UObject* owner, EDrsHandMask hands);
 

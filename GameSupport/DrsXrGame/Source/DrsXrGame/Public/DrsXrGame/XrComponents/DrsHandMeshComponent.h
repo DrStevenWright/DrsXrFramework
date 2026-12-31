@@ -93,7 +93,7 @@ public:
 	/** A joint's transform relative to the component in the mesh's reference pose, so unaffected by animation. */
 	FTransform GetRestJointTransform(EDrsHandJoint joint) const;
 
-	/** A joint's bone or socket name on this mesh, or None. */
+	/** A joint's bone or socket name on this mesh. */
 	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
 	FName GetJointName(EDrsHandJoint joint) const;
 
@@ -160,7 +160,7 @@ public:
 	 * Hides or shows the hand for a specified reason. The hand stays hidden until all specified reasons have been withdrawn.
 	 * Hidden hands also have their collision disabled. Any child component tagged with "MatchHandHiddenState" will automatically
 	 * toggle its hidden state alongside the hand mesh.
-	 * @param fadeTime: The length of the fade transition (0.0 for instant transitions, a negative value uses DefaultFadeTime).
+	 * @param fadeTime: The length of the fade transition (0.0 for instant transitions, a negative value uses 'Default Fade Time').
 	 * @param replicate: Optionally replicates the hide call to other clients.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "DRS|Hand", meta = (AdvancedDisplay = "fadeTime,replicate"))
@@ -189,13 +189,9 @@ public:
 	//------------------------------------------------------------------------------------------------------------------
 
 	/**
-	 * Asks for the hand to be translucent or opaque, for a reason. When several reasons ask, the newest reason wins, and
-	 * when it is withdrawn the next newest takes over; with none, the hand follows the device's hand translucency mode
-	 * (Drs.XrGame.HandTranslucencyMode): translucent with TranslucentByDefault, otherwise opaque. A translucent hand
-	 * shows TranslucentMaterial instead of its own material, and each has its own default colour. To switch, the hand
-	 * fades out, swaps material and fades back in: a fade-out under way finishes first, a fade-in turns round, and
-	 * otherwise it fades over DefaultFadeTime. A hidden hand just swaps. Safe to call at any time, including before play
-	 * begins and while the hand is hidden or fading.
+	 * Asks for the hand to be translucent or opaque, for a given reason. The newest request wins. With no requests,
+	 * the device's hand translucency mode (Drs.XrGame.HandTranslucencyMode) decides. The hand fades out and back in as
+	 * it changes between its own material and 'Translucent Material'. It is safe to call at any time.
 	 * @param replicate: Optionally replicates the translucency change to other clients.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "DRS|Hand", meta = (AdvancedDisplay = "replicate"))
@@ -209,14 +205,13 @@ public:
 	void UnsetHandTranslucent(FName reason, bool replicate = false);
 
 	/**
-	 * Whether the hand is translucent: the newest reason asks for it (or, with none, the hand translucency mode is
-	 * TranslucentByDefault), the hand has a TranslucentMaterial, and the mode isn't OpaqueOnly. It may still be fading
-	 * out of its other material.
+	 * Whether the hand is in translucent mode. This state changes instantaneously, although the visuals may take a moment
+	 * to transition. It is always false for a hand that can't be translucent.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
 	bool IsHandTranslucent() const;
 
-	/** The reason whose vote decides the hand's translucency, or None when the hand translucency mode does. */
+	/** The reason whose vote decides the hand's translucency, or 'None' when the hand translucency mode does. */
 	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
 	FName GetReasonForCurrentHandTranslucency() const { return TranslucentVotes.GetMostRecentVoteId(NAME_None); }
 
@@ -264,7 +259,7 @@ public:
 
 	/**
 	 * Gives back control of the hand's transform. Once no reason has control, the hand returns to its controller over
-	 * returnTime seconds, or over DefaultReturnTime if it is negative.
+	 * returnTime seconds, or over 'Default Return Time' if it is negative.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "DRS|Hand", meta = (AdvancedDisplay = "returnTime"))
 	void ReleaseControlOfHandTransform(FName reason, float returnTime = -1.0f);
@@ -304,7 +299,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "DRS|Hand", meta = (AdvancedDisplay = "duration,replicate"))
 	void UnsetHandColour(FName reason, float duration = 0.0f, bool replicate = false);
 
-	/** The reason whose colour the hand shows, or None for the default colour. */
+	/** The reason whose colour the hand shows, or 'None' for the default colour. */
 	UFUNCTION(BlueprintCallable, Category = "DRS|Hand")
 	FName GetReasonForCurrentHandColour() const { return ColourVotes.GetMostRecentVoteId(NAME_None); }
 

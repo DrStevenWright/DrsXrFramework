@@ -65,7 +65,7 @@ namespace
 		return *FString::Printf(TEXT("Joint_%d"), joint);
 	}
 
-	// A joint lookup with a bone name, or None, for each tracked joint. Its names are only editable as asset data, so
+	// A joint lookup with a bone name, or 'None', for each tracked joint. Its names are only editable as asset data, so
 	// they're set through reflection.
 	UDrsHandJointLookup* MakeTestHandJointLookup(TFunctionRef<FName(int32 joint)> getBoneName)
 	{

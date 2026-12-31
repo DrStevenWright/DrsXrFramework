@@ -26,10 +26,10 @@ public:
 	/** The skeletal hand mesh this lookup applies to. */
 	const TSoftObjectPtr<USkeletalMesh>& GetMesh() const { return Mesh; }
 	
-	/** The bone or socket name of a DRS hand joint. None if the lookup doesn't include it. */
+	/** The bone or socket name of a DRS hand joint. 'None' if the lookup doesn't include it. */
 	FName GetJointName(EDrsHandJoint joint) const;
 
-	/** The DRS hand joint with a specific bone or socket name. Invalid if not found. */
+	/** The DRS hand joint with a specific bone or socket name. 'Invalid' if not found. */
 	EDrsHandJoint FindJoint(FName name) const;
 	
 	/** The world-space transform of a specific DRS hand joint. If not found, falls back to the parent joint, all the way

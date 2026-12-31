@@ -19,7 +19,7 @@ class UDrsInputTriggerDoubleTap : public UInputTrigger
  
 protected:
 
-	// Maximum interval allowed between successive input 'taps'.
+	// Maximum interval allowed between successive input taps.
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Trigger Settings", meta = (DisplayThumbnail = "false"))
 	double MaxTapInterval = 0.5;
 

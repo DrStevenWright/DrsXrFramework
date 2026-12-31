@@ -281,7 +281,7 @@ bool FDrsXrArbiterExportTest::RunTest(const FString& parameters)
 		TestEqual(TEXT("Running processes"), runtimes[0].RunningProcesses, runtime.RunningProcesses);
 	}
 
-	// A multi-vendor runtime exports its empty vendor as None.
+	// A multi-vendor runtime exports its empty vendor as 'None'.
 	FString steamText;
 	FDrsXrRuntime steamVr = MakeRuntime(TEXT("SteamVR"));
 	FDrsXrRuntime::StaticStruct()->ExportText(steamText, &steamVr, nullptr, nullptr, PPF_None, nullptr);

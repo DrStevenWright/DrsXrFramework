@@ -41,17 +41,17 @@ namespace Drs::XrArbiter
 		/** Checks validity of the configuration, logging a warning when incompatibilities are detected. */
 		bool Validate() const;
 
-		/** The HMD's device name, or None before the HMD is up. */
+		/** The HMD's device name, or 'None' before the HMD is up. */
 		FName DeviceName;
 		/** The selected XR runtime. */
 		FName Runtime;
-		/** The vendor that the selected runtime implies, or None for a multi-vendor runtime such as SteamVR. */
+		/** The vendor that the selected runtime implies, or 'None' for a multi-vendor runtime such as SteamVR. */
 		FName RuntimeVendor;
 		/** The active vendor plugin. */
 		FName Plugin;
 		/** How the vendor plugin came to be active. */
 		EXrPluginSource PluginSource = EXrPluginSource::None;
-		/** The vendor that the connected hardware needs (None if not recognised). */
+		/** The vendor that the connected hardware needs ('None' if not recognised). */
 		FName ExpectedPlugin;
 		/** How the vendor plugin selection was forced, if it was. */
 		EDrsXrPluginOverrideType PluginOverrideType = EDrsXrPluginOverrideType::None;

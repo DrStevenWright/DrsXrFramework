@@ -19,7 +19,7 @@ namespace Drs
 	 *	            key of a TMap, and so needs operator== and GetTypeHash.
 	 *	VoteType:   The Vote is a value being voted for. This template argument defines the type of that value.
 	 *	ResultType: Optional argument that allows the vote result to be of a different type from the vote itself, as
-	 *	            required by the implementation of the DecideResult virtual function. For conventional 'selection'
+	 *	            required by the implementation of the DecideResult virtual function. For conventional "selection"
 	 *	            votes, ResultType will match VoteType. On the other hand, if the result is some combination or
 	 *	            aggregate of the votes, then this is not necessarily true.
 	 */

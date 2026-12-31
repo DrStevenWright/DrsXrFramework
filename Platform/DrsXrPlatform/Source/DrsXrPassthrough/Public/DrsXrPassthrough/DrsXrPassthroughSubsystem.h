@@ -17,8 +17,6 @@ DRSXRPASSTHROUGH_API DECLARE_LOG_CATEGORY_EXTERN(LogDrsXrPassthrough, Log, All);
  * While passthrough is active, the real world shows wherever the scene's alpha is see-through, e.g. the background of a
  * level without a sky, or windows with an AlphaHoldout material. Content decides where and when - this subsystem only
  * switches it on/off. Passthrough is suspended while a view fade is fully opaque (e.g. during a level transition).
- *
- * Local-only: holds no replicated state.
  */
 UCLASS()
 class DRSXRPASSTHROUGH_API UDrsXrPassthroughSubsystem : public UGameInstanceSubsystem

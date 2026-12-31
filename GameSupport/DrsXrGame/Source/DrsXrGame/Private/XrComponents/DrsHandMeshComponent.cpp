@@ -526,7 +526,7 @@ void UDrsHandMeshComponent::DrawDebugJoints() const
 
 void UDrsHandMeshComponent::SetControllerMode(Drs::TBadge<UDrsXrManagerComponent>, EDrsXrControllerMode mode)
 {
-	// Unknown keeps the current mode: the hand shows as a controller hand until a mode is known.
+	// 'Unknown' keeps the current mode: the hand shows as a controller hand until a mode is known.
 	if (mode == EDrsXrControllerMode::Unknown)
 	{
 		return;

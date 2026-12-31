@@ -33,12 +33,19 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDrsXrUserIdleChanged, bool, isIdle)
 /**
  * This component manages and provides access to the various pawn components required for representing the user in XR.
  * The components are supplied by the pawn via IDrsXrComponentsInterface.
+ *
  * The manager's chief functionalities include:
  * - Data-driven configuration for specific HMD, controller and runtime types.
  * - Handling controller type changes.
  * - Handling controller mode changes (e.g. hand-tracking).
  * - Detecting, handling and replicating the user's idle state
- * - Relaying XR components' replication requests via RPC.
+ * - Relaying XR components' replicated data.
+ *
+ * Replicated state:
+ * - User idle state
+ * - Hand mesh hidden states
+ * - Hand mesh translucency states
+ * - Hand mesh colour states.
  */
 UCLASS(ClassGroup = (DRS), meta = (BlueprintSpawnableComponent))
 class DRSXRGAME_API UDrsXrManagerComponent : public UActorComponent
