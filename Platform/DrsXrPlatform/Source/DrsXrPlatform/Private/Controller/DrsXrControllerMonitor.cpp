@@ -16,7 +16,7 @@ namespace Drs::XrPlatform
 			return StaticEnum<EDrsXrControllerMode>()->GetNameStringByValue(static_cast<int64>(mode));
 		}
 
-		/** Whether a predicate holds for every hand in the mask. False for None, which names no hand to query. */
+		/** Whether a predicate holds for every hand in the mask. False for 'None', which names no hand to query. */
 		template <typename PredicateType>
 		bool IsTrueForAllHands(EDrsHandMask hands, PredicateType predicate)
 		{

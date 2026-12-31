@@ -62,7 +62,7 @@ namespace Drs
 	
 	/**
 	 * A console variable wrapper designed for hand-based features. It can apply to a specific hand or both hands.
-	 * These permutations are typed as Off, Left, Right or Both in the console variable parameters (case-insensitive).
+	 * These permutations are typed as "Off", "Left", "Right" or "Both" in the console variable parameters (case-insensitive).
 	 * Use it for per-hand debug switches. Like TConsoleVar, it registers the variable and broadcasts every change. The
 	 * hands are parsed only when the variable changes, so Get is cheap enough to call every frame, on the game thread.
 	 */

@@ -18,7 +18,7 @@ namespace Drs
 	template <typename NativeDelegateType, typename DynamicDelegateType>
 	NativeDelegateType AsNative(const DynamicDelegateType& dynamicDelegate)
 	{
-		// CreateUFunction asserts on a None function name, so an unbound delegate stays unbound.
+		// CreateUFunction asserts on a 'None' function name, so an unbound delegate stays unbound.
 		if (!dynamicDelegate.IsBound())
 		{
 			return NativeDelegateType();

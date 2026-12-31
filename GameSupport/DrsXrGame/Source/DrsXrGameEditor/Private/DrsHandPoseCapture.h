@@ -17,7 +17,7 @@ namespace Drs::HandPose
 {
 	/**
 	 * Captures tracked hand poses as sequences during play in the editor. The Drs.XrGame.HandPoseCapture console variable
-	 * (Off, Left, Right or Both; see Drs::Debug::HandPoseCapture) turns capture mode on for those hands.
+	 * ("Off", "Left", "Right" or "Both"; see Drs::Debug::HandPoseCapture) turns capture mode on for those hands.
 	 * While it is on, the spacebar starts a countdown
 	 * (UDrsXrGameEditorSettings::CaptureCountdown), then each chosen hand that is tracked is saved as a one-frame sequence
 	 * in the capture folder. Only the finger rotations are kept, on the mesh's own bone lengths, so the pose fits the

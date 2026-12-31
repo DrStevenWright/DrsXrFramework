@@ -105,7 +105,7 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Transient, Category = "DRS|Hand")
 	TObjectPtr<UAnimSequence> FixedPose;
 
-	/** How much of the fixed pose shows, blending in and out over FixedPoseBlendTime. */
+	/** How much of the fixed pose shows, blending in and out over 'Fixed Pose Blend Time'. */
 	UPROPERTY(BlueprintReadOnly, Transient, Category = "DRS|Hand")
 	float FixedPoseAlpha = 0.0f;
 	

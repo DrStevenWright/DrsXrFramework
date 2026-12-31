@@ -15,7 +15,7 @@ DRSXRARBITER_API DECLARE_LOG_CATEGORY_EXTERN(LogDrsXrArbiter, Log, All);
  *
  * THE OPENXR RUNTIME (Windows only)
  * At startup, before OpenXR creates its instance, it picks a runtime from the runtime table
- * (Runtimes in [/Script/DrsXrArbiter.DrsXrArbiterSettings]) and points XR_RUNTIME_JSON at it: the first one in RuntimePriority
+ * ('Runtimes' in [/Script/DrsXrArbiter.DrsXrArbiterSettings]) and points XR_RUNTIME_JSON at it: the first one in RuntimePriority
  * that is installed and running. With none running, or under -noHMD, none is selected, and the system's active runtime
  * applies. On Android, the device provides the runtime.
  *
@@ -35,7 +35,7 @@ DRSXRARBITER_API DECLARE_LOG_CATEGORY_EXTERN(LogDrsXrArbiter, Log, All);
  *      "LoadingPhase": "None",                     // The engine no longer loads it...
  *      "ArbitratedLoadingPhase": "PostConfigInit", // ...the arbiter loads it in its original phase instead.
  *    and name the vendor once at the top level ("ArbitratedXrPlugin": "Meta"), or per module to override it. The name
- *    must be a vendor's Id in the vendor table (step 3). EarliestPossible modules cannot be arbitrated (the arbiter may
+ *    must be a vendor's 'Id' in the vendor table (step 3). EarliestPossible modules cannot be arbitrated (the arbiter may
  *    not be ready), so leave those alone. Text after the phase name is ignored, so "PostConfigInit (note)" is allowed.
  * 2. Move code that must run whatever vendor is selected into a module that is NOT arbitrated (normal LoadingPhase,
  *    no ArbitratedLoadingPhase). The usual case is the plugin's shader directory: global shaders register as soon as
@@ -48,11 +48,11 @@ DRSXRARBITER_API DECLARE_LOG_CATEGORY_EXTERN(LogDrsXrArbiter, Log, All);
  *      }
  *    Look for anything else of this kind too: class or asset registration other code relies on, editor menus, cvars
  *    read by other plugins.
- * 3. Add the vendor to the vendor table, [/Script/DrsXrArbiter.DrsXrArbiterSettings] Vendors in DefaultDrsXrPlatform.ini
- *    (the plugin's, or a project's to add it for that project only): its Id, the keywords that identify its hardware
+ * 3. Add the vendor to the vendor table, [/Script/DrsXrArbiter.DrsXrArbiterSettings] 'Vendors' in DefaultDrsXrPlatform.ini
+ *    (the plugin's, or a project's to add it for that project only): its 'Id', the keywords that identify its hardware
  *    (matched against the OpenXR system and runtime names, or on Android the brand and manufacturer first), and its
- *    marker module. If it has a desktop runtime of its own, add that to Runtimes in the same section, with Vendor set to
- *    the Id, and list it in RuntimePriority. A vendor whose modules come from several plugins still has one entry and one marker
+ *    marker module. If it has a desktop runtime of its own, add that to 'Runtimes' in the same section, with 'Vendor' set to
+ *    the 'Id', and list it in RuntimePriority. A vendor whose modules come from several plugins still has one entry and one marker
  *    module; pick a module that always starts with the vendor (such as its main HMD module). A further plugin for a
  *    vendor already in the table needs only steps 1, 2 and 4.
  * 4. Mark each change in the vendor plugin as a local patch (the fork uses "DRS:" comments, or a "DrsComment" key in
@@ -64,7 +64,7 @@ DRSXRARBITER_API DECLARE_LOG_CATEGORY_EXTERN(LogDrsXrArbiter, Log, All);
  *
  * CHOOSING THE VENDOR
  * On Android, the device's brand and manufacturer are matched against the vendor table's keywords. On Windows, the
- * selected runtime's Vendor decides. These override it: the editor setting (UDrsXrArbiterEditorSettings), the
+ * selected runtime's 'Vendor' decides. These override it: the editor setting (UDrsXrArbiterEditorSettings), the
  * -XrPlugin=<Id> command line, and XrArbiterProjectOverride. Commandlets load every vendor, so everything cooks.
  * When neither the runtime nor the device brand identifies the hardware (SteamVR, for one), a runtime probe reads the
  * runtime and system names from a bare OpenXR instance before the engine creates its own, so the vendor's modules still
@@ -98,12 +98,12 @@ namespace Drs::XrArbiter
 
 	/**
 	 * The vendor XR plugin that is running, detected from its marker module in the vendor table. This works whether the
-	 * arbiter loaded the plugin or the engine did, and is None without a vendor plugin. Vendor modules load at
-	 * PostConfigInit, so before that it is always None.
+	 * arbiter loaded the plugin or the engine did, and is 'None' without a vendor plugin. Vendor modules load at
+	 * PostConfigInit, so before that it is always 'None'.
 	 */
 	DRSXRARBITER_API FName GetXrPluginType();
 
-	/** The vendor the arbiter selected, or None if it has not decided (or nothing is integrated with it). */
+	/** The vendor the arbiter selected, or 'None' if it has not decided (or nothing is integrated with it). */
 	DRSXRARBITER_API FName GetArbitratedXrPluginType();
 
 	/**
@@ -122,7 +122,7 @@ namespace Drs::XrArbiter
 	DRSXRARBITER_API FName GetXrPluginOverride(EDrsXrPluginOverrideType& outOverrideType);
 
 	/**
-	 * The vendor the connected hardware needs, ignoring any override (None if the hardware is not recognised). Tethered
+	 * The vendor the connected hardware needs, ignoring any override ('None' if the hardware is not recognised). Tethered
 	 * devices are identified by deviceName; Android devices by their brand and manufacturer.
 	 */
 	DRSXRARBITER_API FName GetExpectedXrPluginType(const FString& deviceName);
@@ -136,12 +136,12 @@ namespace Drs::XrArbiter
 	/** Parses the vendor table from its config entries, skipping invalid ones. */
 	DRSXRARBITER_API TArray<FDrsXrVendor> ParseVendors(const TArray<FString>& entries);
 
-	/** The first vendor with a keyword found in any of the identities (not case-sensitive), or None. */
+	/** The first vendor with a keyword found in any of the identities (not case-sensitive), or 'None'. */
 	DRSXRARBITER_API FName MatchVendor(const TArray<FDrsXrVendor>& vendors, const TArray<FString>& identities);
 
 	/**
-	 * The first vendor with a keyword in the probe's system name or runtime name, or None. A probe that found no headset
-	 * (it failed, or got no system) gives None, whatever the runtime.
+	 * The first vendor with a keyword in the probe's system name or runtime name, or 'None'. A probe that found no headset
+	 * (it failed, or got no system) gives 'None', whatever the runtime.
 	 */
 	DRSXRARBITER_API FName MatchVendorFromProbe(const TArray<FDrsXrVendor>& vendors, const TOptional<FXrRuntimeProbe>& probe);
 
@@ -162,10 +162,10 @@ namespace Drs::XrArbiter
 	DRSXRARBITER_API const FDrsXrRuntime* ChooseRuntime(const TArray<FDrsXrRuntime>& runtimes,
 		TFunctionRef<FString(const FDrsXrRuntime&)> findManifest, TFunctionRef<bool(const FDrsXrRuntime&)> isRunning, FString& outManifest);
 
-	/** The selected OpenXR runtime (AndroidRuntime on Android; None on desktop when none is selected). */
+	/** The selected OpenXR runtime (AndroidRuntime on Android; 'None' on desktop when none is selected). */
 	DRSXRARBITER_API FName GetXrRuntimeType();
 
-	/** The vendor the selected runtime implies, or None for a multi-vendor runtime such as SteamVR. */
+	/** The vendor the selected runtime implies, or 'None' for a multi-vendor runtime such as SteamVR. */
 	DRSXRARBITER_API FName GetXrRuntimeVendor();
 
 }

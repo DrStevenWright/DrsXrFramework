@@ -41,15 +41,15 @@ struct DRSXRARBITER_API FDrsXrVendor
 UENUM()
 enum class EDrsXrManifestLocator : uint8
 {
-	/** Path is relative to the folder in the environment variable Name. */
+	/** 'Path' is relative to the folder in the environment variable 'Name'. */
 	EnvironmentVariable,
-	/** Path is relative to the folder of the program that handles the URI protocol Name. */
+	/** 'Path' is relative to the folder of the program that handles the URI protocol 'Name'. */
 	UriHandler,
-	/** Path is relative to each of Steam's library folders. */
+	/** 'Path' is relative to each of Steam's library folders. */
 	SteamLibrary,
-	/** Path is relative to Program Files. */
+	/** 'Path' is relative to Program Files. */
 	ProgramFiles,
-	/** Path is a manifest file name, looked for among the runtimes registered with the OpenXR loader. */
+	/** 'Path' is a manifest file name, looked for among the runtimes registered with the OpenXR loader. */
 	RegisteredRuntime,
 	Invalid UMETA(Hidden, DisplayName = "Not set")
 };
@@ -60,7 +60,7 @@ struct DRSXRARBITER_API FDrsXrManifestLocator
 {
 	GENERATED_BODY()
 
-	/** How to find the folder that Path is relative to. */
+	/** How to find the folder that 'Path' is relative to. */
 	UPROPERTY(EditAnywhere, Category = "DRS|XR Platform")
 	EDrsXrManifestLocator Locator = EDrsXrManifestLocator::Invalid;
 
@@ -68,7 +68,7 @@ struct DRSXRARBITER_API FDrsXrManifestLocator
 	UPROPERTY(EditAnywhere, Category = "DRS|XR Platform")
 	FString Name;
 
-	/** The manifest's path, or its file name for RegisteredRuntime. */
+	/** The manifest's path, or its file name for 'Registered Runtime'. */
 	UPROPERTY(EditAnywhere, Category = "DRS|XR Platform")
 	FString Path;
 
@@ -85,7 +85,7 @@ struct DRSXRARBITER_API FDrsXrRuntime
 	UPROPERTY(EditAnywhere, Category = "DRS|XR Platform")
 	FName Name;
 
-	/** The vendor whose hardware the runtime implies. None for a runtime that serves several vendors, such as SteamVR. */
+	/** The vendor whose hardware the runtime implies. 'None' for a runtime that serves several vendors, such as SteamVR. */
 	UPROPERTY(EditAnywhere, Category = "DRS|XR Platform")
 	FName Vendor;
 

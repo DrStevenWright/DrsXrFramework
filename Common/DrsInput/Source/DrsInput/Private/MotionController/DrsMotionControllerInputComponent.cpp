@@ -24,8 +24,11 @@ namespace
 {
 	// A thumb sensor that still reports a touch once the thumbstick has rested this long, when the thumb must have moved
 	// to the buttons, is suspected stuck. It is treated as broken if it still does so after the confirmation time.
-	constexpr float ThumbSensorFaultIdleTime = 1.0f;
-	constexpr float ThumbSensorFaultConfirmTime = 0.2f;
+	namespace ThumbSensorFault
+	{
+		constexpr float IdleTime = 1.0f;
+		constexpr float ConfirmTime = 0.2f;
+	}
 }
 
 UDrsMotionControllerInputComponent::UDrsMotionControllerInputComponent()
@@ -610,9 +613,9 @@ void UDrsMotionControllerInputComponent::SimulateThumbTouch(bool isTouched)
 void UDrsMotionControllerInputComponent::CheckThumbSensor()
 {
 	// Called when the thumb must have left the thumbstick. A sensor that still reports a touch may be stuck.
-	if (bHasThumbSensor && bIsThumbTouched && ThumbSensorCheckTime < 0.0 && GetThumbstickIdleTime() > ThumbSensorFaultIdleTime)
+	if (bHasThumbSensor && bIsThumbTouched && ThumbSensorCheckTime < 0.0 && GetThumbstickIdleTime() > ThumbSensorFault::IdleTime)
 	{
-		ThumbSensorCheckTime = GetTime() + ThumbSensorFaultConfirmTime;
+		ThumbSensorCheckTime = GetTime() + ThumbSensorFault::ConfirmTime;
 		SetComponentTickEnabled(true);
 	}
 }
@@ -622,7 +625,7 @@ void UDrsMotionControllerInputComponent::ConfirmThumbSensorFault()
 	ThumbSensorCheckTime = -1.0;
 	SetComponentTickEnabled(false);
 
-	if (bHasThumbSensor && bIsThumbTouched && GetThumbstickIdleTime() > ThumbSensorFaultIdleTime)
+	if (bHasThumbSensor && bIsThumbTouched && GetThumbstickIdleTime() > ThumbSensorFault::IdleTime)
 	{
 		// Once per session: unreliable sensors keep regaining trust and sticking again.
 		DRS_LOG_ONCE(LogDrsMotionControllerInput, Warning, "The %s thumb sensor seems stuck. Thumbstick touches will therefore be simulated until the fault is resolved (logged once per session).", *Drs::EnumToString(Hand));

@@ -11,7 +11,6 @@ class FDrsXrPlatformModule;
 /**
  * XR mode defines whether a session runs in XR, meaning that a headset is connected and the user intends to use it.
  * The decision is driven by DrsXrPlatformModule and the result exposed by via DrsXrPlatformLibrary.
- * XR mode is local-only (i.e. not replicated).
  */
 namespace Drs::XrPlatform
 {

@@ -25,7 +25,7 @@ namespace Drs::XrArbiter
 		/** A field's text, or an empty string. */
 		FString GetString(const TCHAR* fieldName) const;
 
-		/** A field's text as a name, or None. */
+		/** A field's text as a name, or 'None'. */
 		FName GetName(const TCHAR* fieldName) const;
 
 		/** A field's list of texts. A plain value counts as a list of one. */

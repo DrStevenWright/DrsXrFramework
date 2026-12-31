@@ -21,7 +21,7 @@ UDrsVotable* UDrsVotable::SpawnVotable(UObject* outer, FName name)
 
 bool UDrsVotable::CastVote(FName vote)
 {
-	// A None vote would show up as "Anonymous" and could never be told apart from another one.
+	// A 'None' vote would show up as "Anonymous" and could never be told apart from another one.
 	if (vote.IsNone())
 	{
 		DRS_LOG(LogDrsVotable, Warning, "Ignoring a vote with no name on Votable '%s'.", *GetName());

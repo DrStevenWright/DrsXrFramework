@@ -100,7 +100,7 @@ namespace Drs::XrArbiter
 
 				while (true)
 				{
-					// A field starts with a bare name followed by '='; anything else is a list item.
+					// A field starts with a bare name followed by "="; anything else is a list item.
 					const int32 itemStart = Index;
 					FConfigText item;
 					if (Peek() != TEXT('(') && Peek() != TEXT('"'))

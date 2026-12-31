@@ -40,7 +40,7 @@ void UDrsXrMotionControllerComponent::OnRegister()
 
 void UDrsXrMotionControllerComponent::SetControllerMode(Drs::TBadge<UDrsXrManagerComponent>, EDrsXrControllerMode mode)
 {
-	// Unknown keeps the physical controller's pose, which is what the hand shows until a mode is known.
+	// 'Unknown' keeps the physical controller's pose, which is what the hand shows until a mode is known.
 	if (mode != EDrsXrControllerMode::Unknown && mode != ControllerMode)
 	{
 		ControllerMode = mode;

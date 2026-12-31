@@ -13,7 +13,7 @@ class UDrsXrManagerComponent;
 /**
  * A component that automatically turns itself and its children to face the local user's camera (within allowed limits).
  * - By default, rotates around the Z axis (yaw) to point the X axis at the local camera.
- * - PitchFactor optionally tilts it around the Y axis.
+ * - 'Pitch Factor' optionally tilts it around the Y axis.
  * - For stability, rotation around the X axis (roll) is not supported.
  * - Cosmetic only. Cannot apply on dedicated server (where there is no local user) and cannot be replicated to other
  *   clients (which have a different local user).

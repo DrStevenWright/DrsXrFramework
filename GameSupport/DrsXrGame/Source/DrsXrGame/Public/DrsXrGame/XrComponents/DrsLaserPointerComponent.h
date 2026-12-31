@@ -181,12 +181,12 @@ protected:
 	float FadeInLength = 5.0f;
 
 	/** The clear gap between the beam's end and the dot's edge when the laser hits something, in cm at close range. It
-	 * widens with the dot (see bConstantScreenWidth), so it looks the same at any distance. */
+	 * widens with the dot (see 'Constant Screen Width'), so it looks the same at any distance. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DRS|Laser|Appearance", meta = (ClampMin = "0.0", Units = "cm"))
 	float EndGap = 1.5f;
 
 	/** How far the beam fades out before its end when the laser hits something, in cm at close range, widening like the
-	 * gap. 0 for no fade. Without a hit the beam ends at MaxLength unfaded. */
+	 * gap. 0 for no fade. Without a hit the beam ends at 'Max Length' unfaded. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "DRS|Laser|Appearance", meta = (ClampMin = "0.0", Units = "cm"))
 	float FadeOutLength = 3.0f;
 
